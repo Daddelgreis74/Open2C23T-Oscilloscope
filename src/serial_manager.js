@@ -21,6 +21,14 @@ class SerialManager {
     this.logFilePath = path.join(process.cwd(), 'dmm_telemetry.log');
   }
 
+  setLogDirectory(dirPath) {
+    if (!dirPath) return;
+    try {
+      fs.mkdirSync(dirPath, { recursive: true });
+    } catch (e) {}
+    this.logFilePath = path.join(dirPath, 'dmm_telemetry.log');
+  }
+
   logToFile(line) {
     try {
       fs.appendFileSync(this.logFilePath, `[${new Date().toISOString()}] ${line}\r\n`, 'utf8');

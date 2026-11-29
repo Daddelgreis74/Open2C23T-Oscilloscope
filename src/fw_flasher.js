@@ -2,7 +2,7 @@ const fs = require('fs');
 const path = require('path');
 
 const RAM_BASE = 0x20000000;
-const RAM_END = 0x20036078;
+const RAM_END = 0x20038000; // AT32F403A 224 KiB SRAM (covers Stock V2.1.0 SP 0x200360F0)
 const MIN_SIZE = 8192;
 const HARD_MAX_READ_SIZE = 2 * 1024 * 1024;
 

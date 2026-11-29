@@ -150,6 +150,24 @@ test('rejects invalid Cortex-M vector tables (SP out of SRAM or non-Thumb reset)
   assert.strictEqual(badThumb.reason, 'bad_vector');
 });
 
+test('accepts Stock V2.1.0 HW4.0 SP (0x200360F0) within 224 KiB SRAM and rejects above 0x20038000', () => {
+  const stockV210 = fw.validateFirmwareImage({
+    filename: 'F2C23T-GW-EN_V2.1.0.bin',
+    buffer: makeImage({ size: 472420, sp: 0x200360F0, reset: 0x0800719D }),
+    targetHw: 'HW4.0'
+  });
+  assert.strictEqual(stockV210.ok, true);
+  assert.strictEqual(stockV210.binaryHw, 'HW4.0');
+
+  const outOfSram = fw.validateFirmwareImage({
+    filename: 'F2C23T-v2026.11.7-HW4.0-08007000.bin',
+    buffer: makeImage({ sp: 0x20038004, reset: 0x08007201 }),
+    targetHw: 'HW4.0'
+  });
+  assert.strictEqual(outOfSram.ok, false);
+  assert.strictEqual(outOfSram.reason, 'bad_vector');
+});
+
 test('permits unknown device HW with hw_unverified warning (e.g. bootloader mode)', () => {
   const res = fw.validateFirmwareImage({
     filename: 'F2C23T-v2026.11.7-HW4.0-08007000.bin',

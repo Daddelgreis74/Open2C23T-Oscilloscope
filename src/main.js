@@ -118,6 +118,7 @@ if (!gotTheLock) {
   });
 
   app.whenReady().then(() => {
+    serialManager.setLogDirectory(app.getPath('userData'));
     createWindow();
 
     app.on('activate', () => {

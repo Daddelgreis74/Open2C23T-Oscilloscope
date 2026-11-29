@@ -479,7 +479,7 @@ function applyDmmReadingToUi(reading) {
     if (dmmBargraphFill) dmmBargraphFill.style.width = `${Math.min(100, Math.max(0, reading.barPercent))}%`;
 
     // Compute stats
-    if (reading.status !== 'OVERLOAD' && reading.status !== 'OPEN' && reading.formatted !== '0.L') {
+    if (DmmTelemetry.shouldRecordReading(reading)) {
       const num = reading.val;
       if (dmmStats.min === null || num < dmmStats.min) dmmStats.min = num;
       if (dmmStats.max === null || num > dmmStats.max) dmmStats.max = num;
@@ -498,7 +498,7 @@ function applyDmmReadingToUi(reading) {
   }
 
   // Push to Logger if active
-  if (dmmLoggerRunning && !dmmHold) {
+  if (dmmLoggerRunning && !dmmHold && !reading.placeholder) {
     dmmLogCounter++;
     const entry = {
       id: dmmLogCounter,
@@ -905,6 +905,22 @@ function processLiveDmmLine(line) {
   let formatted = rawVal;
   let sign = '';
   let status = rawValid === 'OK' ? 'OK' : 'HOLD';
+
+  if (DmmTelemetry.isPlaceholderReading(rawVal, status)) {
+    stopBuzzer();
+    setDmmAlertState(false);
+    const dmmScreenEl = document.querySelector('.dmm-screen');
+    if (dmmScreenEl) dmmScreenEl.classList.remove('dmm-caution');
+    applyDmmReadingToUi({
+      val: 0,
+      formatted: '----',
+      sign: '',
+      barPercent: 0,
+      status,
+      placeholder: true
+    });
+    return;
+  }
 
   if (rawVal.startsWith('-')) {
     sign = '-';
