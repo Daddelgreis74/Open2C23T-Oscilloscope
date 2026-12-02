@@ -101,7 +101,7 @@ class DeviceManager {
       execFile(
         'powershell.exe',
         ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-Command', script],
-        { timeout: 5000, encoding: 'utf8' },
+        { timeout: 10000, encoding: 'utf8' },
         (err, stdout) => {
           if (err || !stdout || !stdout.trim()) return resolve(null);
           try {

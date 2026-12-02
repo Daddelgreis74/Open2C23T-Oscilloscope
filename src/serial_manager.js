@@ -6,10 +6,13 @@ const fs = require('fs');
 const path = require('path');
 const { t } = require('./i18n/main');
 const { isStreamStalled, nextWatchdogMark } = require('./stream_watchdog');
+const serialPorts = require('./serial_ports');
 
 class SerialManager {
   constructor() {
     this.currentPort = null;
+    this.preferredPort = 'AUTO';
+    this.detecting = false;
     this.worker = null;
     this.isRunning = false;
     this.pollTimer = null;
@@ -35,16 +38,22 @@ class SerialManager {
     } catch (e) {}
   }
 
-  // Scan Windows PnP for 2C23T Virtual COM Port (VID: 2E3C)
+  setPreferredPort(port) {
+    this.preferredPort = serialPorts.normalizePreferredPort(port);
+    if (this.isRunning) {
+      this.killWorker();
+      this.checkAndConnect();
+    }
+    return this.preferredPort;
+  }
+
+  listPorts() {
+    return serialPorts.listAllAvailablePorts();
+  }
+
+  // Scan Windows Registry first (~50 ms) with PowerShell PnP fallback for 2C23T COM Port (VID: 2E3C)
   detectPort() {
-    return new Promise((resolve) => {
-      const cmd = `powershell -NoProfile -ExecutionPolicy Bypass -Command "Get-PnpDevice -Class Ports -Status OK -ErrorAction SilentlyContinue | Where-Object { $_.InstanceId -match '2E3C' } | ForEach-Object { if ($_.FriendlyName -match '\\((COM\\d+)\\)') { $matches[1] } }"`;
-      exec(cmd, { timeout: 3000 }, (err, stdout) => {
-        if (err || !stdout) return resolve(null);
-        const match = stdout.trim().match(/COM\d+/);
-        resolve(match ? match[0] : null);
-      });
-    });
+    return serialPorts.detectTargetPort(this.preferredPort);
   }
 
   start(onLine, onStatus, onLog) {
@@ -94,10 +103,12 @@ class SerialManager {
   }
 
   async checkAndConnect() {
-    if (!this.isRunning || this.worker) return;
+    if (!this.isRunning || this.worker || this.detecting) return;
+    this.detecting = true;
 
     try {
       const port = await this.detectPort();
+      if (!this.isRunning || this.worker) return;
       if (port) {
         this.currentPort = port;
         this.spawnWorker(port);
@@ -108,6 +119,8 @@ class SerialManager {
       }
     } catch (e) {
       this.emitLog('error', t('serial.detect_error', { message: e.message }));
+    } finally {
+      this.detecting = false;
     }
   }
 

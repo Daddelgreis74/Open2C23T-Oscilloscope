@@ -21,3 +21,16 @@ test('setLogDirectory routes dmm_telemetry.log into the given directory', () => 
     fs.rmSync(tmpDir, { recursive: true, force: true });
   }
 });
+
+test('setPreferredPort normalizes COM port overrides and defaults back to AUTO', () => {
+  const prevPort = serialManager.preferredPort;
+  try {
+    assert.strictEqual(serialManager.setPreferredPort('com4'), 'COM4');
+    assert.strictEqual(serialManager.preferredPort, 'COM4');
+    assert.strictEqual(serialManager.setPreferredPort('invalid'), 'AUTO');
+    assert.strictEqual(serialManager.preferredPort, 'AUTO');
+    assert.strictEqual(serialManager.setPreferredPort('AUTO'), 'AUTO');
+  } finally {
+    serialManager.preferredPort = prevPort;
+  }
+});

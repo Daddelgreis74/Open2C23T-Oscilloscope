@@ -33,6 +33,9 @@
         <div class="device-meta" id="deviceMeta">
           <span class="meta-item" id="metaDrive" data-i18n="header.drive_none">Laufwerk: --</span>
         </div>
+        <select class="lang-select" id="selSerialPort" title="Serieller COM-Port (Auto oder manuell)" data-i18n-title="header.com_port">
+          <option value="AUTO" data-i18n="header.com_auto">COM: Auto</option>
+        </select>
         <button class="btn-subtle" id="btnRefresh" title="Gerät neu scannen" data-i18n-title="header.rescan">
           <svg viewBox="0 0 24 24" width="16" height="16" stroke="currentColor" fill="none" stroke-width="2">
             <path d="M23 4v6h-6"></path>
@@ -113,7 +116,7 @@
 
         <div class="sidebar-footer">
           <div class="creator-badge">
-            <small>v1.2.5 • 2C23T Companion</small>
+            <small>v1.2.6 • 2C23T Companion</small>
             <small class="hw-info" id="metaHw" data-i18n="header.hw_checking">HW: Prüfe...</small>
             <button class="btn-pill fw-flash-trigger" id="btnOpenFwModal" data-short-icon="⚡" data-i18n="fw.open_btn" data-i18n-title="fw.open_btn" style="margin-top:6px; width:100%; font-size:11px;">⚡ 2C23T Firmware</button>
             <button class="btn-pill" id="btnCheckUpdates" data-short-icon="🔄" data-i18n="updater.check" data-i18n-title="updater.check" style="margin-top:6px; width:100%; font-size:11px;">🔄 Update prüfen</button>

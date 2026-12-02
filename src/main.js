@@ -146,6 +146,19 @@ ipcMain.handle('dmm:send-command', async (_event, cmd) => {
   return serialManager.sendCommand(cmd);
 });
 
+ipcMain.handle('dmm:list-ports', async () => {
+  return await serialManager.listPorts();
+});
+
+ipcMain.handle('dmm:set-port', async (_event, port) => {
+  serialManager.setPreferredPort(port);
+  return { success: true, preferredPort: serialManager.preferredPort };
+});
+
+ipcMain.handle('dmm:get-port', async () => {
+  return { preferredPort: serialManager.preferredPort, currentPort: serialManager.currentPort };
+});
+
 ipcMain.handle('dmm:reconnect-serial', async () => {
   serialManager.stop();
   serialManager.start(

@@ -132,6 +132,7 @@ btnRefresh.addEventListener('click', async () => {
   showToast(t('toast.scanning'));
   const status = await window.api.getStatus();
   updateDeviceUI(status);
+  if (typeof refreshSerialPortList === 'function') refreshSerialPortList();
 });
 
 btnOpenExplorer.addEventListener('click', async () => {
@@ -1177,6 +1178,7 @@ if (window.api && window.api.onDmmLine) {
 if (window.api && window.api.onDmmStatus) {
   window.api.onDmmStatus((status) => {
     updateSerialConnectionUI(status.connected, status.port);
+    if (typeof refreshSerialPortList === 'function') refreshSerialPortList();
   });
 }
 
@@ -1280,6 +1282,7 @@ btnDmmSaveRawLog?.addEventListener('click', async () => {
 
 btnDmmSerialConnect?.addEventListener('click', async () => {
   showToast(t('toast.serial_connecting'));
+  if (typeof refreshSerialPortList === 'function') refreshSerialPortList();
   if (window.api && window.api.reconnectSerial) {
     await window.api.reconnectSerial();
   }
@@ -2498,6 +2501,64 @@ if (appSidebar) {
 
 applySidebarState(sidebarCollapsed);
 
+const selSerialPort = document.getElementById('selSerialPort');
+let preferredComPort = localStorage.getItem('preferredComPort') || 'AUTO';
+let isRefreshingPorts = false;
+
+async function refreshSerialPortList() {
+  if (!selSerialPort || !window.api || !window.api.listSerialPorts || isRefreshingPorts) return;
+  isRefreshingPorts = true;
+  try {
+    const info = await window.api.listSerialPorts();
+    const ports = (info && Array.isArray(info.ports)) ? info.ports : [];
+    const currentVal = preferredComPort || 'AUTO';
+
+    selSerialPort.innerHTML = '';
+    const autoOpt = document.createElement('option');
+    autoOpt.value = 'AUTO';
+    autoOpt.textContent = t('header.com_auto');
+    selSerialPort.appendChild(autoOpt);
+
+    const seen = new Set(['AUTO']);
+    for (const entry of ports) {
+      if (!entry || !entry.port || seen.has(entry.port)) continue;
+      seen.add(entry.port);
+      const opt = document.createElement('option');
+      opt.value = entry.port;
+      opt.textContent = entry.is2c23t ? `${entry.port} (2C23T)` : entry.port;
+      selSerialPort.appendChild(opt);
+    }
+
+    if (currentVal !== 'AUTO' && !seen.has(currentVal)) {
+      const savedOpt = document.createElement('option');
+      savedOpt.value = currentVal;
+      savedOpt.textContent = currentVal;
+      selSerialPort.appendChild(savedOpt);
+    }
+    selSerialPort.value = currentVal;
+  } catch (e) {} finally {
+    isRefreshingPorts = false;
+  }
+}
+
+if (selSerialPort) {
+  if (preferredComPort !== 'AUTO' && window.api && window.api.setSerialPort) {
+    window.api.setSerialPort(preferredComPort);
+  }
+  refreshSerialPortList();
+  selSerialPort.addEventListener('focus', () => refreshSerialPortList());
+  selSerialPort.addEventListener('mousedown', () => refreshSerialPortList());
+  selSerialPort.addEventListener('change', async () => {
+    const val = selSerialPort.value || 'AUTO';
+    preferredComPort = val;
+    localStorage.setItem('preferredComPort', val);
+    if (window.api && window.api.setSerialPort) {
+      await window.api.setSerialPort(val);
+    }
+    showToast(t('toast.com_port_set', { port: val === 'AUTO' ? t('header.com_auto') : val }));
+  });
+}
+
 // ==========================================
 // LANGUAGE SELECTOR
 // ==========================================
@@ -2508,6 +2569,7 @@ function refreshDynamicTexts() {
   if (currentDeviceStatus) updateDeviceUI(currentDeviceStatus);
   if (serialUiShown) updateSerialConnectionUI(isLiveSerialConnected, liveSerialPort);
   if (typeof refreshFwModalTexts === 'function') refreshFwModalTexts();
+  if (typeof refreshSerialPortList === 'function') refreshSerialPortList();
   applySidebarState(sidebarCollapsed);
   renderDmmRange();
   renderWavePointsLabels();
