@@ -21,10 +21,11 @@ test('parseSerialCommOutput extracts active COM ports from reg.exe SERIALCOMM ou
   assert.deepStrictEqual(serialPorts.parseSerialCommOutput(''), []);
 });
 
-test('parseUsbEnumKeys and parsePortNamesFromReg extract VID_2E3C ports', () => {
+test('parseUsbEnumKeys and parsePortNamesFromReg extract VID_2E3C&PID_5720 ports only', () => {
   const enumOut = [
     'HKEY_LOCAL_MACHINE\\SYSTEM\\CurrentControlSet\\Enum\\USB\\VID_2E3C&PID_5720',
     'HKEY_LOCAL_MACHINE\\SYSTEM\\CurrentControlSet\\Enum\\USB\\VID_2E3C&PID_5720&MI_01',
+    'HKEY_LOCAL_MACHINE\\SYSTEM\\CurrentControlSet\\Enum\\USB\\VID_2E3C&PID_5740',
     'HKEY_LOCAL_MACHINE\\SYSTEM\\CurrentControlSet\\Enum\\USB\\VID_0483&PID_5740'
   ].join('\r\n');
   assert.deepStrictEqual(serialPorts.parseUsbEnumKeys(enumOut), [
@@ -37,6 +38,24 @@ test('parseUsbEnumKeys and parsePortNamesFromReg extract VID_2E3C ports', () => 
     '    PortName    REG_SZ    COM4'
   ].join('\r\n');
   assert.deepStrictEqual(serialPorts.parsePortNamesFromReg(portOut), ['COM4']);
+});
+
+test('parseServiceEnumInstances and is2c23tInstanceId isolate live 2E3C:5720 devices', () => {
+  const svcEnum = [
+    'HKEY_LOCAL_MACHINE\\SYSTEM\\CurrentControlSet\\Services\\usbser\\Enum',
+    '    Count    REG_DWORD    0x2',
+    '    NextInstance    REG_DWORD    0x2',
+    '    0    REG_SZ    USB\\VID_2E3C&PID_5720&MI_01\\6&34717737&0&0001',
+    '    1    REG_SZ    USB\\VID_2E3C&PID_5740\\123456'
+  ].join('\r\n');
+  const instances = serialPorts.parseServiceEnumInstances(svcEnum);
+  assert.deepStrictEqual(instances, [
+    'USB\\VID_2E3C&PID_5720&MI_01\\6&34717737&0&0001',
+    'USB\\VID_2E3C&PID_5740\\123456'
+  ]);
+  assert.strictEqual(serialPorts.is2c23tInstanceId(instances[0]), true);
+  assert.strictEqual(serialPorts.is2c23tInstanceId(instances[1]), false);
+  assert.strictEqual(serialPorts.is2c23tInstanceId('USB\\VID_1A86&PID_7523\\5&1'), false);
 });
 
 test('normalizePreferredPort validates AUTO vs COMx cleanly', () => {

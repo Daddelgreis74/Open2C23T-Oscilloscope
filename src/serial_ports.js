@@ -1,5 +1,8 @@
 const { execFile } = require('child_process');
 
+const FNIRSI_2C23T_VID = '2E3C';
+const FNIRSI_2C23T_PID = '5720';
+
 function sortComPorts(ports) {
   const seen = new Set();
   for (const raw of ports || []) {
@@ -18,11 +21,27 @@ function parseSerialCommOutput(stdout) {
   return sortComPorts(found);
 }
 
+function parseServiceEnumInstances(stdout) {
+  const instances = [];
+  for (const rawLine of String(stdout || '').split(/\r?\n/)) {
+    const m = rawLine.match(/^\s*\d+\s+REG_SZ\s+(.+)$/i);
+    if (m && m[1].trim()) {
+      instances.push(m[1].trim());
+    }
+  }
+  return [...new Set(instances)];
+}
+
+function is2c23tInstanceId(instanceId) {
+  const s = String(instanceId || '').toUpperCase();
+  return s.includes(`VID_${FNIRSI_2C23T_VID}`) && s.includes(`PID_${FNIRSI_2C23T_PID}`);
+}
+
 function parseUsbEnumKeys(stdout) {
   const keys = [];
   for (const line of String(stdout || '').split(/\r?\n/)) {
     const trimmed = line.trim();
-    if (/^HKEY_LOCAL_MACHINE\\SYSTEM\\CurrentControlSet\\Enum\\USB\\.*VID_2E3C/i.test(trimmed)) {
+    if (/^HKEY_LOCAL_MACHINE\\SYSTEM\\CurrentControlSet\\Enum\\USB\\/i.test(trimmed) && is2c23tInstanceId(trimmed)) {
       keys.push(trimmed);
     }
   }
@@ -84,13 +103,13 @@ async function listActivePortsFromRegistry() {
   return parseSerialCommOutput(res.stdout);
 }
 
-async function listVid2e3cPortsFromRegistry() {
-  const enumRes = await execReg(['query', 'HKLM\\SYSTEM\\CurrentControlSet\\Enum\\USB', '/f', 'VID_2E3C', '/k']);
+async function list2c23tPortsFromRegistry() {
+  const enumRes = await execReg(['query', 'HKLM\\SYSTEM\\CurrentControlSet\\Services\\usbser\\Enum']);
   if (!enumRes.ok) return [];
-  const keys = parseUsbEnumKeys(enumRes.stdout);
-  if (keys.length === 0) return [];
+  const instances = parseServiceEnumInstances(enumRes.stdout).filter(is2c23tInstanceId);
+  if (instances.length === 0) return [];
   const subResults = await Promise.all(
-    keys.map((key) => execReg(['query', key, '/s', '/v', 'PortName']))
+    instances.map((inst) => execReg(['query', `HKLM\\SYSTEM\\CurrentControlSet\\Enum\\${inst}\\Device Parameters`, '/v', 'PortName']))
   );
   const found = [];
   for (const sub of subResults) {
@@ -109,7 +128,7 @@ function listPortsViaPowerShell(timeout = 10000) {
     "    if ($_.FriendlyName -match '\\((COM\\d+)\\)') {",
     '      $p = $matches[1].ToUpper()',
     '      $active += $p',
-    "      if ($_.InstanceId -match '2E3C') { $vid += $p }",
+    "      if ($_.InstanceId -match 'VID_2E3C' -and $_.InstanceId -match 'PID_5720') { $vid += $p }",
     '    }',
     '  }',
     '} catch {}',
@@ -119,7 +138,7 @@ function listPortsViaPowerShell(timeout = 10000) {
     '      if ($_.DeviceID) {',
     '        $p = $_.DeviceID.ToUpper()',
     '        $active += $p',
-    "        if ($_.PNPDeviceID -match '2E3C') { $vid += $p }",
+    "        if ($_.PNPDeviceID -match 'VID_2E3C' -and $_.PNPDeviceID -match 'PID_5720') { $vid += $p }",
     '      }',
     '    }',
     '  } catch {}',
@@ -154,7 +173,7 @@ function listPortsViaPowerShell(timeout = 10000) {
 async function listAllAvailablePorts() {
   const [regActive, regVid] = await Promise.all([
     listActivePortsFromRegistry(),
-    listVid2e3cPortsFromRegistry()
+    list2c23tPortsFromRegistry()
   ]);
 
   let activePorts = Array.isArray(regActive) ? regActive : [];
@@ -192,7 +211,7 @@ async function detectTargetPort(preferredPort = 'AUTO') {
     return null;
   }
 
-  const regVid = await listVid2e3cPortsFromRegistry();
+  const regVid = await list2c23tPortsFromRegistry();
   const fastPick = pickTargetPort({ activePorts: regActive, vidPorts: regVid, preferredPort: 'AUTO' });
   if (fastPick) return fastPick;
 
@@ -205,8 +224,12 @@ async function detectTargetPort(preferredPort = 'AUTO') {
 }
 
 module.exports = {
+  FNIRSI_2C23T_VID,
+  FNIRSI_2C23T_PID,
   sortComPorts,
   parseSerialCommOutput,
+  parseServiceEnumInstances,
+  is2c23tInstanceId,
   parseUsbEnumKeys,
   parsePortNamesFromReg,
   normalizePreferredPort,
