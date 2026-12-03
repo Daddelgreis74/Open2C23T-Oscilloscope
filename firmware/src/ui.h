@@ -5,6 +5,7 @@
 #include "dmm.h"
 
 void ui_init(void);
+void ui_redraw(void);
 void ui_handle_keys(uint32_t events);
 void ui_tick(uint32_t elapsed_ms);
 void ui_scope_frequency_text(char out[12], uint8_t idx);

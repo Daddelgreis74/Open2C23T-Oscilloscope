@@ -1,5 +1,6 @@
 #include "board.h"
 #include "app_config.h"
+#include "boot_splash.h"
 #include "dmm.h"
 #include "display.h"
 #include "fw_update.h"
@@ -193,12 +194,37 @@ int main(void) {
     lcd_init();
     usb_msc_init();
     ui_init();
+    lcd_defer_panel(0);
+    lcd_render(boot_splash_render, (void *)ui_firmware_version());
+    lcd_flush_pending();
     lcd_display_on();
     delay_ms(50);
     board_backlight_set(1);
     load_counter_init();
     ui_beep_ms = STARTUP_BEEP_MS;
-    uint32_t last_tick = board_millis(), last_beep = last_tick;
+    dmm_beep_service(0);
+    uint32_t splash_start = board_millis();
+    uint32_t last_beep = splash_start;
+    while (board_millis() - splash_start < BOOT_SPLASH_HOLD_MS) {
+        usb_msc_poll();
+#if !HW_TARGET_HW40
+        lcd_service_pending_rows();
+#endif
+        uint32_t now = board_millis();
+        dmm_beep_service(now - last_beep);
+        last_beep = now;
+        uint32_t ev = input_take_event();
+        if (ev & KEY_POWER) {
+            shutdown_now(1);
+        }
+        if (ev) {
+            break;
+        }
+        board_idle_wait();
+    }
+    ui_redraw();
+    lcd_flush_pending();
+    uint32_t last_tick = board_millis();
 
     while (1) {
         uint32_t active_start = load_counter_read();

@@ -7889,6 +7889,12 @@ static void ui_render(void) {
     ui_render_job(UI_RENDER_FULL);
 }
 
+void ui_redraw(void) {
+    last_full_scene_key = 0xFF;
+    roll_painted.valid = 0;
+    ui_render();
+}
+
 static void ui_render_mode_content(void) {
     ui_render_job(UI_RENDER_MODE_CONTENT);
 }

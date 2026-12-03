@@ -86,7 +86,7 @@ LDFLAGS := \
 	-Wl,--gc-sections \
 	-Wl,-Map,$(BUILD)/$(PROJECT).map
 
-SRCS := src/startup.c src/board.c src/display.c src/font.c src/dmm.c src/dmm_text.c src/dmm_stats.c src/battery_calc.c src/hold_confirm.c src/ui_text.c src/ui_status.c src/scope_overlay.c src/settings.c src/fpga.c src/scope.c src/siggen.c src/fw_update.c src/screenshot.c src/stock_logo.c src/w25q.c src/usb_msc.c src/bootloader.c src/ui.c src/main.c src/fft.c src/arb_csv.c src/gfx.c src/ui_fonts.c
+SRCS := src/startup.c src/board.c src/boot_splash.c src/display.c src/font.c src/dmm.c src/dmm_text.c src/dmm_stats.c src/battery_calc.c src/hold_confirm.c src/ui_text.c src/ui_status.c src/scope_overlay.c src/settings.c src/fpga.c src/scope.c src/siggen.c src/fw_update.c src/screenshot.c src/stock_logo.c src/w25q.c src/usb_msc.c src/bootloader.c src/ui.c src/main.c src/fft.c src/arb_csv.c src/gfx.c src/ui_fonts.c
 ifeq ($(HW_TARGET_HW40),1)
 FPGA_IMAGE := src/fpga_bitstream_hw4.c
 else
@@ -119,7 +119,8 @@ HOST_TEST_BINS := $(BUILD_ROOT)/tests/bootloader-old $(BUILD_ROOT)/tests/bootloa
                   $(BUILD_ROOT)/tests/arb_csv \
                   $(BUILD_ROOT)/tests/dmm_stats \
                   $(BUILD_ROOT)/tests/battery_calc $(BUILD_ROOT)/tests/hold_confirm \
-                  $(BUILD_ROOT)/tests/scope_overlay $(BUILD_ROOT)/tests/stock_logo
+                  $(BUILD_ROOT)/tests/scope_overlay $(BUILD_ROOT)/tests/stock_logo \
+                  $(BUILD_ROOT)/tests/boot_splash-old $(BUILD_ROOT)/tests/boot_splash-hw4
 
 $(HOST_TEST_BINS): src/fpga_clock.c src/fpga_clock.h src/scope.h src/scope_timebase.h src/scope_timebase.c
 $(BUILD)/scope.o $(BUILD)/ui.o $(BUILD)/scope_timebase.o: src/scope_timebase.h
@@ -183,6 +184,8 @@ test: $(HOST_TEST_BINS) $(BUILD_ROOT)/tests/ring-trigger $(BUILD_ROOT)/tests/fpg
 	$(BUILD_ROOT)/tests/hold_confirm
 	$(BUILD_ROOT)/tests/scope_overlay
 	$(BUILD_ROOT)/tests/stock_logo
+	$(BUILD_ROOT)/tests/boot_splash-old
+	$(BUILD_ROOT)/tests/boot_splash-hw4
 
 $(BUILD_ROOT)/tests/bootloader-old $(BUILD_ROOT)/tests/bootloader-hw4: tests/bootloader.c src/bootloader.c src/bootloader.h src/app_config.h
 	@mkdir -p $(dir $@)
@@ -211,6 +214,10 @@ $(BUILD_ROOT)/tests/fw_update-old $(BUILD_ROOT)/tests/fw_update-hw4: tests/fw_up
 $(BUILD_ROOT)/tests/stock_logo: tests/stock_logo.c src/stock_logo.c src/stock_logo.h
 	@mkdir -p $(dir $@)
 	$(CLANG) $(HOST_TEST_FLAGS) $< src/stock_logo.c $(HOST_TEST_LINK) -o $@
+
+$(BUILD_ROOT)/tests/boot_splash-old $(BUILD_ROOT)/tests/boot_splash-hw4: tests/boot_splash.c src/boot_splash.c src/boot_splash.h src/gfx.c src/gfx.h src/ui_fonts.c src/ui_fonts.h src/ui_palette.h src/display.h
+	@mkdir -p $(dir $@)
+	$(CLANG) $(HOST_TEST_FLAGS) -DHW_TARGET_HW40=$(if $(filter %-hw4,$@),1,0) $< src/boot_splash.c src/gfx.c src/ui_fonts.c $(HOST_TEST_LINK) -o $@
 
 $(BUILD_ROOT)/tests/dmm-old $(BUILD_ROOT)/tests/dmm-hw4: tests/dmm.c src/dmm.c src/dmm.h src/ui.c src/settings.h src/hw.h Makefile
 	@mkdir -p $(dir $@)
