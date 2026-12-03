@@ -190,7 +190,7 @@ $(BUILD_ROOT)/tests/bootloader-old $(BUILD_ROOT)/tests/bootloader-hw4: tests/boo
 
 $(BUILD_ROOT)/tests/bootloader_export-old $(BUILD_ROOT)/tests/bootloader_export-hw4: tests/bootloader_export.c src/usb_msc.c src/usb_msc.h src/bootloader.h src/w25q.h src/stock_logo.h src/stock_logo.c
 	@mkdir -p $(dir $@)
-	$(CLANG) $(HOST_TEST_FLAGS) -DHW_TARGET_HW40=$(if $(filter %-hw4,$@),1,0) -DAPP_BASE_ADDR=$(if $(filter %-hw4,$@),0x08007000u,0x08008000u) $< $(HOST_TEST_LINK) -o $@
+	$(CLANG) $(HOST_TEST_FLAGS) -DHW_TARGET_HW40=$(if $(filter %-hw4,$@),1,0) $(if $(filter %-hw4,$@),-DAPP_BASE_ADDR=0x08007000u -DAPP_FLASH_SIZE_BYTES=0x00079000u -DFW_STAGE_BASE_ADDR=0x08080000u,-DAPP_BASE_ADDR=0x08008000u) $< $(HOST_TEST_LINK) -o $@
 
 $(BUILD_ROOT)/tests/generator-old $(BUILD_ROOT)/tests/generator-hw4: tests/generator.c src/ui.c src/siggen.c src/siggen.h src/fft.c src/settings.h src/fpga.h src/gfx.c src/ui_fonts.c
 	@mkdir -p $(dir $@)
