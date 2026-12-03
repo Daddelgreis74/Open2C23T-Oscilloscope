@@ -1,75 +1,91 @@
 # FNIRSI 2C23T Studio ⚡🔬
 
-> **Professional Windows Desktop Studio, Companion & Control Suite for the FNIRSI 2C23T Handheld 3-in-1 Digital Oscilloscope, Multimeter & DDS Function Generator.**
+> **Unified Windows Desktop Studio, Companion Suite & NeoScope-2C23T Firmware Monorepo for the FNIRSI 2C23T Handheld 3-in-1 Digital Oscilloscope, Multimeter & DDS Function Generator.**
 
 [![Platform](https://img.shields.io/badge/Platform-Windows%2010%20%7C%2011-00f2fe.svg)](#)
-[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+[![License: MIT / GPLv3](https://img.shields.io/badge/License-MIT%20%2F%20GPLv3%20(firmware)-blue.svg)](LICENSE)
 [![Release](https://img.shields.io/badge/Release-v1.3.0-10b981.svg)](https://github.com/Daddelgreis74/fnirsi-2c23t-studio/releases)
+
+🇬🇧 **English** · 🇩🇪 [Deutsch](README.de.md) · 🇫🇷 [Français](README.fr.md)
 
 ---
 
-## 📸 Screenshots & Vorschau
+## 📸 Screenshots & Preview
 
-| Digital-Multimeter & Datenlogger | Dual-Channel Oszilloskop & Live-Labor |
+| Digital Multimeter & Data Logger | Dual-Channel Oscilloscope & Live Lab |
 |:---:|:---:|
-| ![Digital-Multimeter & Datenlogger](assets/screenshots/dmm_studio.jpg) | ![Dual-Channel Oszilloskop](assets/screenshots/scope_studio.jpg) |
+| ![Digital Multimeter & Data Logger](assets/screenshots/dmm_studio.jpg) | ![Dual-Channel Oscilloscope & Live Lab](assets/screenshots/scope_studio.jpg) |
 
 | Arbitrary DDS Waveform Designer |
 |:---:|
-| ![Arbitrary Waveform Designer](assets/screenshots/dds_generator.jpg) |
+| ![Arbitrary DDS Waveform Designer](assets/screenshots/dds_generator.jpg) |
 
 ---
 
 ## 🌟 Features
 
-* **⚡ 10.000 Counts Digital-Multimeter & Datenlogger (DMM Studio):**
-  * Großes Digitaldisplay im OLED-Stil mit 12 umschaltbaren Messbereichen (DC V, AC V True-RMS, DC mV, DC A, AC A, mA/µA, Widerstand Ω, Kapazität F, Durchgang 🔔, Diodentest ▶|, Frequenz Hz, Temperatur °C).
-  * Dynamischer Analog-Bargraph mit Skala und Reaktions-Farbverlauf.
-  * Akustischer Durchgangsprüfer (Piezo-Buzzer) direkt über den PC.
-  * Kontinuierlicher Echtzeit-Kurvenschreiber (Trendplot) mit automatischer Skalierung, Min/Max/Avg und einstellbarer Abtastrate (100 ms bis 2 s).
-  * 1-Klick CSV-Export der Messreihe für Excel und Berichte.
-* **🔬 Dual-Channel 60 FPS Oszilloskop-Labor:**
-  * Reale Hardware-Live-Telemetrie über USB-CDC (CH1 Gelb oben, CH2 Cyan/Blau unten) mit Hardware-Ground-Markern.
-  * Time/Div-Skalierung (500µs – 10ms) und Volts/Div-Regler.
-  * Live FFT-Spektrumanalysator & Phosphor-Nachleuchteffekt.
-  * Automatische Messwerte ($V_{pp}$, $V_{rms}$, Frequenz) synchron zum physischen Gerät.
-* **⚡ Arbitrary Waveform Studio (OpenScope ARBT Designer):**
-  * Interaktiver Kurveneditor: Freihand-Zeichnen mit der Maus oder mathematische Vorlagen (Sinus, Rechteck, Dreieck, Sägezahn, EKG-Puls, Rauschen).
-  * 1-Klick-Export direkt als `.CSV` auf den 2C23T für den DDS-Signalgenerator.
-* **📸 Live Screenshot- & Aufnahmen-Archiv:**
-  * Automatische Erkennung aller mit der `SAVE`-Taste des 2C23T aufgenommenen Screenshots (`.BMP`).
-  * Detailansicht, Zoom und 1-Klick-Export nach PNG.
+* **⚡ 10,000-Count Digital Multimeter & Data Logger (DMM Studio):**
+  * Large OLED-style digital display with 12 switchable ranges (`DC V`, `AC V True-RMS`, `DC mV`, `DC A`, `AC A`, `mA/µA`, Resistance `Ω`, Capacitance `F`, Continuity 🔔, Diode `▶|`, Frequency `Hz`, Temperature `°C`).
+  * Dynamic analog bargraph with scale and reactive color gradient.
+  * Audible continuity buzzer directly from your PC.
+  * Continuous real-time trend plot with auto-scaling, Min/Max/Avg statistics, and configurable sample rate (`100 ms` – `2 s`).
+  * 1-click CSV export for spreadsheets and reports, plus automatic 5 MB telemetry log rotation (`dmm_telemetry.log` → `.old`).
+* **🔬 Dual-Channel 60 FPS Oscilloscope Lab:**
+  * Live hardware telemetry over USB-CDC (`CH1` yellow, `CH2` cyan/blue) with hardware ground markers and precision calibration (`12 div` horizontal, `754 / 20000` vertical factor).
+  * Time/Div (`500 µs` – `10 ms`) and Volts/Div controls, `XY` mode, and `CH1 ± CH2` math trace.
+  * Live FFT spectrum analyzer, phosphor persistence glow, and synchronized measurements ($V_{pp}$, $V_{rms}$, frequency).
+  * Protocol bus decoders (`UART`, `I2C`, `SPI`), dual measurement cursors, and capture history with reference overlay & CSV export.
+* **⚡ Arbitrary Waveform Studio (ARBT Designer):**
+  * Interactive waveform editor: freehand drawing or math presets (Sine, Square, Triangle, Sawtooth, ECG pulse, Noise).
+  * 1-click `.CSV` export straight to the 2C23T USB storage for the DDS signal generator.
+* **📸 Live Screenshot & Capture Archive:**
+  * Automatic detection of `.BMP` screenshots captured with the device's `SAVE` key.
+  * Detail view, zoom, and 1-click PNG export.
+* **🚀 Integrated Firmware Flasher & Stock Bootloader Recovery:**
+  * 1-click channel selector switching between **NeoScope (Monorepo)** (`Daddelgreis74/fnirsi-2c23t-studio`) and upstream **OpenScope** (`rosenrot00/OpenScope-2C23T`).
+  * Automatic hardware revision matching (`HW4.0` vs `<HW4.0`) with Cortex-M vector-table validation that blocks cross-hardware flashes.
+  * Dedicated throttled `O_SYNC` WriteThrough transfer (`4 KiB` chunks) for reliable stock bootloader (`MENU + Power`) flashing and `V2.1.0` recovery.
+* **🔌 Fast Registry COM Detection & Desktop Polish:**
+  * Instant (~50–100 ms) live Windows Registry detection (`VID_2E3C` / `PID_5720`), manual `COM: Auto` / `COMx` port selector, Light & Dark themes, and keyboard shortcuts.
+
+---
+
+## 📜 Unified Monorepo Architecture (App + NeoScope-2C23T Firmware)
+
+This repository unifies both components in a single monorepo with a synchronized CI/CD pipeline ([.github/workflows/build-and-release.yml](.github/workflows/build-and-release.yml)):
+
+| Directory | Component | License | Key Highlights & Build Output |
+|---|---|---|---|
+| `src/`, `assets/` | **FNIRSI 2C23T Studio** (Electron Windows Desktop Suite) | MIT ([LICENSE](LICENSE)) | Live DMM/Scope/DDS lab, Firmware Flasher (`NeoScope`/`OpenScope`), Windows NSIS Setup & Portable `.exe` |
+| `firmware/` | **NeoScope-2C23T** (GPLv3 fork of `OpenScope-2C23T v2026.12.3`) | GPLv3 ([firmware/LICENSE.md](firmware/LICENSE.md)) | **Procedural NeoScope-2C23T boot splash** (~1.05 KiB Flash / `0 B` RAM) & **HW4.0 `0x080C0000` Bootlogo Protection** ([`OpenScope-2C23T#61`](https://github.com/rosenrot00/OpenScope-2C23T/issues/61)); outputs `HW4.0` (`08007000`) & `<HW4.0` (`08008000`) `.bin` + `SHA256SUMS.txt` |
+
+Every push or release tag (`v*`) automatically runs all Studio unit tests (`npm test`, `115` tests), all firmware sanitizer & layout tests (`make -C firmware test`), and bundles both desktop installers and firmware binaries into one unified GitHub Release.
 
 ---
 
 ## 🌍 Languages
 
-The interface is available in **Deutsch, Français and English**. Pick the language with the selector in the top bar; the choice is remembered (first start: system language, English if it is not supported).
-French documentation: [README.fr.md](README.fr.md).
+The Studio interface is available in **English, Deutsch, and Français** via the top-bar language selector (saved across restarts; defaults to your OS locale or English).
 
-To add a language, copy `src/i18n/locales/en.js`, translate the values, register the file in `src/renderer/index.html`, `src/i18n/main.js` and `LANGUAGES` in `src/renderer/app.js`, then run `npm test` (it checks that every language has the same keys and placeholders).
+* 🇬🇧 **English:** [README.md](README.md) (this file)
+* 🇩🇪 **Deutsch:** [README.de.md](README.de.md)
+* 🇫🇷 **Français:** [README.fr.md](README.fr.md)
 
----
-
-## 🚀 Installation & Downloads
-
-Download the latest version from [GitHub Releases](https://github.com/Daddelgreis74/fnirsi-2c23t-studio/releases):
-
-* **Installer (NSIS):** `FNIRSI 2C23T Studio Setup 1.3.0.exe` (Desktop Icon & Start Menu Integration)
-* **Portable:** `FNIRSI-2C23T-Studio-Portable-1.3.0.exe` (Single self-contained `.exe`)
+To add a language, copy `src/i18n/locales/en.js`, translate all values, register the file in `src/renderer/index.html`, `src/i18n/main.js`, and `LANGUAGES` in `src/renderer/app.js`, then run `npm test` (validates identical keys and `{params}` across all locales).
 
 ---
 
-## 📜 Unified Monorepo Architecture (App + Firmware)
+## 🚀 Installation & Downloads (`v1.3.0`)
 
-Dieses Repository vereint beide Komponenten in einem gemeinsamen Monorepo mit gekoppelter CI/CD-Pipeline ([.github/workflows/build-and-release.yml](.github/workflows/build-and-release.yml)):
+Download the latest unified release from [GitHub Releases](https://github.com/Daddelgreis74/fnirsi-2c23t-studio/releases):
 
-| Verzeichnis | Komponente | Lizenz | Build-Output |
-|---|---|---|---|
-| `src/`, `assets/` | **FNIRSI 2C23T Studio** (Electron Windows Companion) | MIT ([LICENSE](LICENSE)) | Windows NSIS Setup & Portable `.exe` |
-| `firmware/` | **NeoScope-2C23T** (GPLv3 Fork von `OpenScope-2C23T v2026.12.3` mit HW4.0 `0x080C0000` Bootlogo-Schutz) | GPLv3 ([firmware/LICENSE.md](firmware/LICENSE.md)) | `HW4.0` (`08007000`) & `<HW4.0` (`08008000`) `.bin` + `SHA256SUMS.txt` |
+* **Windows Installer (NSIS):** `FNIRSI.2C23T.Studio.Setup.1.3.0.exe` (Desktop Icon & Start Menu integration)
+* **Windows Portable:** `FNIRSI-2C23T-Studio-Portable-1.3.0.exe` (Single self-contained `.exe`)
+* **NeoScope Firmware (`HW4.0`, `0x08007000`):** `F2C23T-v1.3.0-HW4.0-08007000.bin`
+* **NeoScope Firmware (`<HW4.0`, `0x08008000`):** `F2C23T-v1.3.0-08008000.bin`
+* **Firmware Checksums:** `SHA256SUMS.txt`
 
-Bei jedem Push oder Release-Tag (`v*`) laufen automatisch alle App-Tests (`npm test`), alle Firmware-Tests (`make -C firmware test`) sowie beide Builds zusammen in einem gemeinsamen Release.
+> You can also download and flash **NeoScope** or **OpenScope** firmware directly inside **FNIRSI 2C23T Studio** using the **⚡ 2C23T Firmware** modal.
 
 ---
 
@@ -80,10 +96,10 @@ Bei jedem Push oder Release-Tag (`v*`) laufen automatisch alle App-Tests (`npm t
 git clone https://github.com/Daddelgreis74/fnirsi-2c23t-studio.git
 cd fnirsi-2c23t-studio
 
-# Install dependencies
+# Install Studio dependencies
 npm install
 
-# Run Studio tests
+# Run Studio unit tests (115 tests)
 npm test
 
 # Start development preview
@@ -99,17 +115,18 @@ make -C firmware release
 
 ---
 
-## 🤝 Danksagung & Mitwirkende (Credits)
+## 🤝 Credits & Contributors
 
-Ein ganz besonderer Dank gilt **[@Renouveaux](https://github.com/Renouveaux)** für seine herausragenden Beiträge, mit denen *FNIRSI 2C23T Studio* von einem Telemetrie-Viewer zu einem vollwertigen Mess- und Analyse-Labor gewachsen ist:
-* **Präzisions-Kalibrierung:** Korrektur der horizontalen 12-Division-Skalierung, der vertikalen Firmware-Formel (`754 / 20000`) sowie der scharfen Signal-Darstellung ohne `shadowBlur`.
-* **Oszilloskop-Tooling:** UART-, I2C- und SPI-Bus-Decoder, Mess-Cursor, Capture-Historie mit Referenz-Overlay & CSV-Export sowie XY- und `CH1 ± CH2` Mathe-Modi.
-* **Mehrsprachigkeit & Qualität:** Vollständige i18n-Architektur (Deutsch, Französisch, Englisch) inklusive 60 automatisierter Unit-Tests, Light-Theme, Tastatur-Shortcuts und akustischem DMM-Grenzwert-Alarm.
+Special thanks to **[@Renouveaux](https://github.com/Renouveaux)** for his outstanding contributions that turned *FNIRSI 2C23T Studio* from a telemetry viewer into a complete measurement and analysis lab:
+* **Precision Calibration:** Corrected 12-division horizontal scaling, vertical firmware formula (`754 / 20000`), and crisp waveform rendering without `shadowBlur`.
+* **Oscilloscope Tooling:** `UART`, `I2C`, and `SPI` bus decoders, measurement cursors, capture history with reference overlay & CSV export, `XY` mode, and `CH1 ± CH2` math traces.
+* **Localization & Quality:** Full i18n architecture (German, French, English) with automated unit tests (`115` tests total), Light theme, keyboard shortcuts, and acoustic DMM threshold alarm.
 
-Vielen Dank ebenfalls an **[@rosenrot00](https://github.com/rosenrot00)** für die Entwicklung der Open-Source-Firmware **[OpenScope-2C23T](https://github.com/rosenrot00/OpenScope-2C23T)**.
+Special thanks as well to **[@rosenrot00](https://github.com/rosenrot00)** for creating the open-source **[OpenScope-2C23T](https://github.com/rosenrot00/OpenScope-2C23T)** firmware that **NeoScope-2C23T** builds upon.
 
 ---
 
 ## 📜 License
 
-MIT License - Developed by **Daddelgreis74** (2026).
+* **FNIRSI 2C23T Studio (`src/`, `assets/`):** [MIT License](LICENSE) — Developed by **Daddelgreis74** (2026).
+* **NeoScope-2C23T Firmware (`firmware/`):** [GNU General Public License v3.0](firmware/LICENSE.md) — Forked from `rosenrot00/OpenScope-2C23T`.
