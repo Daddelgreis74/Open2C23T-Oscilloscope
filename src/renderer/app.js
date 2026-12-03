@@ -2108,6 +2108,7 @@ const btnOpenFwModal = document.getElementById('btnOpenFwModal');
 const btnCloseFwModal = document.getElementById('btnCloseFwModal');
 const btnFwCancel = document.getElementById('btnFwCancel');
 const btnSelectFwFile = document.getElementById('btnSelectFwFile');
+const btnFetchLatestOpenScope = document.getElementById('btnFetchLatestOpenScope');
 const btnStartFwFlash = document.getElementById('btnStartFwFlash');
 const fwCurrentVer = document.getElementById('fwCurrentVer');
 const fwCurrentHw = document.getElementById('fwCurrentHw');
@@ -2198,6 +2199,7 @@ function formatUpdError(code) {
     case 2: return t('fw.upd_err_2');
     case 3: return t('fw.upd_err_3');
     case 4: return t('fw.upd_err_4');
+    case 5: return t('fw.upd_err_5');
     default: return t('fw.upd_err_unknown', { code });
   }
 }
@@ -2205,6 +2207,7 @@ function formatUpdError(code) {
 function updateFwControls() {
   const busy = isFwBusy();
   if (btnSelectFwFile) btnSelectFwFile.disabled = busy;
+  if (btnFetchLatestOpenScope) btnFetchLatestOpenScope.disabled = busy;
   if (btnCloseFwModal) btnCloseFwModal.disabled = fwPhase === 'writing';
   if (btnFwCancel) btnFwCancel.disabled = fwPhase === 'writing';
   if (btnStartFwFlash) {
@@ -2403,6 +2406,41 @@ if (btnSelectFwFile) {
       if (fwProgressSection) fwProgressSection.hidden = true;
     }
     renderFwValidation();
+  });
+}
+
+if (btnFetchLatestOpenScope) {
+  btnFetchLatestOpenScope.addEventListener('click', async () => {
+    if (isFwBusy() || !window.api || !window.api.fetchLatestOpenScope) return;
+    btnFetchLatestOpenScope.disabled = true;
+    showToast(t('fw.fetching_latest'));
+    try {
+      const res = await window.api.fetchLatestOpenScope(getDetectedDeviceHw());
+      if (!res || !res.ok) {
+        if (res && res.reason === 'hw_unknown') {
+          showToast(t('fw.fetch_hw_unknown'), 5000);
+        } else {
+          showToast(t('fw.fetch_error', { message: (res && (res.message || res.reason)) || 'Error' }), 5000);
+        }
+        return;
+      }
+      fwSelectedPath = res.filePath;
+      fwValidation = res.validation;
+      if (fwSelectedFile) {
+        fwSelectedFile.innerText = res.validation?.filename || res.filePath;
+        fwSelectedFile.title = res.filePath;
+      }
+      if (!isFwBusy()) {
+        fwPhase = 'idle';
+        if (fwProgressSection) fwProgressSection.hidden = true;
+      }
+      renderFwValidation();
+      showToast(t('fw.fetch_loaded', { tag: res.tag || '' }), 4500);
+    } catch (err) {
+      showToast(t('fw.fetch_error', { message: err && err.message ? err.message : 'Error' }), 5000);
+    } finally {
+      updateFwControls();
+    }
   });
 }
 

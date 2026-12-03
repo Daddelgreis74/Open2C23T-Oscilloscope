@@ -8,6 +8,8 @@ const { t } = require('./i18n/main');
 const { isStreamStalled, nextWatchdogMark } = require('./stream_watchdog');
 const serialPorts = require('./serial_ports');
 
+const MAX_LOG_BYTES = 5 * 1024 * 1024;
+
 class SerialManager {
   constructor() {
     this.currentPort = null;
@@ -21,7 +23,21 @@ class SerialManager {
     this.onLogCallback = null;
     this.watchdogTimer = null;
     this.lastLineAt = 0;
+    this.maxLogBytes = MAX_LOG_BYTES;
+    this.logWriteCount = 0;
     this.logFilePath = path.join(process.cwd(), 'dmm_telemetry.log');
+  }
+
+  rotateLogIfNeeded(force = false) {
+    if (!force && this.maxLogBytes >= 65536 && (this.logWriteCount % 100) !== 0) return;
+    try {
+      const stat = fs.statSync(this.logFilePath);
+      if (stat.size >= this.maxLogBytes) {
+        const oldPath = `${this.logFilePath}.old`;
+        try { fs.rmSync(oldPath, { force: true }); } catch (e) {}
+        fs.renameSync(this.logFilePath, oldPath);
+      }
+    } catch (e) {}
   }
 
   setLogDirectory(dirPath) {
@@ -30,10 +46,13 @@ class SerialManager {
       fs.mkdirSync(dirPath, { recursive: true });
     } catch (e) {}
     this.logFilePath = path.join(dirPath, 'dmm_telemetry.log');
+    this.rotateLogIfNeeded(true);
   }
 
   logToFile(line) {
     try {
+      this.logWriteCount++;
+      this.rotateLogIfNeeded(false);
       fs.appendFileSync(this.logFilePath, `[${new Date().toISOString()}] ${line}\r\n`, 'utf8');
     } catch (e) {}
   }

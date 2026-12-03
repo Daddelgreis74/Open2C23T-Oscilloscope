@@ -34,3 +34,29 @@ test('setPreferredPort normalizes COM port overrides and defaults back to AUTO',
     serialManager.preferredPort = prevPort;
   }
 });
+
+test('logToFile rotates dmm_telemetry.log to .old once maxLogBytes is reached', () => {
+  const prevPath = serialManager.logFilePath;
+  const prevMax = serialManager.maxLogBytes;
+  const prevCount = serialManager.logWriteCount;
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'f2c23t-serial-rot-'));
+  try {
+    serialManager.maxLogBytes = 64;
+    serialManager.setLogDirectory(tmpDir);
+    const activeLog = path.join(tmpDir, 'dmm_telemetry.log');
+    const oldLog = `${activeLog}.old`;
+
+    serialManager.logToFile('first-line-exceeding-sixty-four-bytes-1234567890-abcdef');
+    assert.strictEqual(fs.existsSync(oldLog), false);
+
+    serialManager.logToFile('second-line-triggers-rotation');
+    assert.strictEqual(fs.existsSync(oldLog), true);
+    assert.ok(fs.readFileSync(oldLog, 'utf8').includes('first-line-exceeding'));
+    assert.ok(fs.readFileSync(activeLog, 'utf8').includes('second-line-triggers-rotation'));
+  } finally {
+    serialManager.logFilePath = prevPath;
+    serialManager.maxLogBytes = prevMax;
+    serialManager.logWriteCount = prevCount;
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});

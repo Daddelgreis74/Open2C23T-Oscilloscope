@@ -1,0 +1,36 @@
+const test = require('node:test');
+const assert = require('node:assert');
+const { pickOpenScopeAsset } = require('../src/openscope_releases');
+
+const SAMPLE_ASSETS = [
+  {
+    name: 'F2C23T-v2026.12.3-08008000.bin',
+    browser_download_url: 'https://example.com/F2C23T-v2026.12.3-08008000.bin'
+  },
+  {
+    name: 'F2C23T-v2026.12.3-HW4.0-08007000.bin',
+    browser_download_url: 'https://example.com/F2C23T-v2026.12.3-HW4.0-08007000.bin'
+  }
+];
+
+test('pickOpenScopeAsset selects HW4.0 binary for HW4.0 targets', () => {
+  const a1 = pickOpenScopeAsset(SAMPLE_ASSETS, 'HW4.0');
+  assert.strictEqual(a1.name, 'F2C23T-v2026.12.3-HW4.0-08007000.bin');
+
+  const a2 = pickOpenScopeAsset(SAMPLE_ASSETS, 'HW: V0.4 (Gowin GW1N-UV2 FPGA)');
+  assert.strictEqual(a2.name, 'F2C23T-v2026.12.3-HW4.0-08007000.bin');
+});
+
+test('pickOpenScopeAsset selects <HW4.0 binary for legacy hardware', () => {
+  const a1 = pickOpenScopeAsset(SAMPLE_ASSETS, '<HW4.0');
+  assert.strictEqual(a1.name, 'F2C23T-v2026.12.3-08008000.bin');
+
+  const a2 = pickOpenScopeAsset(SAMPLE_ASSETS, 'HW: <= V0.3 (AGM AG1KLP FPGA)');
+  assert.strictEqual(a2.name, 'F2C23T-v2026.12.3-08008000.bin');
+});
+
+test('pickOpenScopeAsset returns null for unknown hardware or missing assets', () => {
+  assert.strictEqual(pickOpenScopeAsset(SAMPLE_ASSETS, 'BootLoader Mode (ready to flash)'), null);
+  assert.strictEqual(pickOpenScopeAsset(SAMPLE_ASSETS, null), null);
+  assert.strictEqual(pickOpenScopeAsset([{ name: 'README.txt', browser_download_url: 'https://example.com/r' }], 'HW4.0'), null);
+});

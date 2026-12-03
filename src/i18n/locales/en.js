@@ -259,6 +259,12 @@
   "fw.upd_err_2": "2C23T error: NOT A FIRMWARE FILE.",
   "fw.upd_err_3": "2C23T error: FLASH WRITE FAILED.",
   "fw.upd_err_4": "2C23T error: TRANSFER INCOMPLETE.",
+  "fw.upd_err_5": "2C23T error: Battery too low (< 20%) — please connect a charger.",
+  "fw.fetch_latest": "☁ Fetch latest OpenScope",
+  "fw.fetching_latest": "Downloading latest OpenScope firmware from GitHub...",
+  "fw.fetch_hw_unknown": "Hardware revision unknown — please connect your 2C23T first or choose a .bin manually.",
+  "fw.fetch_error": "OpenScope download failed: {message}",
+  "fw.fetch_loaded": "OpenScope {tag} downloaded and validated.",
   "fw.upd_err_unknown": "2C23T reported unknown update error ({code}).",
   "sidebar.collapse": "Collapse menu",
   "sidebar.expand": "Expand menu"

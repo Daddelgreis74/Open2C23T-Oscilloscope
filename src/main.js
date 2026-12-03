@@ -6,6 +6,7 @@ const serialManager = require('./serial_manager');
 const i18n = require('./i18n/main');
 const updater = require('./updater');
 const fwFlasher = require('./fw_flasher');
+const openscopeReleases = require('./openscope_releases');
 
 let mainWindow = null;
 let pollTimer = null;
@@ -208,6 +209,12 @@ ipcMain.handle('device:validate-firmware-file', async (_event, { filePath, targe
 
 ipcMain.handle('device:flash-firmware', async (_event, { filePath, targetHw }) => {
   return await deviceManager.flashFirmware(filePath, targetHw);
+});
+
+ipcMain.handle('device:fetch-latest-openscope', async (_event, targetHw) => {
+  const hw = targetHw || deviceManager.currentStatus.hwVersion;
+  const cacheDir = path.join(app.getPath('userData'), 'firmware-cache');
+  return await openscopeReleases.fetchAndDownloadLatestOpenScope(hw, cacheDir);
 });
 
 ipcMain.handle('system:open-explorer', async (_event, targetPath) => {
