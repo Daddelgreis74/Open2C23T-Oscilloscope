@@ -200,3 +200,18 @@ test('writeFirmwareFlushed writes complete image cleanly to disk', async () => {
     fs.rmSync(tmpDir, { recursive: true, force: true });
   }
 });
+
+test('writeFirmwareBootloader writes multi-chunk O_SYNC stream accurately without fsync', async () => {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'f2c23t-boot-'));
+  try {
+    const dest = path.join(tmpDir, 'F2C23T-boot-test.bin');
+    const payload = makeImage({ size: 16384 + 777, reset: 0x08007201 });
+    for (let i = 16; i < payload.length; i++) payload[i] = (i * 19) & 0xff;
+    await fw.writeFirmwareBootloader(dest, payload, { chunkSize: 4096, delayMs: 0 });
+    const written = fs.readFileSync(dest);
+    assert.strictEqual(written.length, payload.length);
+    assert.ok(written.equals(payload));
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});

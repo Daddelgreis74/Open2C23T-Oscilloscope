@@ -739,9 +739,17 @@
           </div>
         </div>
 
+        <div class="fw-channel-row">
+          <label class="fw-channel-label" for="fwChannelSelect" data-i18n="fw.channel_label">Firmware-Quelle</label>
+          <select class="fw-channel-select" id="fwChannelSelect">
+            <option value="neoscope" data-i18n="fw.channel_neoscope">NeoScope (Stock-Safe)</option>
+            <option value="openscope" data-i18n="fw.channel_openscope">OpenScope (Upstream)</option>
+          </select>
+        </div>
+
         <div class="fw-file-row">
           <div class="fw-file-name" id="fwSelectedFile" data-i18n="fw.no_file">Keine Firmware-Datei ausgewählt (.bin)</div>
-          <button class="btn-action secondary" id="btnFetchLatestOpenScope" type="button" data-i18n="fw.fetch_latest">☁ Neueste OpenScope laden</button>
+          <button class="btn-action secondary" id="btnFetchLatestOpenScope" type="button" data-i18n="fw.fetch_latest">☁ Neueste Firmware laden</button>
           <button class="btn-action secondary" id="btnSelectFwFile" type="button" data-i18n="fw.choose_file">.bin auswählen</button>
         </div>
 

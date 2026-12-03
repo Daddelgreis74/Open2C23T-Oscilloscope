@@ -324,7 +324,11 @@ class DeviceManager {
 
     const buffer = await fs.promises.readFile(sourcePath);
     const targetPath = path.join(this.currentStatus.driveLetter, validation.filename);
-    await fwFlasher.writeFirmwareFlushed(targetPath, buffer);
+    if (this.currentStatus.mode === 'BOOTLOADER') {
+      await fwFlasher.writeFirmwareBootloader(targetPath, buffer);
+    } else {
+      await fwFlasher.writeFirmwareFlushed(targetPath, buffer);
+    }
 
     return {
       success: true,

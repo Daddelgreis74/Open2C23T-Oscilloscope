@@ -60,6 +60,19 @@ Download the latest version from [GitHub Releases](https://github.com/Daddelgrei
 
 ---
 
+## 📜 Unified Monorepo Architecture (App + Firmware)
+
+Dieses Repository vereint beide Komponenten in einem gemeinsamen Monorepo mit gekoppelter CI/CD-Pipeline ([.github/workflows/build-and-release.yml](.github/workflows/build-and-release.yml)):
+
+| Verzeichnis | Komponente | Lizenz | Build-Output |
+|---|---|---|---|
+| `src/`, `assets/` | **FNIRSI 2C23T Studio** (Electron Windows Companion) | MIT ([LICENSE](LICENSE)) | Windows NSIS Setup & Portable `.exe` |
+| `firmware/` | **NeoScope-2C23T** (GPLv3 Fork von `OpenScope-2C23T v2026.12.3` mit HW4.0 `0x080C0000` Bootlogo-Schutz) | GPLv3 ([firmware/LICENSE.md](firmware/LICENSE.md)) | `HW4.0` (`08007000`) & `<HW4.0` (`08008000`) `.bin` + `SHA256SUMS.txt` |
+
+Bei jedem Push oder Release-Tag (`v*`) laufen automatisch alle App-Tests (`npm test`), alle Firmware-Tests (`make -C firmware test`) sowie beide Builds zusammen in einem gemeinsamen Release.
+
+---
+
 ## 🛠️ Development & Building
 
 ```bash
@@ -70,11 +83,18 @@ cd fnirsi-2c23t-studio
 # Install dependencies
 npm install
 
+# Run Studio tests
+npm test
+
 # Start development preview
 npm start
 
 # Build Windows Installer and Portable executable
 npm run dist
+
+# Build & test NeoScope firmware (Linux / macOS / WSL with clang, rust-lld, python3)
+make -C firmware test
+make -C firmware release
 ```
 
 ---

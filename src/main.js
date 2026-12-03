@@ -211,10 +211,12 @@ ipcMain.handle('device:flash-firmware', async (_event, { filePath, targetHw }) =
   return await deviceManager.flashFirmware(filePath, targetHw);
 });
 
-ipcMain.handle('device:fetch-latest-openscope', async (_event, targetHw) => {
-  const hw = targetHw || deviceManager.currentStatus.hwVersion;
+ipcMain.handle('device:fetch-latest-openscope', async (_event, payload) => {
+  const rawHw = payload && typeof payload === 'object' ? payload.targetHw : payload;
+  const channel = payload && typeof payload === 'object' && payload.channel ? payload.channel : 'neoscope';
+  const hw = rawHw || deviceManager.currentStatus.hwVersion;
   const cacheDir = path.join(app.getPath('userData'), 'firmware-cache');
-  return await openscopeReleases.fetchAndDownloadLatestOpenScope(hw, cacheDir);
+  return await openscopeReleases.fetchAndDownloadLatestOpenScope(hw, cacheDir, channel);
 });
 
 ipcMain.handle('system:open-explorer', async (_event, targetPath) => {

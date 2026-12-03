@@ -1,8 +1,21 @@
 const test = require('node:test');
 const assert = require('node:assert');
-const { pickOpenScopeAsset } = require('../src/openscope_releases');
+const {
+  OPENSCOPE_RELEASES_API,
+  NEOSCOPE_RELEASES_API,
+  getReleaseApiUrl,
+  pickOpenScopeAsset
+} = require('../src/openscope_releases');
 
 const SAMPLE_ASSETS = [
+  {
+    name: 'FNIRSI-2C23T-Studio-Portable-1.3.0.exe',
+    browser_download_url: 'https://example.com/portable.exe'
+  },
+  {
+    name: 'SHA256SUMS.txt',
+    browser_download_url: 'https://example.com/SHA256SUMS.txt'
+  },
   {
     name: 'F2C23T-v2026.12.3-08008000.bin',
     browser_download_url: 'https://example.com/F2C23T-v2026.12.3-08008000.bin'
@@ -12,6 +25,14 @@ const SAMPLE_ASSETS = [
     browser_download_url: 'https://example.com/F2C23T-v2026.12.3-HW4.0-08007000.bin'
   }
 ];
+
+test('getReleaseApiUrl resolves neoscope and openscope channels cleanly', () => {
+  assert.strictEqual(getReleaseApiUrl('neoscope'), NEOSCOPE_RELEASES_API);
+  assert.ok(NEOSCOPE_RELEASES_API.includes('Daddelgreis74/fnirsi-2c23t-studio'));
+  assert.strictEqual(getReleaseApiUrl('openscope'), OPENSCOPE_RELEASES_API);
+  assert.ok(OPENSCOPE_RELEASES_API.includes('rosenrot00/OpenScope-2C23T'));
+  assert.strictEqual(getReleaseApiUrl('unknown'), NEOSCOPE_RELEASES_API);
+});
 
 test('pickOpenScopeAsset selects HW4.0 binary for HW4.0 targets', () => {
   const a1 = pickOpenScopeAsset(SAMPLE_ASSETS, 'HW4.0');

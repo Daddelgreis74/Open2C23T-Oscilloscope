@@ -1,5 +1,7 @@
 node_modules/
 dist/
+firmware/build/
+firmware/dist/
 .DS_Store
 Thumbs.db
 dmm_telemetry.log

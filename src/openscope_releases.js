@@ -4,6 +4,16 @@ const path = require('path');
 const fwFlasher = require('./fw_flasher');
 
 const OPENSCOPE_RELEASES_API = 'https://api.github.com/repos/rosenrot00/OpenScope-2C23T/releases/latest';
+const NEOSCOPE_RELEASES_API = 'https://api.github.com/repos/Daddelgreis74/fnirsi-2c23t-studio/releases/latest';
+
+const FIRMWARE_CHANNELS = {
+  neoscope: NEOSCOPE_RELEASES_API,
+  openscope: OPENSCOPE_RELEASES_API
+};
+
+function getReleaseApiUrl(channel) {
+  return FIRMWARE_CHANNELS[channel] || NEOSCOPE_RELEASES_API;
+}
 
 function pickOpenScopeAsset(assets, targetHw) {
   const hw = fwFlasher.normalizeHwRev(targetHw);
@@ -92,17 +102,18 @@ function downloadFile(url, destPath) {
   });
 }
 
-async function fetchAndDownloadLatestOpenScope(targetHw, cacheDir) {
+async function fetchAndDownloadLatestOpenScope(targetHw, cacheDir, channel = 'neoscope') {
   const hw = fwFlasher.normalizeHwRev(targetHw);
   if (!hw) {
     return { ok: false, reason: 'hw_unknown' };
   }
 
+  const resolvedChannel = FIRMWARE_CHANNELS[channel] ? channel : 'neoscope';
   try {
-    const release = await fetchJson(OPENSCOPE_RELEASES_API);
+    const release = await fetchJson(getReleaseApiUrl(resolvedChannel));
     const asset = pickOpenScopeAsset(release && release.assets, hw);
     if (!asset) {
-      return { ok: false, reason: 'asset_missing', hw };
+      return { ok: false, reason: 'asset_missing', hw, channel: resolvedChannel };
     }
     fs.mkdirSync(cacheDir, { recursive: true });
     const destPath = path.join(cacheDir, path.basename(asset.name));
@@ -110,6 +121,7 @@ async function fetchAndDownloadLatestOpenScope(targetHw, cacheDir) {
     const validation = fwFlasher.validateFirmwareFile(destPath, hw);
     return {
       ok: true,
+      channel: resolvedChannel,
       tag: release.tag_name || asset.name,
       filePath: destPath,
       validation
@@ -121,6 +133,9 @@ async function fetchAndDownloadLatestOpenScope(targetHw, cacheDir) {
 
 module.exports = {
   OPENSCOPE_RELEASES_API,
+  NEOSCOPE_RELEASES_API,
+  FIRMWARE_CHANNELS,
+  getReleaseApiUrl,
   pickOpenScopeAsset,
   fetchAndDownloadLatestOpenScope
 };

@@ -216,6 +216,32 @@ async function writeFirmwareFlushed(targetPath, buffer) {
   }
 }
 
+function sleepMs(ms) {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+// AT32 Msc iap bootloader disconnects on FlushFileBuffers (fsync) and stalls on
+// burst cache flushes; stream 4 KiB chunks synchronously with O_SYNC (WriteThrough).
+async function writeFirmwareBootloader(targetPath, buffer, { chunkSize = 4096, delayMs = 100 } = {}) {
+  const flags = fs.constants.O_WRONLY | fs.constants.O_CREAT | fs.constants.O_TRUNC | fs.constants.O_SYNC;
+  const fh = await fs.promises.open(targetPath, flags);
+  try {
+    for (let start = 0; start < buffer.length; start += chunkSize) {
+      const slice = buffer.subarray(start, Math.min(start + chunkSize, buffer.length));
+      let offset = 0;
+      while (offset < slice.length) {
+        const { bytesWritten } = await fh.write(slice, offset, slice.length - offset, start + offset);
+        offset += bytesWritten;
+      }
+      if (delayMs > 0) {
+        await sleepMs(delayMs);
+      }
+    }
+  } finally {
+    await fh.close();
+  }
+}
+
 module.exports = {
   RAM_BASE,
   RAM_END,
@@ -227,5 +253,6 @@ module.exports = {
   inspectVectorTable,
   validateFirmwareImage,
   validateFirmwareFile,
-  writeFirmwareFlushed
+  writeFirmwareFlushed,
+  writeFirmwareBootloader
 };

@@ -2109,6 +2109,7 @@ const btnCloseFwModal = document.getElementById('btnCloseFwModal');
 const btnFwCancel = document.getElementById('btnFwCancel');
 const btnSelectFwFile = document.getElementById('btnSelectFwFile');
 const btnFetchLatestOpenScope = document.getElementById('btnFetchLatestOpenScope');
+const fwChannelSelect = document.getElementById('fwChannelSelect');
 const btnStartFwFlash = document.getElementById('btnStartFwFlash');
 const fwCurrentVer = document.getElementById('fwCurrentVer');
 const fwCurrentHw = document.getElementById('fwCurrentHw');
@@ -2208,6 +2209,7 @@ function updateFwControls() {
   const busy = isFwBusy();
   if (btnSelectFwFile) btnSelectFwFile.disabled = busy;
   if (btnFetchLatestOpenScope) btnFetchLatestOpenScope.disabled = busy;
+  if (fwChannelSelect) fwChannelSelect.disabled = busy;
   if (btnCloseFwModal) btnCloseFwModal.disabled = fwPhase === 'writing';
   if (btnFwCancel) btnFwCancel.disabled = fwPhase === 'writing';
   if (btnStartFwFlash) {
@@ -2415,7 +2417,8 @@ if (btnFetchLatestOpenScope) {
     btnFetchLatestOpenScope.disabled = true;
     showToast(t('fw.fetching_latest'));
     try {
-      const res = await window.api.fetchLatestOpenScope(getDetectedDeviceHw());
+      const channel = fwChannelSelect ? fwChannelSelect.value : 'neoscope';
+      const res = await window.api.fetchLatestOpenScope(getDetectedDeviceHw(), channel);
       if (!res || !res.ok) {
         if (res && res.reason === 'hw_unknown') {
           showToast(t('fw.fetch_hw_unknown'), 5000);
