@@ -4,7 +4,7 @@
 
 [![Platform](https://img.shields.io/badge/Platform-Windows%2010%20%7C%2011-00f2fe.svg)](#)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
-[![Release](https://img.shields.io/badge/Release-v1.1.0-10b981.svg)](https://github.com/Daddelgreis74/fnirsi-2c23t-studio/releases)
+[![Release](https://img.shields.io/badge/Release-v1.3.0-10b981.svg)](https://github.com/Daddelgreis74/fnirsi-2c23t-studio/releases)
 
 ---
 
@@ -55,8 +55,8 @@ To add a language, copy `src/i18n/locales/en.js`, translate the values, register
 
 Download the latest version from [GitHub Releases](https://github.com/Daddelgreis74/fnirsi-2c23t-studio/releases):
 
-* **Installer (NSIS):** `FNIRSI 2C23T Studio Setup 1.1.0.exe` (Desktop Icon & Start Menu Integration)
-* **Portable:** `FNIRSI-2C23T-Studio-Portable-1.1.0.exe` (Single self-contained `.exe`)
+* **Installer (NSIS):** `FNIRSI 2C23T Studio Setup 1.3.0.exe` (Desktop Icon & Start Menu Integration)
+* **Portable:** `FNIRSI-2C23T-Studio-Portable-1.3.0.exe` (Single self-contained `.exe`)
 
 ---
 
