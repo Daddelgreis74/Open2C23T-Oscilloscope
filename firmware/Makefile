@@ -1,5 +1,5 @@
 PROJECT := f2c23t_hello
-VERSION ?= v2026.12.3-neo1
+VERSION ?= v2026.12.4
 BUILD_ROOT ?= build
 BUILD ?= $(BUILD_ROOT)
 DIST ?= dist
@@ -86,7 +86,7 @@ LDFLAGS := \
 	-Wl,--gc-sections \
 	-Wl,-Map,$(BUILD)/$(PROJECT).map
 
-SRCS := src/startup.c src/board.c src/boot_splash.c src/display.c src/font.c src/dmm.c src/dmm_text.c src/dmm_stats.c src/battery_calc.c src/hold_confirm.c src/ui_text.c src/ui_status.c src/scope_overlay.c src/settings.c src/fpga.c src/scope.c src/siggen.c src/fw_update.c src/screenshot.c src/stock_logo.c src/w25q.c src/usb_msc.c src/bootloader.c src/ui.c src/main.c src/fft.c src/arb_csv.c src/gfx.c src/ui_fonts.c
+SRCS := src/startup.c src/board.c src/boot_splash.c src/display.c src/font.c src/dmm.c src/dmm_text.c src/dmm_stats.c src/battery_calc.c src/hold_confirm.c src/ui_text.c src/ui_status.c src/scope_overlay.c src/settings.c src/fpga.c src/scope.c src/siggen.c src/fw_update.c src/screenshot.c src/w25q.c src/usb_msc.c src/bootloader.c src/ui.c src/main.c src/fft.c src/arb_csv.c src/gfx.c src/ui_fonts.c
 ifeq ($(HW_TARGET_HW40),1)
 FPGA_IMAGE := src/fpga_bitstream_hw4.c
 else
@@ -119,7 +119,7 @@ HOST_TEST_BINS := $(BUILD_ROOT)/tests/bootloader-old $(BUILD_ROOT)/tests/bootloa
                   $(BUILD_ROOT)/tests/arb_csv \
                   $(BUILD_ROOT)/tests/dmm_stats \
                   $(BUILD_ROOT)/tests/battery_calc $(BUILD_ROOT)/tests/hold_confirm \
-                  $(BUILD_ROOT)/tests/scope_overlay $(BUILD_ROOT)/tests/stock_logo \
+                  $(BUILD_ROOT)/tests/scope_overlay \
                   $(BUILD_ROOT)/tests/boot_splash-old $(BUILD_ROOT)/tests/boot_splash-hw4
 
 $(HOST_TEST_BINS): src/fpga_clock.c src/fpga_clock.h src/scope.h src/scope_timebase.h src/scope_timebase.c
@@ -183,7 +183,6 @@ test: $(HOST_TEST_BINS) $(BUILD_ROOT)/tests/ring-trigger $(BUILD_ROOT)/tests/fpg
 	$(BUILD_ROOT)/tests/battery_calc
 	$(BUILD_ROOT)/tests/hold_confirm
 	$(BUILD_ROOT)/tests/scope_overlay
-	$(BUILD_ROOT)/tests/stock_logo
 	$(BUILD_ROOT)/tests/boot_splash-old
 	$(BUILD_ROOT)/tests/boot_splash-hw4
 
@@ -191,9 +190,9 @@ $(BUILD_ROOT)/tests/bootloader-old $(BUILD_ROOT)/tests/bootloader-hw4: tests/boo
 	@mkdir -p $(dir $@)
 	$(CLANG) $(HOST_TEST_FLAGS) -DHW_TARGET_HW40=$(if $(filter %-hw4,$@),1,0) -DAPP_BASE_ADDR=$(if $(filter %-hw4,$@),0x08007000u,0x08008000u) $< $(HOST_TEST_LINK) -o $@
 
-$(BUILD_ROOT)/tests/bootloader_export-old $(BUILD_ROOT)/tests/bootloader_export-hw4: tests/bootloader_export.c src/usb_msc.c src/usb_msc.h src/bootloader.h src/w25q.h src/stock_logo.h src/stock_logo.c
+$(BUILD_ROOT)/tests/bootloader_export-old $(BUILD_ROOT)/tests/bootloader_export-hw4: tests/bootloader_export.c src/usb_msc.c src/usb_msc.h src/bootloader.h src/w25q.h src/fw_update.h src/stock_logo.h
 	@mkdir -p $(dir $@)
-	$(CLANG) $(HOST_TEST_FLAGS) -DHW_TARGET_HW40=$(if $(filter %-hw4,$@),1,0) $(if $(filter %-hw4,$@),-DAPP_BASE_ADDR=0x08007000u -DAPP_FLASH_SIZE_BYTES=0x00079000u -DFW_STAGE_BASE_ADDR=0x08080000u,-DAPP_BASE_ADDR=0x08008000u) $< $(HOST_TEST_LINK) -o $@
+	$(CLANG) $(HOST_TEST_FLAGS) -DHW_TARGET_HW40=$(if $(filter %-hw4,$@),1,0) -DAPP_BASE_ADDR=$(if $(filter %-hw4,$@),0x08007000u,0x08008000u) $< $(HOST_TEST_LINK) -o $@
 
 $(BUILD_ROOT)/tests/generator-old $(BUILD_ROOT)/tests/generator-hw4: tests/generator.c src/ui.c src/siggen.c src/siggen.h src/fft.c src/settings.h src/fpga.h src/gfx.c src/ui_fonts.c
 	@mkdir -p $(dir $@)
@@ -207,13 +206,9 @@ $(BUILD_ROOT)/tests/fpga_timing-hw4-stockread: tests/fpga_timing.c src/fpga.c sr
 	@mkdir -p $(dir $@)
 	$(CLANG) $(HOST_TEST_FLAGS) -DHW_TARGET_HW40=1 -DHW4_PB3_STOCK_READ=1 $< $(HOST_TEST_LINK) -o $@
 
-$(BUILD_ROOT)/tests/fw_update-old $(BUILD_ROOT)/tests/fw_update-hw4: tests/fw_update.c src/fw_update.c src/fw_update.h src/stock_logo.h src/app_config.h src/hw.h
+$(BUILD_ROOT)/tests/fw_update-old $(BUILD_ROOT)/tests/fw_update-hw4: tests/fw_update.c src/fw_update.c src/fw_update.h src/app_config.h src/hw.h src/stock_logo.h
 	@mkdir -p $(dir $@)
-	$(CLANG) $(HOST_TEST_FLAGS) -DHW_TARGET_HW40=$(if $(filter %-hw4,$@),1,0) $(if $(filter %-hw4,$@),-DAPP_BASE_ADDR=0x08007000u -DAPP_FLASH_SIZE_BYTES=0x00079000u -DFW_STAGE_BASE_ADDR=0x08080000u,) $< $(HOST_TEST_LINK) -o $@
-
-$(BUILD_ROOT)/tests/stock_logo: tests/stock_logo.c src/stock_logo.c src/stock_logo.h
-	@mkdir -p $(dir $@)
-	$(CLANG) $(HOST_TEST_FLAGS) $< src/stock_logo.c $(HOST_TEST_LINK) -o $@
+	$(CLANG) $(HOST_TEST_FLAGS) $(if $(filter %-hw4,$@),-DAPP_BASE_ADDR=0x08007000u -DAPP_FLASH_SIZE_BYTES=0x00079000u -DFW_STAGE_BASE_ADDR=0x08080000u,) $< $(HOST_TEST_LINK) -o $@
 
 $(BUILD_ROOT)/tests/boot_splash-old $(BUILD_ROOT)/tests/boot_splash-hw4: tests/boot_splash.c src/boot_splash.c src/boot_splash.h src/gfx.c src/gfx.h src/ui_fonts.c src/ui_fonts.h src/ui_palette.h src/display.h
 	@mkdir -p $(dir $@)

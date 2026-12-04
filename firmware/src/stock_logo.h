@@ -2,15 +2,18 @@
 
 #include <stdint.h>
 
+// Stock 2.0.2 and 2.1.0 both import logo2c23.bmp here before drawing it.
 enum {
-    STOCK_LOGO_BASE     = 0x080C0000u,
-    STOCK_LOGO_MAX_SIZE = 0x00025848u, // 153672 bytes (stock V2.1.0 limit at 0x08009D40)
-    STOCK_LOGO_MIN_SIZE = 54u,         // Windows BMP header
-    STOCK_LOGO_MAX_W    = 320u,
-    STOCK_LOGO_MAX_H    = 240u,
+    STOCK_LOGO_BASE = 0x080C0000u,
+    STOCK_LOGO_MAX_BYTES = 0x25848u,
+    INTERNAL_FLASH_PAGE_BYTES = 2048u,
 };
 
-#define STOCK_LOGO_FAT_NAME "LOGO2C23BMP"
 
-const uint8_t *stock_logo_source(void);
-uint32_t stock_logo_valid_size(const uint8_t *data);
+// Compare erase pages, not byte ranges: even a partial page is erased in full.
+static inline uint8_t stock_logo_touched(uint32_t addr, uint32_t bytes) {
+    if (!bytes) return 0;
+    uint32_t last = (uint32_t)(((uint64_t)addr + bytes - 1u) / INTERNAL_FLASH_PAGE_BYTES);
+    return last >= STOCK_LOGO_BASE / INTERNAL_FLASH_PAGE_BYTES &&
+        addr / INTERNAL_FLASH_PAGE_BYTES <= (STOCK_LOGO_BASE + STOCK_LOGO_MAX_BYTES - 1u) / INTERNAL_FLASH_PAGE_BYTES;
+}

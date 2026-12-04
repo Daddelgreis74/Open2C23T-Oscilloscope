@@ -1,13 +1,6 @@
-# NeoScope-2C23T (FNIRSI 2C23T Custom Firmware)
+# F2C23T Custom Firmware
 
-> **GPLv3 Fork of [rosenrot00/OpenScope-2C23T](https://github.com/rosenrot00/OpenScope-2C23T)** (based on `v2026.12.3`), maintained alongside [FNIRSI 2C23T Studio](https://github.com/Daddelgreis74/fnirsi-2c23t-studio).
->
-> **HW4.0 Stock-Safe Return Guarantee:** Unlike stock-unprotected staging past `256 KiB` (see OpenScope issue `#61`), **NeoScope-2C23T** never corrupts the path back to factory firmware `V2.1.0`:
-> 1. Updates `<= 256 KiB` never touch the factory boot logo at `0x080C0000` or stock calibration at `0x080FF000`.
-> 2. Before any `> 256 KiB` HW4.0 in-app update writes past `0x080C0000`, `usb_msc` validates and backs up the factory splash logo (`0x080C0000`–`0x080E5847`) onto W25Q as `logo2c23.bmp` (without overwriting an existing `logo2c23.bmp`).
-> 3. After `fw_ram_install` finishes verifying Bank 1, it erases the `0x080C0000` Bank-2 page back to `0xFFFFFFFF` whenever staging exceeded `256 KiB`, preventing stock `V2.1.0` `Show_Boot_Logo` (`0x0800C168`) from HardFaulting before LCD backlight init if the device is later reverted to stock.
-
-Open-source custom firmware for the F2C23T handheld multimeter, oscilloscope, and signal generator.
+Custom firmware for the F2C23T handheld multimeter, oscilloscope, and signal generator.
 
 The goal of this repository is to provide an open, improved firmware base for the device with a cleaner UI, better controls, USB storage support, screenshots, in-app firmware updates, and separate builds for the known hardware revisions.
 
@@ -129,8 +122,8 @@ make release
 
 Output files:
 
-- `dist/F2C23T-v2026.12.3-08008000.bin`
-- `dist/F2C23T-v2026.12.3-HW4.0-08007000.bin`
+- `dist/F2C23T-v2026.12.4-08008000.bin`
+- `dist/F2C23T-v2026.12.4-HW4.0-08007000.bin`
 
 Each image is checked against the flash layout it was built for, and the build
 fails if it does not fit its slot, if it would overlap the update staging area
@@ -169,8 +162,8 @@ This function never erases or programs the MCU's internal flash and never change
 
 Download the correct `.bin` file from the release assets:
 
-- Use `F2C23T-v2026.12.3-08008000.bin` if your device did **not** already have firmware `2.1.0` installed.
-- Use `F2C23T-v2026.12.3-HW4.0-08007000.bin` if your device already came with, or was already running, firmware `2.1.0`.
+- Use `F2C23T-v2026.12.4-08008000.bin` if your device did **not** already have firmware `2.1.0` installed.
+- Use `F2C23T-v2026.12.4-HW4.0-08007000.bin` if your device already came with, or was already running, firmware `2.1.0`.
 
 When upgrading to v2026.11.4, saved settings and user calibration from older OpenScope builds are not carried over. The new settings signature prevents data from another firmware from being interpreted as OpenScope settings.
 
@@ -196,8 +189,8 @@ The bootloader is not modified by this firmware. If the application firmware doe
 
 Once this firmware is running, later updates no longer need the bootloader.
 Copy the `.bin` onto the USB drive the firmware itself exposes -- the same drive
-that holds the screenshots -- and wait. About a second after the last write the
-device picks the file up, stages it into a spare flash region, programs the
+that holds the screenshots -- and wait. One second after the last successful write the
+device picks the file up, stages it in internal flash, programs the
 application slot, verifies it and starts the new firmware. No button press is
 needed. On HW4.0 the whole sequence takes roughly half a minute.
 
@@ -209,9 +202,20 @@ to be at least 8 KiB and no larger than the application slot.
 Nothing is written to the application slot until the entire staged image has
 been verified. The installer erases the vector page first and restores the
 initial stack pointer only after reading back the rest of the application.
-Until that last write, the bootloader sees no valid stack pointer. If staging fails, the file is deleted, the running firmware is
+Until that last write, the bootloader sees no valid stack pointer. If staging fails, the file is normally deleted, the running firmware is
 unchanged, and the update dialog briefly shows the reason. Do not turn off the
 device while it is flashing the application.
+
+If staging or installing the image would erase the factory boot logo, the
+updater first saves it as `logo2c23.bmp` in the root of the W25Q USB drive.
+It follows the newly written FAT chain and compares every byte with the internal
+logo before publishing the backup and erasing any internal flash. An existing
+`logo2c23.bmp` is trusted without reading or overwriting it. On HW4.0 this
+applies to images **larger than 256 KiB**.
+On older hardware no image that fits the current slot reaches the logo.
+Leave a valid BMP on the drive: stock firmware imports it on boot. The backup
+also lets an interrupted update retry after the internal logo was overwritten.
+This safeguard must already be present in the **running** OpenScope updater.
 
 | Message | Meaning |
 | --- | --- |
@@ -220,18 +224,19 @@ device while it is flashing the application.
 | `FLASH WRITE FAILED` | The flash operation failed or the staged bytes did not match the file. |
 | `TRANSFER INCOMPLETE` | The complete firmware file could not be staged. |
 | `BATTERY TOO LOW` | Below 20 % and not charging; connect USB power and copy the file again. |
+| `LOGO BACKUP FAILED` | No existing BMP was found, and the updater could not read the original, write a backup, or verify the new copy. No firmware was staged by this attempt. The BIN is kept. |
 
 The running firmware and update status can also be read over the USB serial
 port. A staging error stays available until the next update attempt or restart:
 
 ```
-VER?  ->  $VER,v2026.12.3,HW4.0
+VER?  ->  $VER,v2026.12.4,HW4.0
 UPD?  ->  $UPD,<state>,<error>,<bytes staged>,<expected size>
 ```
 
 `<state>` is 0 idle, 1 staging, 2 ready, 3 error, 4 applying; `<error>` is 0
 none, 1 too large, 2 bad vectors, 3 flash write failed, 4 transfer incomplete,
-5 battery too low.
+5 battery too low, 6 logo backup failed.
 This is the only way to confirm which firmware is running on a device whose
 keypad cannot be reached.
 

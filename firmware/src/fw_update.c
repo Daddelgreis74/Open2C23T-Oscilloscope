@@ -1,10 +1,10 @@
 #include "fw_update.h"
+#include "stock_logo.h"
 
 #include "app_config.h"
 #include "board.h"
 #include "scope.h"
 #include "siggen.h"
-#include "stock_logo.h"
 #include "hw.h"
 
 #include <stdint.h>
@@ -20,7 +20,7 @@ enum {
     // handler right after the vector table. The other hardware target's slot
     // starts 4 KiB away, so this window tells the two apart.
     FW_RESET_WINDOW_BYTES = 0x1000u,
-    FW_PAGE_SIZE = 2048u,
+    FW_PAGE_SIZE = INTERNAL_FLASH_PAGE_BYTES,
     FW_SECTOR_SIZE = 512u,
     FW_SECTORS_PER_PAGE = FW_PAGE_SIZE / FW_SECTOR_SIZE,
     FW_MAX_SIZE = APP_FLASH_SIZE_BYTES,
@@ -59,6 +59,7 @@ enum {
     FW_APPLY_DELAY_LOOPS = 5,
 };
 
+
 // Every register goes through REG32 so the host test can model the flash.
 #define FLASH_REG(addr, bank1_offset) \
     REG32(FLASH_R_BASE + (bank1_offset) + \
@@ -76,6 +77,7 @@ static uint8_t fw_apply_delay_loops;
 static volatile uint32_t fw_expected_size;
 static uint32_t fw_stage_base_lba;
 static uint8_t fw_stage_started;
+static uint8_t fw_logo_verified;
 static uint8_t fw_stage_pages[FW_STAGE_PAGE_BYTES];
 static uint8_t fw_stage_sectors[FW_STAGE_SECTOR_BYTES];
 static uint8_t fw_page_buffer[FW_PAGE_SIZE];
@@ -398,6 +400,11 @@ static uint8_t fw_stage_write(uint32_t offset, const uint8_t *data, uint16_t len
         fw_set_error(FW_UPDATE_ERR_RANGE);
         return 0;
     }
+    // Unannounced/out-of-order transfers must not bypass the file preflight.
+    if (!fw_logo_verified && stock_logo_touched(FW_STAGE_BASE + offset, len)) {
+        fw_set_error(FW_UPDATE_ERR_LOGO_BACKUP);
+        return 0;
+    }
 
     while (len) {
         uint32_t sector = offset / FW_SECTOR_SIZE;
@@ -469,6 +476,10 @@ uint8_t fw_update_request_apply(void) {
         fw_expected_size >= FW_MIN_SIZE &&
         fw_expected_size <= FW_MAX_SIZE &&
         fw_status.bytes >= fw_expected_size) {
+        if (!fw_logo_verified && stock_logo_touched(FW_APP_BASE, fw_expected_size)) {
+            fw_set_error(FW_UPDATE_ERR_LOGO_BACKUP);
+            return 0;
+        }
         fw_apply_requested = 1;
         fw_apply_delay_loops = FW_APPLY_DELAY_LOOPS;
         fw_status.state = FW_UPDATE_STATE_APPLYING;
@@ -494,20 +505,32 @@ static void fw_update_note_file_size(uint32_t size) {
     }
 }
 
-void fw_update_note_file(uint32_t base_lba, uint32_t size) {
+const uint8_t *fw_update_stock_logo(void) {
+    return (const uint8_t *)(uintptr_t)STOCK_LOGO_BASE;
+}
+
+uint8_t fw_update_note_file(uint32_t base_lba, uint32_t size, fw_logo_backup_fn backup, const void *storage) {
     if (size < FW_MIN_SIZE || size > FW_MAX_SIZE) {
         if (size) {
             fw_set_error(FW_UPDATE_ERR_RANGE);
         }
-        return;
+        return 0;
+    }
+    if (fw_status.state == FW_UPDATE_STATE_APPLYING) return 0;
+    fw_logo_verified = 0;
+    if (stock_logo_touched(FW_STAGE_BASE, size) || stock_logo_touched(FW_APP_BASE, size)) {
+        if (!backup || !backup(storage)) {
+            fw_set_error(FW_UPDATE_ERR_LOGO_BACKUP);
+            return 0;
+        }
+        fw_logo_verified = 1;
     }
     if (base_lba && (!fw_stage_started || fw_stage_base_lba != base_lba)) {
-        if (fw_status.state != FW_UPDATE_STATE_APPLYING) {
-            fw_expected_size = size;
-            fw_stage_reset(base_lba);
-        }
+        fw_expected_size = size;
+        fw_stage_reset(base_lba);
     }
     fw_update_note_file_size(size);
+    return fw_status.state != FW_UPDATE_STATE_ERROR;
 }
 
 void fw_update_staging_failed(void) {
@@ -524,6 +547,7 @@ void fw_update_clear(void) {
     fw_apply_delay_loops = 0;
     fw_expected_size = 0;
     fw_stage_started = 0;
+    fw_logo_verified = 0;
     fw_stage_base_lba = 0;
     fw_sector_release();
     fw_status.state = FW_UPDATE_STATE_IDLE;
@@ -549,49 +573,6 @@ static inline __attribute__((always_inline)) uint32_t install_halfword_offset(
     uint32_t pos, uint32_t bytes, uint8_t vector_page) {
     if (!vector_page) return pos;
     return pos < bytes - 4u ? pos + 4u : pos - (bytes - 4u);
-}
-
-// Always inlined so fw_ram_install calls no flash code while active in SRAM.
-// When an HW4.0 in-app update > 256 KiB overwrote 0x080C0000 during staging,
-// erase the 0x080C0000 page to 0xFFFFFFFF after Bank 1 is verified so stock
-// V2.1.0 Show_Boot_Logo (0x0800C168) sees biWidth == 0 instead of HardFaulting
-// (and can still self-heal from logo2c23.bmp on W25Q).
-static inline __attribute__((always_inline)) void fw_ram_clear_stock_logo_page(uint32_t size) {
-    const uint32_t stage_base = (uint32_t)FW_STAGE_BASE;
-    const uint32_t stage_end = stage_base + (uint32_t)FW_MAX_SIZE;
-    const uint32_t logo_base = (uint32_t)STOCK_LOGO_BASE;
-    uint8_t idle = 0u;
-
-    if (stage_base > logo_base ||
-        stage_end <= logo_base ||
-        size <= logo_base - stage_base) {
-        return;
-    }
-
-    if (FLASH_CTRL_OF(STOCK_LOGO_BASE) & FLASH_CTRL_LOCK) {
-        FLASH_KEYR_OF(STOCK_LOGO_BASE) = 0x45670123u;
-        FLASH_KEYR_OF(STOCK_LOGO_BASE) = 0xCDEF89ABu;
-    }
-    for (uint32_t polls = FW_FLASH_WAIT_POLLS; polls; --polls) {
-        if (!(FLASH_STS_OF(STOCK_LOGO_BASE) & FLASH_STS_BSY)) {
-            idle = 1u;
-            break;
-        }
-    }
-    if (idle && !(FLASH_CTRL_OF(STOCK_LOGO_BASE) & FLASH_CTRL_LOCK)) {
-        FLASH_STS_OF(STOCK_LOGO_BASE) = FLASH_STS_EOP | FLASH_STS_PGERR | FLASH_STS_WRPRTERR;
-        FLASH_CTRL_OF(STOCK_LOGO_BASE) |= FLASH_CTRL_PER;
-        FLASH_ADDR_OF(STOCK_LOGO_BASE) = STOCK_LOGO_BASE;
-        FLASH_CTRL_OF(STOCK_LOGO_BASE) |= FLASH_CTRL_STRT;
-        for (uint32_t polls = FW_FLASH_WAIT_POLLS; polls; --polls) {
-            if (!(FLASH_STS_OF(STOCK_LOGO_BASE) & FLASH_STS_BSY)) {
-                break;
-            }
-        }
-        FLASH_CTRL_OF(STOCK_LOGO_BASE) &= ~FLASH_CTRL_PER;
-        FLASH_STS_OF(STOCK_LOGO_BASE) = FLASH_STS_EOP | FLASH_STS_PGERR | FLASH_STS_WRPRTERR;
-    }
-    FLASH_CTRL_OF(STOCK_LOGO_BASE) |= FLASH_CTRL_LOCK;
 }
 
 #if defined(__arm__)
@@ -677,7 +658,6 @@ static void fw_ram_install(uint32_t src, uint32_t dst, uint32_t size) {
     }
 
     complete = 1;
-    fw_ram_clear_stock_logo_page(size);
 
 fail_now:
     *flash_ctrl &= ~((1u << 0) | (1u << 1));
