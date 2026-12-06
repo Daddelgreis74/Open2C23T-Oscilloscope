@@ -914,7 +914,7 @@ function processLiveDmmLine(line) {
   let status = rawValid === 'OK' ? 'OK' : 'HOLD';
 
   if (DmmTelemetry.isPlaceholderReading(rawVal, status)) {
-    stopBuzzer();
+    if (!hwBeepActive) stopBuzzer();
     setDmmAlertState(false);
     const dmmScreenEl = document.querySelector('.dmm-screen');
     if (dmmScreenEl) dmmScreenEl.classList.remove('dmm-caution');
@@ -938,17 +938,17 @@ function processLiveDmmLine(line) {
     formatted = '0.L';
     status = 'OVERLOAD';
     numVal = 0;
-    stopBuzzer();
+    if (!hwBeepActive) stopBuzzer();
     setDmmAlertState(false);
   } else if (detectedMode === 'AUTO' && rawVal.toUpperCase() === 'AUTO') {
     formatted = 'AUTO';
     numVal = 0;
-    stopBuzzer();
+    if (!hwBeepActive) stopBuzzer();
     setDmmAlertState(false);
   } else if (detectedMode === 'LIVE' && (rawVal.toUpperCase() === 'L1UE' || rawVal.toUpperCase() === 'LIVE' || rawVal.toUpperCase() === 'IDLE' || rawVal === '')) {
     formatted = rawVal.toUpperCase() === 'IDLE' ? 'IDLE' : 'LIVE';
     numVal = 0;
-    stopBuzzer();
+    if (!hwBeepActive) stopBuzzer();
     setDmmAlertState(false);
   } else {
     numVal = parseFloat(rawVal) || 0;
