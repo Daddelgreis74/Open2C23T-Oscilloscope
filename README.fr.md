@@ -4,7 +4,7 @@
 
 [![Platform](https://img.shields.io/badge/Plateforme-Windows%2010%20%7C%2011-00f2fe.svg)](#)
 [![License: MIT / GPLv3](https://img.shields.io/badge/Licence-MIT%20%2F%20GPLv3%20(firmware)-blue.svg)](LICENSE)
-[![Release](https://img.shields.io/badge/Version-v1.3.1-10b981.svg)](https://github.com/Daddelgreis74/fnirsi-2c23t-studio/releases)
+[![Release](https://img.shields.io/badge/Version-v1.3.2-10b981.svg)](https://github.com/Daddelgreis74/fnirsi-2c23t-studio/releases)
 
 🇬🇧 [English](README.md) · 🇩🇪 [Deutsch](README.de.md) · 🇫🇷 **Français**
 
@@ -39,10 +39,10 @@
 
 ## 📜 Architecture Monorepo unifiée (App + Firmware NeoScope-2C23T)
 
-Ce dépôt regroupe l'application Windows et le firmware **NeoScope-2C23T** (`firmware/`, GPLv3, fork d'`OpenScope-2C23T v2026.12.4 + correctif SigGen`) dans un workflow CI/CD commun ([.github/workflows/build-and-release.yml](.github/workflows/build-and-release.yml)) :
+Ce dépôt regroupe l'application Windows et le firmware **NeoScope-2C23T** (`firmware/`, GPLv3, fork d'`OpenScope-2C23T v2026.12.5`) dans un workflow CI/CD commun ([.github/workflows/build-and-release.yml](.github/workflows/build-and-release.yml)) :
 
 * **`src/`, `assets/` (MIT) :** application desktop Electron (*FNIRSI 2C23T Studio*), installateur NSIS & version portable Windows.
-* **`firmware/` (GPLv3) :** firmware **NeoScope-2C23T** avec **écran de démarrage procédural NeoScope-2C23T** (~1,05 Kio Flash / `0 o` RAM), **protection vérifiée du logo d'origine HW4.0 (`0x080C0000`)** ([`OpenScope-2C23T#61`](https://github.com/rosenrot00/OpenScope-2C23T/issues/61)), délai USB de 1 s, moyennage FFT par capture et protection FPGA du générateur sur HW4, produisant les binaires `HW4.0` (`08007000`), `<HW4.0` (`08008000`) et `SHA256SUMS.txt`.
+* **`firmware/` (GPLv3) :** firmware **NeoScope-2C23T** avec **écran de démarrage procédural NeoScope-2C23T** (~1,05 Kio Flash / `0 o` RAM), **bip de continuité rapide `PC9` sur HW4.0** (`#63`), **protection vérifiée du logo d'origine HW4.0 (`0x080C0000`)** (`#61`), délai USB de 1 s, moyennage FFT par capture et protection FPGA du générateur sur HW4, produisant les binaires `HW4.0` (`08007000`), `<HW4.0` (`08008000`) et `SHA256SUMS.txt`.
 
 ---
 

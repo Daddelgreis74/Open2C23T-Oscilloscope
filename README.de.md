@@ -4,7 +4,7 @@
 
 [![Platform](https://img.shields.io/badge/Platform-Windows%2010%20%7C%2011-00f2fe.svg)](#)
 [![License: MIT / GPLv3](https://img.shields.io/badge/Lizenz-MIT%20%2F%20GPLv3%20(Firmware)-blue.svg)](LICENSE)
-[![Release](https://img.shields.io/badge/Release-v1.3.1-10b981.svg)](https://github.com/Daddelgreis74/fnirsi-2c23t-studio/releases)
+[![Release](https://img.shields.io/badge/Release-v1.3.2-10b981.svg)](https://github.com/Daddelgreis74/fnirsi-2c23t-studio/releases)
 
 🇬🇧 [English](README.md) · 🇩🇪 **Deutsch** · 🇫🇷 [Français](README.fr.md)
 
@@ -57,7 +57,7 @@ Dieses Repository vereint beide Komponenten in einem gemeinsamen Monorepo mit ge
 | Verzeichnis | Komponente | Lizenz | Schwerpunkte & Build-Ergebnis |
 |---|---|---|---|
 | `src/`, `assets/` | **FNIRSI 2C23T Studio** (Electron Windows Desktop Suite) | MIT ([LICENSE](LICENSE)) | Live-Labor für DMM/Scope/DDS, Firmware-Flasher (`NeoScope`/`OpenScope`), Windows NSIS Setup & Portable `.exe` |
-| `firmware/` | **NeoScope-2C23T** (GPLv3-Fork von `OpenScope-2C23T v2026.12.4 + SigGen-Hotfix`) | GPLv3 ([firmware/LICENSE.md](firmware/LICENSE.md)) | **Prozedurales NeoScope-2C23T-Bootlogo** (~1,05 KiB Flash / `0 B` RAM), verifizierter **HW4.0 `0x080C0000`-Bootlogo-Schutz** ([`OpenScope-2C23T#61`](https://github.com/rosenrot00/OpenScope-2C23T/issues/61)), 1 s USB-Update-Wartezeit, FFT-Mittelung pro Capture, reduzierte Y-T-Redraws & HW4-FPGA-SigGen-Schutz; baut `HW4.0` (`08007000`) & `<HW4.0` (`08008000`) `.bin` + `SHA256SUMS.txt` |
+| `firmware/` | **NeoScope-2C23T** (GPLv3-Fork von `OpenScope-2C23T v2026.12.5`) | GPLv3 ([firmware/LICENSE.md](firmware/LICENSE.md)) | **Prozedurales NeoScope-2C23T-Bootlogo** (~1,05 KiB Flash / `0 B` RAM), schnellerer **HW4.0-`PC9`-Durchgangspiepser** (`#63`), verifizierter **HW4.0 `0x080C0000`-Bootlogo-Schutz** (`#61`), 1 s USB-Update-Wartezeit, FFT-Mittelung pro Capture, reduzierte Y-T-Redraws & HW4-FPGA-SigGen-Schutz; baut `HW4.0` (`08007000`) & `<HW4.0` (`08008000`) `.bin` + `SHA256SUMS.txt` |
 
 Bei jedem Push oder Release-Tag (`v*`) laufen automatisch alle Studio-Unit-Tests (`npm test`, `115` Tests), alle Firmware-Sanitizer- & Layout-Tests (`make -C firmware test`) sowie beide Builds zusammen in einem gemeinsamen GitHub-Release.
 
@@ -75,14 +75,14 @@ Neue Sprachen lassen sich ergänzen, indem `src/i18n/locales/en.js` kopiert, üb
 
 ---
 
-## 🚀 Installation & Downloads (`v1.3.1`)
+## 🚀 Installation & Downloads (`v1.3.2`)
 
 Aktuelle Releases stehen direkt unter [GitHub Releases](https://github.com/Daddelgreis74/fnirsi-2c23t-studio/releases) bereit:
 
-* **Windows-Installer (NSIS):** `FNIRSI.2C23T.Studio.Setup.1.3.1.exe` (Desktop-Symbol & Startmenü-Eintrag)
-* **Windows Portable:** `FNIRSI-2C23T-Studio-Portable-1.3.1.exe` (einzelne eigenständige `.exe`)
-* **NeoScope-Firmware (`HW4.0`, `0x08007000`):** `F2C23T-v1.3.1-HW4.0-08007000.bin`
-* **NeoScope-Firmware (`<HW4.0`, `0x08008000`):** `F2C23T-v1.3.1-08008000.bin`
+* **Windows-Installer (NSIS):** `FNIRSI.2C23T.Studio.Setup.1.3.2.exe` (Desktop-Symbol & Startmenü-Eintrag)
+* **Windows Portable:** `FNIRSI-2C23T-Studio-Portable-1.3.2.exe` (einzelne eigenständige `.exe`)
+* **NeoScope-Firmware (`HW4.0`, `0x08007000`):** `F2C23T-v1.3.2-HW4.0-08007000.bin`
+* **NeoScope-Firmware (`<HW4.0`, `0x08008000`):** `F2C23T-v1.3.2-08008000.bin`
 * **Prüfsummen:** `SHA256SUMS.txt`
 
 > Alternativ kannst du **NeoScope** oder **OpenScope** auch direkt in **FNIRSI 2C23T Studio** über den Button **⚡ 2C23T Firmware** mit 1 Klick herunterladen und flashen.
