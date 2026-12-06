@@ -18,6 +18,19 @@ static uint16_t live_beep_phase_ms;
 static uint16_t ui_beep_ms;
 static uint8_t diode_beep_ready;
 static uint8_t diode_beep_was_enabled;
+static uint8_t usb_beep_sent;
+
+static void usb_beep_notify(uint8_t active) {
+    uint8_t state = active ? 1u : 0u;
+    if (state == usb_beep_sent) {
+        return;
+    }
+    usb_beep_sent = state;
+    if (usb_cdc_is_configured()) {
+        const uint8_t msg[8] = {'$', 'B', 'E', 'E', 'P', ',', state ? '1' : '0', '\n'};
+        usb_cdc_send_bytes(msg, (uint16_t)sizeof(msg));
+    }
+}
 
 enum {
     DIODE_BEEP_HOLD_MS = 30,
@@ -71,6 +84,7 @@ static void dmm_beep_service(uint32_t elapsed_ms) {
             ui_beep_ms = (uint16_t)(ui_beep_ms - elapsed_ms);
             board_buzzer_set(1);
         }
+        usb_beep_notify(0u);
         return;
     }
 
@@ -154,6 +168,7 @@ static void dmm_beep_service(uint32_t elapsed_ms) {
         if (board_dmm_beep_tone_active()) {
             ui_beep_ms = 0;
             irq_restore(mask);
+            usb_beep_notify(1u);
             return;
         }
     }
@@ -191,6 +206,7 @@ static void dmm_beep_service(uint32_t elapsed_ms) {
 #if HW_TARGET_HW40
     if (diode_mode) irq_restore(mask);
 #endif
+    usb_beep_notify(diode_mode ? buzzer_on : 0u);
 }
 
 // A new reading and a reading that just went stale both change what the

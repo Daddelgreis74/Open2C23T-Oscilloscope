@@ -38,5 +38,13 @@
     };
   }
 
-  return { parseVerLine, parseUpdLine, UPD_STATES };
+  function parseBeepLine(line) {
+    if (!line || typeof line !== 'string') return null;
+    const trimmed = line.trim();
+    if (trimmed === '$BEEP,1') return { active: true };
+    if (trimmed === '$BEEP,0') return { active: false };
+    return null;
+  }
+
+  return { parseVerLine, parseUpdLine, parseBeepLine, UPD_STATES };
 });

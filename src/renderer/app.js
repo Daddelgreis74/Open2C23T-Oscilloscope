@@ -213,6 +213,9 @@ let dmmLogTimer = null;
 // Audio Buzzer for Continuity (Web Audio API)
 let audioCtx = null;
 let buzzerOsc = null;
+let hwBeepStreamSeen = false;
+let hwBeepActive = false;
+let dmmAlertInBand = false;
 
 function playBuzzer(freq = 2400) {
   if (!dmmBuzzerEnabled) return;
@@ -256,6 +259,7 @@ const lblDmmAlertState = document.getElementById('lblDmmAlertState');
 if (lblDmmAlertUnit) lblDmmAlertUnit.innerText = dmmUnit;
 
 function setDmmAlertState(inBand) {
+  dmmAlertInBand = !!inBand;
   if (lblDmmAlertState) {
     lblDmmAlertState.classList.toggle('in-band', inBand);
     lblDmmAlertState.innerText = inBand ? t('dmm.alert_in_band') : '';
@@ -694,6 +698,8 @@ function updateSerialConnectionUI(connected, port) {
     liveFirmwareVersion = null;
     liveHardwareRev = null;
     liveUpdateState = null;
+    hwBeepStreamSeen = false;
+    hwBeepActive = false;
     stopBuzzer();
     setDmmAlertState(false);
   }
@@ -964,21 +970,26 @@ function processLiveDmmLine(line) {
       playBuzzer(1200);
       status = 'ALERT';
     } else if (dmmMode === 'DIODE' || modeTag === 'CONT') {
-      // Buzzer in continuity mode (matches firmware dmm_diode_continuity_active)
+      // Buzzer in continuity mode: instant $BEEP stream owns audio when available,
+      // falling back to decoded $DMM frames on older firmware.
       const isContinuityHit =
         rawVal !== 'OPEN' &&
         status !== 'OVERLOAD' &&
         ((rawUnit === 'OHM' && numVal <= 50) ||
          (rawUnit === 'V' && numVal <= 0.1) ||
          (rawUnit === 'MV' && numVal <= 100));
-      if (isContinuityHit) {
+      if (hwBeepStreamSeen) {
+        if (hwBeepActive || isContinuityHit) {
+          status = 'BUZZ';
+        }
+      } else if (isContinuityHit) {
         playBuzzer(2400);
         status = 'BUZZ';
       } else {
         stopBuzzer();
       }
     } else {
-      stopBuzzer();
+      if (!hwBeepActive) stopBuzzer();
     }
   }
 
@@ -1088,6 +1099,21 @@ function processLiveSerialLine(line) {
       liveUpdateState = upd;
       if (typeof onFwUpdReceived === 'function') {
         onFwUpdReceived(upd);
+      }
+    }
+    return;
+  }
+
+  // Instant hardware continuity beep event ($BEEP,1 / $BEEP,0)
+  if (line.startsWith('$BEEP,')) {
+    const beep = CdcMeta.parseBeepLine(line);
+    if (beep) {
+      hwBeepStreamSeen = true;
+      hwBeepActive = beep.active;
+      if (beep.active) {
+        playBuzzer(2400);
+      } else if (!dmmAlertInBand) {
+        stopBuzzer();
       }
     }
     return;

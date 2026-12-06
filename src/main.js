@@ -16,8 +16,8 @@ function createWindow() {
   mainWindow = new BrowserWindow({
     width: 1220,
     height: 820,
-    minWidth: 1050,
-    minHeight: 680,
+    minWidth: 480,
+    minHeight: 420,
     show: false,
     backgroundColor: '#0a0d14',
     title: 'FNIRSI 2C23T Studio',

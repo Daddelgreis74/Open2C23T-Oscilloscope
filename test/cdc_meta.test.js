@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { parseVerLine, parseUpdLine } = require('../src/renderer/cdc_meta');
+const { parseVerLine, parseUpdLine, parseBeepLine } = require('../src/renderer/cdc_meta');
 
 test('parseVerLine extracts firmware version and hardware revision', () => {
   assert.deepEqual(parseVerLine('$VER,v2026.11.7,HW4.0'), {
@@ -41,4 +41,12 @@ test('parseUpdLine rejects invalid or non-update lines', () => {
   assert.equal(parseUpdLine('$UPD,1,0,100'), null);
   assert.equal(parseUpdLine('$UPD,-1,0,0,0'), null);
   assert.equal(parseUpdLine('$GEN,0,1000,0,33'), null);
+});
+
+test('parseBeepLine parses fast hardware continuity $BEEP events', () => {
+  assert.deepEqual(parseBeepLine('$BEEP,1'), { active: true });
+  assert.deepEqual(parseBeepLine('  $BEEP,0\r\n'), { active: false });
+  assert.equal(parseBeepLine('$BEEP,2'), null);
+  assert.equal(parseBeepLine('$DMM,CONT,0.1,OHM,OK'), null);
+  assert.equal(parseBeepLine(''), null);
 });

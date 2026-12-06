@@ -40,6 +40,16 @@ void lcd_flush_pending(void) {}
 void boot_splash_render(void *ctx) { (void)ctx; }
 void usb_msc_init(void) {}
 void usb_msc_poll(void) {}
+static uint8_t s_usb_cdc_ready = 1;
+static unsigned s_usb_beep_on_count;
+static unsigned s_usb_beep_off_count;
+uint8_t usb_cdc_is_configured(void) { return s_usb_cdc_ready; }
+void usb_cdc_send_bytes(const uint8_t *data, uint16_t len) {
+    if (len == 8u && data[0] == '$' && data[1] == 'B' && data[5] == ',') {
+        if (data[6] == '1') ++s_usb_beep_on_count;
+        else if (data[6] == '0') ++s_usb_beep_off_count;
+    }
+}
 void ui_init(void) {}
 void ui_redraw(void) {}
 const char *ui_firmware_version(void) { return "v2026.12.5"; }
@@ -167,7 +177,8 @@ int main(void) {
     assert(!tmr6_running() && !board_dmm_beep_tone_active() && !ccen());
     edge();
     assert(!tmr6_running() && !board_dmm_beep_tone_active() && !ccen());
+    assert(s_usb_beep_on_count > 0 && s_usb_beep_on_count == s_usb_beep_off_count);
 
-    puts("dmm_beep service: mode gating, frame fallback, handover, timeout off, no C2DT rewrite and key beep under the tone passed");
+    puts("dmm_beep service: mode gating, frame fallback, handover, timeout off, no C2DT rewrite, key beep and USB $BEEP events passed");
     return 0;
 }
