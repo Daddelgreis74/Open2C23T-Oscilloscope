@@ -4,6 +4,7 @@
 #include "dmm.h"
 #include "display.h"
 #include "fw_update.h"
+#include "irq_guard.h"
 #include "settings.h"
 #include "siggen.h"
 #include "ui.h"
@@ -81,8 +82,11 @@ static void dmm_beep_service(uint32_t elapsed_ms) {
         }
         if (diode_beep_ready) {
 #if HW_TARGET_HW40
-            board_dmm_beep_irq_arm(0);
-            dmm_beep_seen = dmm_diode_continuity_active();
+            // PC9 edges start and end the tone from their interrupts. Until
+            // the line has shown a real burst, the decoded reading stays a
+            // second source, so a board without the line beeps as before.
+            board_dmm_beep_irq_arm(1);
+            dmm_beep_seen = board_dmm_beep_line_confirmed() ? 0u : dmm_diode_continuity_active();
 #else
             board_dmm_beep_irq_arm(1);
             dmm_beep_seen = (uint8_t)(board_dmm_beep_active() || board_dmm_beep_edge_seen());
@@ -137,6 +141,24 @@ static void dmm_beep_service(uint32_t elapsed_ms) {
 
     ui_set_live_wire_detected((uint8_t)(live_mode && live_beep_hold_ms));
 
+#if HW_TARGET_HW40
+    uint32_t mask = 0;
+    if (diode_mode) {
+        // The PC9 edge and timeout own the tone while it is active.
+        // Check that ownership and update PWM in one critical section.
+        mask = irq_save();
+        if (board_dmm_beep_line_confirmed()) {
+            diode_beep_hold_ms = 0;
+            buzzer_on = 0;
+        }
+        if (board_dmm_beep_tone_active()) {
+            ui_beep_ms = 0;
+            irq_restore(mask);
+            return;
+        }
+    }
+#endif
+
     if (ui_beep_ms && !buzzer_on) {
         if (elapsed_ms >= ui_beep_ms) {
             ui_beep_ms = 0;
@@ -166,6 +188,9 @@ static void dmm_beep_service(uint32_t elapsed_ms) {
     } else {
         board_buzzer_set(buzzer_on);
     }
+#if HW_TARGET_HW40
+    if (diode_mode) irq_restore(mask);
+#endif
 }
 
 // A new reading and a reading that just went stale both change what the
@@ -265,6 +290,11 @@ int main(void) {
             dmm_beep_service(now - last_beep);
             last_beep = now;
             if (input_event_pending() || now - idle_ms >= 20u) break;
+#if HW_TARGET_HW40
+            // A frame can carry the continuity fallback: decode it now
+            // instead of after the rest of the idle window.
+            if (dmm_frame_pending() && ui_diode_beep_enabled()) break;
+#endif
             board_idle_wait();
         } while (1);
         uint32_t idle_ticks = load_counter_elapsed(idle_start, load_counter_read());
