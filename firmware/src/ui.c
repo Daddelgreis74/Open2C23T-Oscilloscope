@@ -3810,7 +3810,7 @@ static int16_t dmm_draw_tag_left(int16_t x, uint16_t y, const char *icon, const 
 // In AUTO the title names what the meter detected, once it reports a reading.
 static const char *dmm_card_title(void) {
     if (ui.dmm_mode != DMM_MODE_AUTO || !dmm_has_reading()) return dmm_mode_names[ui.dmm_mode];
-    return dmm_auto_title(dmm_unit_text(), dmm_value_text());
+    return dmm_auto_title(dmm_unit_text(), dmm_value_text(), dmm_reading_is_ac());
 }
 
 static void dmm_draw_card_header(uint16_t card_color, uint16_t title_color, uint8_t warning) {
@@ -8441,6 +8441,14 @@ void ui_dmm_send_usb_telemetry(void) {
     } else if (ui.dmm_mode == DMM_MODE_LIVE) {
         uint8_t real = dmm_reading_is_real();
         usb_cdc_send_dmm("LIVE", real ? (dmm_live_wire_active() ? "LIVE" : "IDLE") : "", "", real);
+    } else if (ui.dmm_mode == DMM_MODE_AUTO) {
+        uint8_t real = dmm_reading_is_real();
+        const char *mode_tag = "AUTO";
+        if (real && !ui_text_equal(dmm_value_text(), "AUTO") &&
+            (ui_text_equal(dmm_unit_text(), "V") || ui_text_equal(dmm_unit_text(), "MV"))) {
+            mode_tag = dmm_reading_is_ac() ? "AUTO_ACV" : "AUTO_DCV";
+        }
+        usb_cdc_send_dmm(mode_tag, real ? dmm_value_text() : "", real ? dmm_unit_text() : "", real);
     } else {
         // A mode change leaves a placeholder reading behind; only a decoded
         // frame is a measurement. Until one arrives report HOLD, as above.

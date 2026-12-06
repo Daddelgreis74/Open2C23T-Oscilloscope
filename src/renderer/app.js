@@ -788,6 +788,16 @@ function processLiveDmmLine(line) {
         cleanUnit = rawUnit;
       }
       break;
+    case 'AUTO_DCV':
+      detectedMode = 'AUTO';
+      cleanUnit = rawUnit === 'MV' ? 'mV' : 'V';
+      subtype = 'AUTO · DC';
+      break;
+    case 'AUTO_ACV':
+      detectedMode = 'AUTO';
+      cleanUnit = rawUnit === 'MV' ? 'mV' : 'V';
+      subtype = 'AUTO · AC';
+      break;
     case 'ACV':
       detectedMode = 'ACV';
       cleanUnit = rawUnit === 'MV' ? 'mV' : 'V';
