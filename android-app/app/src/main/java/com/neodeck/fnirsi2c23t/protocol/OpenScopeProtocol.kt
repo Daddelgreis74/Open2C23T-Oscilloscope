@@ -1,5 +1,7 @@
 package com.neodeck.fnirsi2c23t.protocol
 
+import java.util.Locale
+
 enum class InstrumentTab(val wireMode: String) {
     DMM("DMM"),
     SCOPE("SCOPE"),
@@ -29,17 +31,18 @@ enum class DmmFunction(
     LIVE("LIVE", "LIVE Phase", "MODE:LIVE", "", "NCV"),
 }
 
-enum class GeneratorWave(val wireName: String, val label: String) {
-    SINE("SINE", "Sine"),
-    SQUARE("SQUARE", "Square"),
-    TRIANGLE("TRIANGLE", "Triangle"),
-    FULL("FULL", "Full Wave"),
-    HALF("HALF", "Half Wave"),
-    NOISE("NOISE", "Noise"),
-    DC("DC", "DC"),
+enum class GeneratorWave(val wireId: Int, val wireName: String, val label: String) {
+    SINE(0, "SINE", "Sine"),
+    SQUARE(1, "SQUARE", "Square"),
+    TRIANGLE(13, "TRIANGLE", "Triangle"),
+    FULL(4, "FULL", "Full Wave"),
+    HALF(3, "HALF", "Half Wave"),
+    NOISE(14, "NOISE", "Noise"),
+    DC(9, "DC", "DC"),
 }
 
 sealed interface TelemetryEvent {
+    data class Mode(val tab: InstrumentTab) : TelemetryEvent
     data class Version(val version: String, val hardware: String) : TelemetryEvent
     data class Beep(val active: Boolean) : TelemetryEvent
     data class DmmReading(
@@ -82,26 +85,70 @@ sealed interface TelemetryEvent {
         val wave: GeneratorWave,
         val amplitudeV: Float,
     ) : TelemetryEvent
+
+    data class GeneratorDuty(val dutyPercent: Int) : TelemetryEvent
 }
 
 object OpenScopeProtocol {
     const val USB_VID = 0x2E3C
     const val USB_PID = 0x5720
     const val BAUD_RATE = 115200
+    const val IMPLICIT_TAB_SYNC_COOLDOWN_MS = 600L
 
     fun parseLine(rawLine: String): TelemetryEvent? {
         val line = rawLine.trim()
         if (!line.startsWith("$")) return null
         val parts = line.split(",")
         return when (parts.firstOrNull()?.uppercase()) {
+            "\$MODE" -> parseMode(parts)
             "\$VER" -> parseVersion(parts)
             "\$BEEP" -> parseBeep(parts)
             "\$DMM" -> parseDmm(parts)
             "\$SCOPE" -> parseScopeMeta(parts)
             "\$WAVE" -> parseScopeWave(parts)
             "\$GEN" -> parseGenerator(parts)
+            "\$DUTY" -> parseGeneratorDuty(parts)
             else -> null
         }
+    }
+
+    fun resolveTabSync(
+        event: TelemetryEvent,
+        deviceModeKnown: Boolean,
+        msSinceExplicitMode: Long = Long.MAX_VALUE,
+    ): InstrumentTab? = when (event) {
+        is TelemetryEvent.Mode -> event.tab
+        is TelemetryEvent.DmmReading -> if (!deviceModeKnown || msSinceExplicitMode > IMPLICIT_TAB_SYNC_COOLDOWN_MS) InstrumentTab.DMM else null
+        is TelemetryEvent.ScopeMeta,
+        is TelemetryEvent.ScopeWave -> if (!deviceModeKnown || msSinceExplicitMode > IMPLICIT_TAB_SYNC_COOLDOWN_MS) InstrumentTab.SCOPE else null
+        is TelemetryEvent.Version,
+        is TelemetryEvent.Beep,
+        is TelemetryEvent.GeneratorState,
+        is TelemetryEvent.GeneratorDuty -> null
+    }
+
+    fun parseModeCommand(rawCommand: String): Pair<InstrumentTab, DmmFunction?>? {
+        val cmd = rawCommand.trim().uppercase()
+        if (!cmd.startsWith("MODE:")) return null
+        val suffix = cmd.removePrefix("MODE:").trim()
+        return when (suffix) {
+            "DMM" -> InstrumentTab.DMM to null
+            "SCOPE" -> InstrumentTab.SCOPE to null
+            "GEN" -> InstrumentTab.GENERATOR to null
+            "MA" -> InstrumentTab.DMM to DmmFunction.DCMA
+            else -> DmmFunction.entries.firstOrNull { it.id == suffix }?.let { InstrumentTab.DMM to it }
+        }
+    }
+
+    private fun parseMode(parts: List<String>): TelemetryEvent.Mode? {
+        if (parts.size < 2) return null
+        val tab = when (parts[1].trim().uppercase()) {
+            "DMM" -> InstrumentTab.DMM
+            "SCOPE" -> InstrumentTab.SCOPE
+            "GEN" -> InstrumentTab.GENERATOR
+            else -> return null
+        }
+        return TelemetryEvent.Mode(tab)
     }
 
     private fun parseVersion(parts: List<String>): TelemetryEvent.Version? {
@@ -143,7 +190,7 @@ object OpenScopeProtocol {
             "ACA" -> Triple(DmmFunction.ACA, "A", "AC TRMS")
             "DCMA" -> Triple(DmmFunction.DCMA, if (rawUnit == "UA") "µA" else "mA", "DC")
             "ACMA" -> Triple(DmmFunction.ACMA, if (rawUnit == "UA") "µA" else "mA", "AC TRMS")
-            "TEMP" -> Triple(DmmFunction.TEMP, "°C", "TEMP")
+            "TEMP" -> Triple(DmmFunction.TEMP, if (rawUnit == "DEGF") "°F" else "°C", "TEMP")
             "TEMPF" -> Triple(DmmFunction.TEMPF, "°F", "TEMP")
             "LIVE" -> Triple(DmmFunction.LIVE, "", "NCV")
             else -> Triple(DmmFunction.AUTO, rawUnit, modeTag.ifEmpty { "AUTO" })
@@ -152,7 +199,11 @@ object OpenScopeProtocol {
         val isPlaceholder = rawVal.isEmpty() && status != "OK"
         val displayVal = when {
             isPlaceholder -> "----"
-            rawVal.equals("OPEN", ignoreCase = true) || rawVal.equals("0.L", ignoreCase = true) -> "0.L"
+            rawVal.equals("OPEN", ignoreCase = true) ||
+                rawVal.equals("0.L", ignoreCase = true) ||
+                rawVal.equals("O.L", ignoreCase = true) -> "0.L"
+            modeTag == "LIVE" && (rawVal.equals("L1UE", ignoreCase = true) || rawVal.equals("LIVE", ignoreCase = true)) -> "LIVE"
+            modeTag == "LIVE" && rawVal.equals("IDLE", ignoreCase = true) -> "IDLE"
             else -> rawVal
         }
         val num = rawVal.replace(',', '.').toDoubleOrNull()
@@ -175,14 +226,28 @@ object OpenScopeProtocol {
             timebase = parts[1].trim(),
             ch1Vdiv = parts[2].trim(),
             ch2Vdiv = parts[3].trim(),
-            ch1Freq = parts[4].trim(),
-            ch1Vpp = parts[5].trim(),
-            ch2Freq = parts[6].trim(),
-            ch2Vpp = parts[7].trim(),
+            ch1Freq = formatScopeFreq(parts[4].trim()),
+            ch1Vpp = formatScopeVpp(parts[5].trim()),
+            ch2Freq = formatScopeFreq(parts[6].trim()),
+            ch2Vpp = formatScopeVpp(parts[7].trim()),
             running = parts[8].trim() == "1",
             ch1Enabled = parts[9].trim() == "1",
             ch2Enabled = parts[10].trim() == "1",
         )
+    }
+
+    private fun formatScopeFreq(raw: String): String {
+        val hz = raw.toLongOrNull() ?: return raw
+        return when {
+            hz >= 1_000_000L -> String.format(Locale.US, "%.3f MHz", hz / 1_000_000.0)
+            hz >= 1_000L -> String.format(Locale.US, "%.2f kHz", hz / 1_000.0)
+            else -> "$hz Hz"
+        }
+    }
+
+    private fun formatScopeVpp(raw: String): String {
+        val mv = raw.toLongOrNull() ?: return raw
+        return String.format(Locale.US, "%.2f Vpp", mv / 1000.0)
     }
 
     private fun parseScopeWave(parts: List<String>): TelemetryEvent.ScopeWave? {
@@ -207,8 +272,14 @@ object OpenScopeProtocol {
         val running = parts[1].trim() == "1"
         val freq = parts[2].trim().toIntOrNull() ?: return null
         val waveRaw = parts[3].trim().uppercase()
-        val wave = GeneratorWave.entries.firstOrNull { it.wireName == waveRaw } ?: GeneratorWave.SINE
-        val amp = parts[4].trim().toFloatOrNull() ?: 3.0f
+        val wave = waveRaw.toIntOrNull()?.let { id ->
+            GeneratorWave.entries.firstOrNull { it.wireId == id }
+        } ?: GeneratorWave.entries.firstOrNull { it.wireName == waveRaw }
+            ?: GeneratorWave.SINE
+        val rawAmpStr = parts[4].trim()
+        val parsedAmp = rawAmpStr.toFloatOrNull() ?: 3.0f
+        val amp = (if (!rawAmpStr.contains('.') && parsedAmp > 3.5f) parsedAmp / 10f else parsedAmp)
+            .coerceIn(0.1f, 3.3f)
         return TelemetryEvent.GeneratorState(
             running = running,
             frequencyHz = freq,
@@ -217,14 +288,24 @@ object OpenScopeProtocol {
         )
     }
 
+    private fun parseGeneratorDuty(parts: List<String>): TelemetryEvent.GeneratorDuty? {
+        if (parts.size < 2) return null
+        val pct = parts[1].trim().toIntOrNull()?.coerceIn(1, 99) ?: return null
+        return TelemetryEvent.GeneratorDuty(pct)
+    }
+
     private fun formatAutoUnit(rawVal: String, rawUnit: String): String {
         if (rawVal.equals("AUTO", ignoreCase = true)) return ""
         return when {
             rawUnit == "MV" -> "mV"
             rawUnit == "V" -> "V"
+            rawUnit == "A" -> "A"
+            rawUnit == "MA" -> "mA"
+            rawUnit == "UA" -> "µA"
             rawUnit.contains("OHM") -> formatResistanceUnit(rawUnit)
-            rawUnit.endsWith("F") -> formatCapUnit(rawUnit)
-            rawUnit == "DEG" -> "°C"
+            rawUnit.endsWith("F") && rawUnit != "DEGF" -> formatCapUnit(rawUnit)
+            rawUnit == "DEGF" -> "°F"
+            rawUnit == "DEG" || rawUnit == "DEGC" -> "°C"
             else -> rawUnit
         }
     }

@@ -25,6 +25,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.io.File
 import java.util.Locale
+import kotlin.math.roundToInt
 
 data class DmmUiState(
     val activeFunction: DmmFunction = DmmFunction.AUTO,
@@ -106,12 +107,21 @@ class StudioViewModel(application: Application) : AndroidViewModel(application) 
     )
     val uiState: StateFlow<StudioUiState> = _uiState.asStateFlow()
 
+    @Volatile
+    private var deviceModeKnown = false
+    @Volatile
+    private var lastExplicitModeAtMs = 0L
+
+    private fun nowMs(): Long = System.nanoTime() / 1_000_000L
+
     private val buzzer = ContinuityBuzzer()
     private val usbClient = UsbSerialClient(
         context = application.applicationContext,
         onStateChanged = { connState ->
             if (connState !is UsbConnectionState.Connected) {
                 buzzer.stop()
+                deviceModeKnown = false
+                lastExplicitModeAtMs = 0L
             }
             _uiState.update { state ->
                 state.copy(
@@ -138,6 +148,7 @@ class StudioViewModel(application: Application) : AndroidViewModel(application) 
         },
         onCommandFromPc = { cmd ->
             usbClient.sendCommand(cmd)
+            mirrorPcCommand(cmd)
         },
     )
 
@@ -272,7 +283,17 @@ class StudioViewModel(application: Application) : AndroidViewModel(application) 
     }
 
     fun selectTab(tab: InstrumentTab) {
-        _uiState.update { it.copy(selectedTab = tab) }
+        deviceModeKnown = true
+        lastExplicitModeAtMs = nowMs()
+        if (tab != InstrumentTab.DMM) {
+            buzzer.stop()
+        }
+        _uiState.update { state ->
+            state.copy(
+                selectedTab = tab,
+                dmm = if (tab != InstrumentTab.DMM) state.dmm.copy(beepActive = false) else state.dmm,
+            )
+        }
         usbClient.sendCommand("MODE:${tab.wireMode}")
         if (tab == InstrumentTab.GENERATOR) {
             usbClient.sendCommand("GEN:?")
@@ -285,8 +306,11 @@ class StudioViewModel(application: Application) : AndroidViewModel(application) 
             state.copy(
                 dmm = state.dmm.copy(
                     activeFunction = fn,
+                    valueText = "----",
                     unitText = fn.defaultUnit,
                     subtypeText = fn.defaultSubtype,
+                    statusText = "WAIT",
+                    hold = false,
                     minVal = null,
                     maxVal = null,
                     avgVal = null,
@@ -294,11 +318,53 @@ class StudioViewModel(application: Application) : AndroidViewModel(application) 
                     sumVal = 0.0,
                     trend = emptyList(),
                     relEnabled = false,
+                    relBaseline = 0.0,
                     beepActive = false,
                 )
             )
         }
         usbClient.sendCommand(fn.wireCommand)
+    }
+
+    private fun mirrorPcCommand(cmd: String) {
+        val (tab, dmmFn) = OpenScopeProtocol.parseModeCommand(cmd) ?: return
+        deviceModeKnown = true
+        lastExplicitModeAtMs = nowMs()
+        if (dmmFn != null) {
+            buzzer.stop()
+            _uiState.update { state ->
+                state.copy(
+                    selectedTab = InstrumentTab.DMM,
+                    dmm = state.dmm.copy(
+                        activeFunction = dmmFn,
+                        valueText = "----",
+                        unitText = dmmFn.defaultUnit,
+                        subtypeText = dmmFn.defaultSubtype,
+                        statusText = "WAIT",
+                        hold = false,
+                        relEnabled = false,
+                        relBaseline = 0.0,
+                        beepActive = false,
+                        minVal = null,
+                        maxVal = null,
+                        avgVal = null,
+                        sampleCount = 0,
+                        sumVal = 0.0,
+                        trend = emptyList(),
+                    ),
+                )
+            }
+        } else {
+            if (tab != InstrumentTab.DMM) {
+                buzzer.stop()
+            }
+            _uiState.update { state ->
+                state.copy(
+                    selectedTab = tab,
+                    dmm = if (tab != InstrumentTab.DMM) state.dmm.copy(beepActive = false) else state.dmm,
+                )
+            }
+        }
     }
 
     fun toggleHold() {
@@ -394,7 +460,7 @@ class StudioViewModel(application: Application) : AndroidViewModel(application) 
 
     fun setGeneratorWave(wave: GeneratorWave) {
         _uiState.update { it.copy(generator = it.generator.copy(wave = wave)) }
-        usbClient.sendCommand("GEN:WAVE:${wave.wireName}")
+        usbClient.sendCommand("GEN:WAVE:${wave.wireId}")
     }
 
     fun setGeneratorFrequency(freqHz: Int) {
@@ -405,9 +471,9 @@ class StudioViewModel(application: Application) : AndroidViewModel(application) 
 
     fun setGeneratorAmplitude(volts: Float) {
         val clamped = volts.coerceIn(0.1f, 3.3f)
-        val mv = (clamped * 1000f).toInt()
+        val tenths = (clamped * 10f).roundToInt().coerceIn(1, 33)
         _uiState.update { it.copy(generator = it.generator.copy(amplitudeV = clamped)) }
-        usbClient.sendCommand("GEN:AMP:$mv")
+        usbClient.sendCommand("GEN:AMP:$tenths")
     }
 
     fun setGeneratorDuty(dutyPct: Int) {
@@ -418,7 +484,32 @@ class StudioViewModel(application: Application) : AndroidViewModel(application) 
 
     private fun handleTelemetryLine(line: String) {
         wifiBridgeServer.forwardTelemetryLine(line)
-        when (val event = OpenScopeProtocol.parseLine(line) ?: return) {
+        val event = OpenScopeProtocol.parseLine(line) ?: return
+        val now = nowMs()
+        val msSinceExplicit = if (lastExplicitModeAtMs == 0L) Long.MAX_VALUE else (now - lastExplicitModeAtMs)
+        val targetTab = OpenScopeProtocol.resolveTabSync(event, deviceModeKnown, msSinceExplicit)
+
+        if (event is TelemetryEvent.Mode) {
+            deviceModeKnown = true
+            lastExplicitModeAtMs = now
+            if (event.tab != InstrumentTab.DMM) {
+                buzzer.stop()
+            }
+            _uiState.update { state ->
+                state.copy(
+                    selectedTab = event.tab,
+                    dmm = if (event.tab != InstrumentTab.DMM) state.dmm.copy(beepActive = false) else state.dmm,
+                )
+            }
+            return
+        }
+        if (targetTab != null) {
+            deviceModeKnown = true
+        }
+
+        when (event) {
+            is TelemetryEvent.Mode -> Unit
+
             is TelemetryEvent.Version -> {
                 _uiState.update {
                     it.copy(firmwareVersion = event.version, hardwareRev = event.hardware)
@@ -432,39 +523,63 @@ class StudioViewModel(application: Application) : AndroidViewModel(application) 
             }
 
             is TelemetryEvent.DmmReading -> {
+                if (_uiState.value.dmm.activeFunction != event.activeFunction) {
+                    buzzer.stop()
+                }
                 _uiState.update { state ->
-                    if (state.dmm.hold) return@update state
+                    val modeChanged = event.activeFunction != state.dmm.activeFunction
+                    if (state.dmm.hold && !modeChanged) {
+                        return@update if (targetTab != null && targetTab != state.selectedTab) {
+                            state.copy(selectedTab = targetTab)
+                        } else {
+                            state
+                        }
+                    }
+
+                    val relEnabled = if (modeChanged) false else state.dmm.relEnabled
+                    val relBaseline = if (modeChanged) 0.0 else state.dmm.relBaseline
+                    val baseMin = if (modeChanged) null else state.dmm.minVal
+                    val baseMax = if (modeChanged) null else state.dmm.maxVal
+                    val baseCount = if (modeChanged) 0 else state.dmm.sampleCount
+                    val baseSum = if (modeChanged) 0.0 else state.dmm.sumVal
+                    val baseTrend = if (modeChanged) emptyList() else state.dmm.trend
+
                     val num = event.numericValue
-                    val displayValue = if (state.dmm.relEnabled && num != null) {
-                        String.format(Locale.US, "%.3f", num - state.dmm.relBaseline)
+                    val displayValue = if (relEnabled && num != null) {
+                        String.format(Locale.US, "%.3f", num - relBaseline)
                     } else {
                         event.valueText
                     }
-                    val nextCount = if (num != null) state.dmm.sampleCount + 1 else state.dmm.sampleCount
-                    val nextSum = if (num != null) state.dmm.sumVal + num else state.dmm.sumVal
+                    val nextCount = if (num != null) baseCount + 1 else baseCount
+                    val nextSum = if (num != null) baseSum + num else baseSum
                     val nextMin = when {
-                        num == null -> state.dmm.minVal
-                        state.dmm.minVal == null -> num
-                        else -> minOf(state.dmm.minVal, num)
+                        num == null -> baseMin
+                        baseMin == null -> num
+                        else -> minOf(baseMin, num)
                     }
                     val nextMax = when {
-                        num == null -> state.dmm.maxVal
-                        state.dmm.maxVal == null -> num
-                        else -> maxOf(state.dmm.maxVal, num)
+                        num == null -> baseMax
+                        baseMax == null -> num
+                        else -> maxOf(baseMax, num)
                     }
                     val nextTrend = if (num != null) {
-                        (state.dmm.trend + num).takeLast(180)
+                        (baseTrend + num).takeLast(180)
                     } else {
-                        state.dmm.trend
+                        baseTrend
                     }
 
                     state.copy(
+                        selectedTab = targetTab ?: state.selectedTab,
                         dmm = state.dmm.copy(
                             activeFunction = event.activeFunction,
                             valueText = displayValue,
                             unitText = event.unitText,
                             subtypeText = event.subtypeText,
                             statusText = event.status,
+                            hold = if (modeChanged) false else state.dmm.hold,
+                            relEnabled = relEnabled,
+                            relBaseline = relBaseline,
+                            beepActive = if (modeChanged) false else state.dmm.beepActive,
                             minVal = nextMin,
                             maxVal = nextMax,
                             avgVal = if (nextCount > 0) nextSum / nextCount else null,
@@ -479,6 +594,7 @@ class StudioViewModel(application: Application) : AndroidViewModel(application) 
             is TelemetryEvent.ScopeMeta -> {
                 _uiState.update { state ->
                     state.copy(
+                        selectedTab = targetTab ?: state.selectedTab,
                         scope = state.scope.copy(
                             timebase = event.timebase,
                             ch1Vdiv = event.ch1Vdiv,
@@ -499,6 +615,7 @@ class StudioViewModel(application: Application) : AndroidViewModel(application) 
                 val list = event.samples.toList()
                 _uiState.update { state ->
                     state.copy(
+                        selectedTab = targetTab ?: state.selectedTab,
                         scope = if (event.channel == 1) {
                             state.scope.copy(ch1Wave = list)
                         } else {
@@ -517,6 +634,14 @@ class StudioViewModel(application: Application) : AndroidViewModel(application) 
                             wave = event.wave,
                             amplitudeV = event.amplitudeV,
                         )
+                    )
+                }
+            }
+
+            is TelemetryEvent.GeneratorDuty -> {
+                _uiState.update { state ->
+                    state.copy(
+                        generator = state.generator.copy(dutyPercent = event.dutyPercent)
                     )
                 }
             }

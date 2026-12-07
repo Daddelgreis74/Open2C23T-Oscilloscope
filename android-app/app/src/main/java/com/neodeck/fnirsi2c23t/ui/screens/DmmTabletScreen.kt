@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -26,6 +27,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -35,6 +37,7 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.neodeck.fnirsi2c23t.i18n.AppStrings
@@ -53,6 +56,14 @@ fun DmmTabletScreen(
     onToggleBuzzer: () -> Unit,
     onResetStats: () -> Unit,
 ) {
+    val gridState = rememberLazyGridState()
+    LaunchedEffect(state.activeFunction) {
+        val idx = DmmFunction.entries.indexOf(state.activeFunction)
+        if (idx >= 0) {
+            gridState.animateScrollToItem(idx)
+        }
+    }
+
     Row(
         modifier = Modifier
             .fillMaxSize()
@@ -102,6 +113,7 @@ fun DmmTabletScreen(
 
                 LazyVerticalGrid(
                     columns = GridCells.Fixed(2),
+                    state = gridState,
                     modifier = Modifier.weight(1f),
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
                     verticalArrangement = Arrangement.spacedBy(10.dp),
@@ -180,6 +192,14 @@ private fun OledDisplayCard(state: DmmUiState, strings: AppStrings) {
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 StatusTag(state.subtypeText, LabColors.Cyan)
+                Text(
+                    text = strings.dmmFunctionLabels[state.activeFunction] ?: state.activeFunction.label,
+                    color = LabColors.TextPrimary,
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
                 if (state.hold) StatusTag("HOLD", LabColors.Amber)
                 if (state.relEnabled) StatusTag("REL Δ", LabColors.Cyan)
                 if (state.beepActive) StatusTag("BEEP", LabColors.Amber)

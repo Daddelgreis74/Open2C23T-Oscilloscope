@@ -21,6 +21,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.channels.BufferOverflow
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import java.io.IOException
@@ -46,6 +48,8 @@ class UsbSerialClient(
 
     private var serialPort: UsbSerialPort? = null
     private var readJob: Job? = null
+    private var writeJob: Job? = null
+    private var txChannel: Channel<String>? = null
     private var receiverRegistered = false
 
     private val customProber: UsbSerialProber by lazy {
@@ -190,6 +194,7 @@ class UsbSerialClient(
             port.rts = true
             serialPort = port
             onStateChanged(UsbConnectionState.Connected(formatDeviceLabel(device)))
+            startWriteLoop(port)
             startReadLoop(port)
             sendCommand("VER?")
         } catch (e: IOException) {
@@ -201,6 +206,28 @@ class UsbSerialClient(
         }
     }
 
+    private fun startWriteLoop(port: UsbSerialPort) {
+        writeJob?.cancel()
+        txChannel?.close()
+        val channel = Channel<String>(
+            capacity = 32,
+            onBufferOverflow = BufferOverflow.DROP_OLDEST,
+        )
+        txChannel = channel
+        writeJob = scope.launch {
+            try {
+                for (command in channel) {
+                    val payload = (command + "\n").toByteArray(StandardCharsets.US_ASCII)
+                    port.write(payload, 300)
+                }
+            } catch (_: IOException) {
+                if (isActive) {
+                    disconnect()
+                }
+            }
+        }
+    }
+
     private fun startReadLoop(port: UsbSerialPort) {
         readJob?.cancel()
         readJob = scope.launch {
@@ -208,7 +235,7 @@ class UsbSerialClient(
             val lineBuf = StringBuilder(256)
             while (isActive) {
                 try {
-                    val count = port.read(buf, 150)
+                    val count = port.read(buf, 50)
                     if (count > 0) {
                         val chunk = String(buf, 0, count, StandardCharsets.US_ASCII)
                         for (ch in chunk) {
@@ -234,20 +261,18 @@ class UsbSerialClient(
     }
 
     fun sendCommand(command: String) {
-        val port = serialPort ?: return
-        scope.launch {
-            try {
-                val payload = (command.trim() + "\n").toByteArray(StandardCharsets.US_ASCII)
-                port.write(payload, 300)
-            } catch (_: IOException) {
-                disconnect()
-            }
-        }
+        val trimmed = command.trim()
+        if (trimmed.isEmpty()) return
+        txChannel?.trySend(trimmed)
     }
 
     fun disconnect() {
         readJob?.cancel()
         readJob = null
+        txChannel?.close()
+        txChannel = null
+        writeJob?.cancel()
+        writeJob = null
         val port = serialPort
         serialPort = null
         if (port != null) {

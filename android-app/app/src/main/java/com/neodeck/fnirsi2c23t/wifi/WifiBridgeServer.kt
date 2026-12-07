@@ -6,6 +6,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.channels.BufferOverflow
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
@@ -62,11 +64,12 @@ class WifiBridgeServer(
 
     private var acceptJob: Job? = null
     private var beaconJob: Job? = null
+    private var writerJob: Job? = null
     private var serverSocket: ServerSocket? = null
     @Volatile
     private var clientSocket: Socket? = null
     @Volatile
-    private var clientOut: OutputStream? = null
+    private var txChannel: Channel<String>? = null
     @Volatile
     private var activeRequested = false
 
@@ -99,7 +102,15 @@ class WifiBridgeServer(
                     val sock = srv.accept()
                     sock.tcpNoDelay = true
                     clientSocket = sock
-                    clientOut = sock.getOutputStream()
+                    val out = sock.getOutputStream()
+                    val channel = Channel<String>(
+                        capacity = 64,
+                        onBufferOverflow = BufferOverflow.DROP_OLDEST,
+                    )
+                    txChannel = channel
+                    writerJob = scope.launch {
+                        runWriterLoop(channel, out)
+                    }
                     val peerIp = sock.inetAddress?.hostAddress ?: "PC"
                     onStateChanged(WifiBridgeState.Connected(activeIp, peerIp))
 
@@ -180,20 +191,22 @@ class WifiBridgeServer(
         }
     }
 
-    fun forwardTelemetryLine(line: String) {
-        if (clientOut == null) return
-        scope.launch {
-            try {
-                synchronized(this@WifiBridgeServer) {
-                    val activeOut = clientOut ?: return@synchronized
-                    val bytes = (line.trim() + "\r\n").toByteArray(StandardCharsets.US_ASCII)
-                    activeOut.write(bytes)
-                    activeOut.flush()
-                }
-            } catch (_: IOException) {
-                closeClientSocket()
+    private suspend fun runWriterLoop(channel: Channel<String>, out: OutputStream) {
+        try {
+            for (msg in channel) {
+                val bytes = (msg + "\r\n").toByteArray(StandardCharsets.US_ASCII)
+                out.write(bytes)
+                out.flush()
             }
+        } catch (_: IOException) {
+            closeClientSocket()
         }
+    }
+
+    fun forwardTelemetryLine(line: String) {
+        val trimmed = line.trim()
+        if (trimmed.isEmpty()) return
+        txChannel?.trySend(trimmed)
     }
 
     fun stop() {
@@ -222,7 +235,11 @@ class WifiBridgeServer(
 
     @Synchronized
     private fun closeClientSocket() {
-        clientOut = null
+        val ch = txChannel
+        txChannel = null
+        ch?.close()
+        writerJob?.cancel()
+        writerJob = null
         try {
             clientSocket?.close()
         } catch (_: IOException) {
