@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { parseVerLine, parseUpdLine, parseBeepLine } = require('../src/renderer/cdc_meta');
+const { parseVerLine, parseUpdLine, parseBeepLine, parseDmmStateLine } = require('../src/renderer/cdc_meta');
 
 test('parseVerLine extracts firmware version and hardware revision', () => {
   assert.deepEqual(parseVerLine('$VER,v2026.11.7,HW4.0'), {
@@ -49,4 +49,14 @@ test('parseBeepLine parses fast hardware continuity $BEEP events', () => {
   assert.equal(parseBeepLine('$BEEP,2'), null);
   assert.equal(parseBeepLine('$DMM,CONT,0.1,OHM,OK'), null);
   assert.equal(parseBeepLine(''), null);
+});
+
+test('parseDmmStateLine parses hardware $DMMSTATE HOLD and REL telemetry', () => {
+  assert.deepEqual(parseDmmStateLine('$DMMSTATE,1,0,'), { hold: true, rel: false, ref: 0 });
+  assert.deepEqual(parseDmmStateLine('$DMMSTATE,0,1,5.070'), { hold: false, rel: true, ref: 5.07 });
+  assert.deepEqual(parseDmmStateLine(' $DMMSTATE,1,1,-2.345\r\n'), { hold: true, rel: true, ref: -2.345 });
+  assert.deepEqual(parseDmmStateLine('$DMMSTATE,0,0,'), { hold: false, rel: false, ref: 0 });
+  assert.equal(parseDmmStateLine('$DMMSTATE,2,0,'), null);
+  assert.equal(parseDmmStateLine('$DMMSTATE,1'), null);
+  assert.equal(parseDmmStateLine('$DMM,AUTO,AUTO,,OK'), null);
 });

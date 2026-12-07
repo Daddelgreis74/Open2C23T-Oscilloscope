@@ -127,6 +127,11 @@ void fw_update_usb_data(uint32_t lba, uint16_t sector_offset, const uint8_t *dat
     }
 }
 void ui_set_dmm_mode(uint8_t mode) { remote_dmm_mode = mode; ++remote_dmm_mode_calls; }
+static unsigned dmm_state_queries, dmm_hold_calls, dmm_rel_calls;
+static uint8_t dmm_hold_last = 255, dmm_rel_last = 255;
+void ui_dmm_send_usb_state(void) { ++dmm_state_queries; }
+void ui_dmm_set_hold(uint8_t mode) { dmm_hold_last = mode; ++dmm_hold_calls; }
+void ui_dmm_set_rel(uint8_t mode) { dmm_rel_last = mode; ++dmm_rel_calls; }
 void ui_set_main_mode(uint8_t mode) { remote_main_mode = mode; ++remote_main_mode_calls; }
 void ui_scope_frequency_text(char out[12], uint8_t idx) { strcpy(out, idx ? "--" : "0.4Hz"); }
 void ui_scope_set_running(uint8_t run) { (void)run; }
@@ -543,6 +548,27 @@ static void test_cdc_mode_and_duty(void) {
     assert(cdc_tx_head == sizeof(duty_reply) - 1u);
     assert(!memcmp(cdc_tx_buf, duty_reply, sizeof(duty_reply) - 1u));
     cdc_tx_head = cdc_tx_tail = cdc_tx_busy = 0;
+
+    dmm_state_queries = dmm_hold_calls = dmm_rel_calls = 0;
+    dmm_hold_last = dmm_rel_last = 255;
+    handle_cdc_rx_command("DMM:?\r\n");
+    assert(dmm_state_queries == 1u);
+    handle_cdc_rx_command("DMM:HOLD:1\r\n");
+    assert(dmm_hold_calls == 1u && dmm_hold_last == 1u);
+    handle_cdc_rx_command("DMM:HOLD:0");
+    assert(dmm_hold_calls == 2u && dmm_hold_last == 0u);
+    handle_cdc_rx_command("DMM:HOLD:TOGGLE");
+    assert(dmm_hold_calls == 3u && dmm_hold_last == 2u);
+    handle_cdc_rx_command("DMM:HOLD:1junk");
+    assert(dmm_hold_calls == 3u);
+    handle_cdc_rx_command("DMM:REL:1");
+    assert(dmm_rel_calls == 1u && dmm_rel_last == 1u);
+    handle_cdc_rx_command("DMM:REL:0");
+    assert(dmm_rel_calls == 2u && dmm_rel_last == 0u);
+    handle_cdc_rx_command("DMM:REL:TOGGLE\r\n");
+    assert(dmm_rel_calls == 3u && dmm_rel_last == 2u);
+    handle_cdc_rx_command("DMM:REL:9");
+    assert(dmm_rel_calls == 3u);
 }
 
 static void msc_test_packet(const uint8_t *data, uint16_t len) {

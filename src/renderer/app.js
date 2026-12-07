@@ -410,13 +410,20 @@ document.querySelectorAll('.btn-dmm-mode').forEach(btn => {
 
 // Softkeys
 btnDmmHold?.addEventListener('click', () => {
-  setDmmHold(!dmmHold, { notify: true });
+  const nextHold = !dmmHold;
+  setDmmHold(nextHold, { notify: true });
+  if (isLiveSerialConnected && window.api && window.api.sendDmmCommand) {
+    window.api.sendDmmCommand('DMM:HOLD:' + (nextHold ? '1' : '0') + '\n');
+  }
 });
 
 btnDmmRel?.addEventListener('click', () => {
   const nextRel = !dmmRel;
   const baseline = nextRel ? (parseFloat(((dmmSignEl && dmmSignEl.innerText) || '') + ((dmmValueEl && dmmValueEl.innerText) || '')) || 0) : 0;
   setDmmRel(nextRel, baseline, { notify: true });
+  if (isLiveSerialConnected && window.api && window.api.sendDmmCommand) {
+    window.api.sendDmmCommand('DMM:REL:' + (nextRel ? '1' : '0') + '\n');
+  }
 });
 
 function renderDmmRange() {
@@ -751,7 +758,10 @@ function updateSerialConnectionUI(connected, port) {
         }, 250),
         setTimeout(() => {
           if (isLiveSerialConnected) window.api.sendDmmCommand('GEN:?\n');
-        }, 550)
+        }, 550),
+        setTimeout(() => {
+          if (isLiveSerialConnected) window.api.sendDmmCommand('DMM:?\n');
+        }, 750)
       );
     }
   } else {
@@ -1151,6 +1161,20 @@ function processLiveSerialLine(line) {
         playBuzzer(2400);
       } else if (!dmmAlertInBand) {
         stopBuzzer();
+      }
+    }
+    return;
+  }
+
+  // Hardware DMM HOLD/REL state ($DMMSTATE,<hold>,<rel>,<ref>)
+  if (line.startsWith('$DMMSTATE,')) {
+    const st = CdcMeta.parseDmmStateLine(line);
+    if (st) {
+      const prevRel = dmmRel;
+      setDmmHold(st.hold, { notify: false });
+      setDmmRel(st.rel, st.ref, { notify: false });
+      if (st.rel !== prevRel) {
+        resetDmmStats();
       }
     }
     return;

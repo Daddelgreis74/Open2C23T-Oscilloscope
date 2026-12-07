@@ -297,14 +297,18 @@ class StudioViewModel(application: Application) : AndroidViewModel(application) 
     }
 
     fun toggleHold() {
+        var nextHold = false
         _uiState.update { state ->
-            state.copy(dmm = state.dmm.copy(hold = !state.dmm.hold))
+            nextHold = !state.dmm.hold
+            state.copy(dmm = state.dmm.copy(hold = nextHold))
         }
+        usbClient.sendCommand("DMM:HOLD:${if (nextHold) 1 else 0}")
     }
 
     fun toggleRel() {
+        var nextRel = false
         _uiState.update { state ->
-            val nextRel = !state.dmm.relEnabled
+            nextRel = !state.dmm.relEnabled
             val current = state.dmm.valueText.replace(',', '.').toDoubleOrNull() ?: 0.0
             state.copy(
                 dmm = state.dmm.copy(
@@ -313,6 +317,7 @@ class StudioViewModel(application: Application) : AndroidViewModel(application) 
                 )
             )
         }
+        usbClient.sendCommand("DMM:REL:${if (nextRel) 1 else 0}")
     }
 
     fun toggleAutoRange() {
@@ -457,6 +462,25 @@ class StudioViewModel(application: Application) : AndroidViewModel(application) 
                 val enabled = _uiState.value.dmm.buzzerEnabled
                 buzzer.setActive(enabled && event.active)
                 _uiState.update { it.copy(dmm = it.dmm.copy(beepActive = event.active)) }
+            }
+
+            is TelemetryEvent.DmmState -> {
+                _uiState.update { state ->
+                    val relChanged = state.dmm.relEnabled != event.relEnabled
+                    state.copy(
+                        dmm = state.dmm.copy(
+                            hold = event.hold,
+                            relEnabled = event.relEnabled,
+                            relBaseline = if (event.relEnabled) event.relBaseline else 0.0,
+                            minVal = if (relChanged) null else state.dmm.minVal,
+                            maxVal = if (relChanged) null else state.dmm.maxVal,
+                            avgVal = if (relChanged) null else state.dmm.avgVal,
+                            sampleCount = if (relChanged) 0 else state.dmm.sampleCount,
+                            sumVal = if (relChanged) 0.0 else state.dmm.sumVal,
+                            trend = if (relChanged) emptyList() else state.dmm.trend,
+                        )
+                    )
+                }
             }
 
             is TelemetryEvent.DmmReading -> {

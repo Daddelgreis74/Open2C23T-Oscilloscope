@@ -166,4 +166,31 @@ class OpenScopeProtocolTest {
         val duty = OpenScopeProtocol.parseLine("\$DUTY,42") as TelemetryEvent.GeneratorDuty
         assertEquals(42, duty.dutyPercent)
     }
+
+    @Test
+    fun parsesDmmStateAndNeverFlipsTab() {
+        val holdOnly = OpenScopeProtocol.parseLine("\$DMMSTATE,1,0,") as TelemetryEvent.DmmState
+        assertTrue(holdOnly.hold)
+        assertFalse(holdOnly.relEnabled)
+        assertEquals(0.0, holdOnly.relBaseline, 1e-6)
+        assertNull(OpenScopeProtocol.resolveTabSync(holdOnly, deviceModeKnown = false))
+
+        val relActive = OpenScopeProtocol.parseLine("\$DMMSTATE,0,1,5.070") as TelemetryEvent.DmmState
+        assertFalse(relActive.hold)
+        assertTrue(relActive.relEnabled)
+        assertEquals(5.07, relActive.relBaseline, 1e-6)
+
+        val bothNeg = OpenScopeProtocol.parseLine("\$DMMSTATE,1,1,-2.345") as TelemetryEvent.DmmState
+        assertTrue(bothNeg.hold)
+        assertTrue(bothNeg.relEnabled)
+        assertEquals(-2.345, bothNeg.relBaseline, 1e-6)
+
+        val cleared = OpenScopeProtocol.parseLine("\$DMMSTATE,0,0,") as TelemetryEvent.DmmState
+        assertFalse(cleared.hold)
+        assertFalse(cleared.relEnabled)
+        assertEquals(0.0, cleared.relBaseline, 1e-6)
+
+        assertNull(OpenScopeProtocol.parseLine("\$DMMSTATE,2,0,"))
+        assertNull(OpenScopeProtocol.parseLine("\$DMMSTATE,1"))
+    }
 }

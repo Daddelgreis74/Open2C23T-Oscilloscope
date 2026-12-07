@@ -197,6 +197,7 @@ class UsbSerialClient(
             startWriteLoop(port)
             startReadLoop(port)
             sendCommand("VER?")
+            sendCommand("DMM:?")
         } catch (e: IOException) {
             try {
                 port.close()

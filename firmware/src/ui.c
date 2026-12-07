@@ -8087,6 +8087,7 @@ static void ui_switch_mode(ui_mode_t mode) {
             dmm_reenter(DMM_MODE_AUTO);
         }
         ui_settings.dmm_mode = DMM_MODE_AUTO;
+        ui_dmm_send_usb_state();
     }
     ui_settings.last_screen = (uint8_t)mode;
     settings_note(&ui_settings);
@@ -8457,6 +8458,27 @@ void ui_dmm_send_usb_telemetry(void) {
     }
 }
 
+void ui_dmm_send_usb_state(void) {
+    char buf[40];
+    uint16_t pos = 0;
+    const char *prefix = "$DMMSTATE,";
+
+    while (*prefix) buf[pos++] = *prefix++;
+    buf[pos++] = dmm_hold_active ? '1' : '0';
+    buf[pos++] = ',';
+    buf[pos++] = dmm_rel_active ? '1' : '0';
+    buf[pos++] = ',';
+    if (dmm_rel_active) {
+        const char *ref = dmm_rel_ref_value;
+        while (*ref && pos < (uint16_t)(sizeof(buf) - 2u)) {
+            buf[pos++] = *ref++;
+        }
+    }
+    buf[pos++] = '\r';
+    buf[pos++] = '\n';
+    usb_cdc_send_bytes((const uint8_t *)buf, pos);
+}
+
 static void dmm_apply_selected_mode(uint8_t mode) {
     uint8_t choice;
     uint8_t group = dmm_mode_group(mode, &choice);
@@ -8478,6 +8500,7 @@ static void dmm_apply_selected_mode(uint8_t mode) {
         dmm_set_mode(ui_settings.dmm_mode);
     }
     ui_dmm_send_usb_telemetry();
+    ui_dmm_send_usb_state();
 }
 
 void ui_note_runtime_settings(void) {
@@ -8674,9 +8697,12 @@ static uint8_t dmm_has_real_numeric_reading(void) {
 static void dmm_toggle_hold(void) {
     if (dmm_hold_active) {
         dmm_hold_active = 0;
+        ui_dmm_send_usb_telemetry();
+        ui_dmm_send_usb_state();
         return;
     }
     if (!dmm_hold_supported() || !dmm_has_real_numeric_reading() || !dmm_text_is_number(dmm_display_value())) {
+        ui_dmm_send_usb_state();
         return; // also not "RANGE" or "OVER" in REL
     }
 
@@ -8684,15 +8710,19 @@ static void dmm_toggle_hold(void) {
     dmm_hold_range_decimals = dmm_text_decimals(dmm_value_text());
     ui_text_copy(dmm_hold_unit, dmm_display_unit(), sizeof(dmm_hold_unit));
     dmm_hold_active = 1;
+    ui_dmm_send_usb_state();
 }
 
 static void dmm_toggle_relative(void) {
     if (dmm_rel_active) {
         dmm_rel_active = dmm_hold_active = 0; // a value held in REL is a difference
         dmm_stats_reset();
+        ui_dmm_send_usb_telemetry();
+        ui_dmm_send_usb_state();
         return;
     }
     if (!dmm_relative_supported() || !dmm_has_real_numeric_reading()) {
+        ui_dmm_send_usb_state();
         return;
     }
 
@@ -8703,6 +8733,41 @@ static void dmm_toggle_relative(void) {
     format_signed_fixed(0, dmm_rel_value);
     dmm_rel_active = 1;
     dmm_stats_reset();
+    ui_dmm_send_usb_state();
+}
+
+void ui_dmm_set_hold(uint8_t mode) {
+    if (ui.mode != UI_MODE_DMM) {
+        ui_dmm_send_usb_state();
+        return;
+    }
+    if (mode == 0u) {
+        if (dmm_hold_active) dmm_toggle_hold();
+        else ui_dmm_send_usb_state();
+    } else if (mode == 1u) {
+        if (!dmm_hold_active) dmm_toggle_hold();
+        else ui_dmm_send_usb_state();
+    } else {
+        dmm_toggle_hold();
+    }
+    ui_render_local_change();
+}
+
+void ui_dmm_set_rel(uint8_t mode) {
+    if (ui.mode != UI_MODE_DMM) {
+        ui_dmm_send_usb_state();
+        return;
+    }
+    if (mode == 0u) {
+        if (dmm_rel_active) dmm_toggle_relative();
+        else ui_dmm_send_usb_state();
+    } else if (mode == 1u) {
+        if (!dmm_rel_active) dmm_toggle_relative();
+        else ui_dmm_send_usb_state();
+    } else {
+        dmm_toggle_relative();
+    }
+    ui_render_local_change();
 }
 
 static void dmm_step_group(uint8_t group, int8_t dir) {

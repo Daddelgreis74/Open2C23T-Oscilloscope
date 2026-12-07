@@ -2590,6 +2590,24 @@ static void handle_cdc_rx_command(const char *cmd) {
         // Saves the current screen as IMG_NN.BMP on the USB drive. The reply
         // ($SHOT,OK or $SHOT,ERR) is sent once the file has been written.
         ui_request_screenshot();
+    } else if ((arg = cdc_match_prefix(cmd, "DMM:")) != 0) {
+        if (cdc_match_prefix(arg, "?") != 0 && cdc_command_end(arg + 1)) {
+            ui_dmm_send_usb_state();
+        } else if ((arg = cdc_match_prefix(cmd, "DMM:HOLD:")) != 0) {
+            if (*arg == '1' && cdc_command_end(arg + 1)) ui_dmm_set_hold(1);
+            else if (*arg == '0' && cdc_command_end(arg + 1)) ui_dmm_set_hold(0);
+            else {
+                const char *rest = cdc_match_prefix(arg, "TOGGLE");
+                if (rest && cdc_command_end(rest)) ui_dmm_set_hold(2);
+            }
+        } else if ((arg = cdc_match_prefix(cmd, "DMM:REL:")) != 0) {
+            if (*arg == '1' && cdc_command_end(arg + 1)) ui_dmm_set_rel(1);
+            else if (*arg == '0' && cdc_command_end(arg + 1)) ui_dmm_set_rel(0);
+            else {
+                const char *rest = cdc_match_prefix(arg, "TOGGLE");
+                if (rest && cdc_command_end(rest)) ui_dmm_set_rel(2);
+            }
+        }
     } else if (cmd[0] == 'S' && cmd[1] == 'C' && cmd[2] == 'O' && cmd[3] == 'P' && cmd[4] == 'E' && cmd[5] == ':') {
         const char *s = cmd + 6;
         if (s[0] == 'R' && s[1] == 'U' && s[2] == 'N') {

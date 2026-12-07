@@ -87,6 +87,11 @@ sealed interface TelemetryEvent {
     ) : TelemetryEvent
 
     data class GeneratorDuty(val dutyPercent: Int) : TelemetryEvent
+    data class DmmState(
+        val hold: Boolean,
+        val relEnabled: Boolean,
+        val relBaseline: Double,
+    ) : TelemetryEvent
 }
 
 object OpenScopeProtocol {
@@ -104,6 +109,7 @@ object OpenScopeProtocol {
             "\$VER" -> parseVersion(parts)
             "\$BEEP" -> parseBeep(parts)
             "\$DMM" -> parseDmm(parts)
+            "\$DMMSTATE" -> parseDmmState(parts)
             "\$SCOPE" -> parseScopeMeta(parts)
             "\$WAVE" -> parseScopeWave(parts)
             "\$GEN" -> parseGenerator(parts)
@@ -123,6 +129,7 @@ object OpenScopeProtocol {
         is TelemetryEvent.ScopeWave -> if (!deviceModeKnown || msSinceExplicitMode > IMPLICIT_TAB_SYNC_COOLDOWN_MS) InstrumentTab.SCOPE else null
         is TelemetryEvent.Version,
         is TelemetryEvent.Beep,
+        is TelemetryEvent.DmmState,
         is TelemetryEvent.GeneratorState,
         is TelemetryEvent.GeneratorDuty -> null
     }
@@ -167,6 +174,27 @@ object OpenScopeProtocol {
             "0", "OFF", "FALSE" -> TelemetryEvent.Beep(false)
             else -> null
         }
+    }
+
+    private fun parseDmmState(parts: List<String>): TelemetryEvent.DmmState? {
+        if (parts.size < 3) return null
+        val hold = when (parts[1].trim()) {
+            "1" -> true
+            "0" -> false
+            else -> return null
+        }
+        val rel = when (parts[2].trim()) {
+            "1" -> true
+            "0" -> false
+            else -> return null
+        }
+        val baseline = if (rel) {
+            val parsed = parts.getOrNull(3)?.trim()?.replace(',', '.')?.toDoubleOrNull() ?: 0.0
+            if (parsed.isFinite()) parsed else 0.0
+        } else {
+            0.0
+        }
+        return TelemetryEvent.DmmState(hold = hold, relEnabled = rel, relBaseline = baseline)
     }
 
     private fun parseDmm(parts: List<String>): TelemetryEvent.DmmReading? {

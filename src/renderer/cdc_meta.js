@@ -46,5 +46,23 @@
     return null;
   }
 
-  return { parseVerLine, parseUpdLine, parseBeepLine, UPD_STATES };
+  function parseDmmStateLine(line) {
+    if (!line || typeof line !== 'string') return null;
+    const trimmed = line.trim();
+    if (!trimmed.startsWith('$DMMSTATE,')) return null;
+    const parts = trimmed.split(',');
+    if (parts.length < 3) return null;
+    const holdRaw = parts[1].trim();
+    const relRaw = parts[2].trim();
+    if ((holdRaw !== '0' && holdRaw !== '1') || (relRaw !== '0' && relRaw !== '1')) return null;
+    const rel = relRaw === '1';
+    let ref = 0;
+    if (rel && parts.length >= 4) {
+      const parsed = parseFloat(parts[3].trim().replace(',', '.'));
+      if (Number.isFinite(parsed)) ref = parsed;
+    }
+    return { hold: holdRaw === '1', rel, ref };
+  }
+
+  return { parseVerLine, parseUpdLine, parseBeepLine, parseDmmStateLine, UPD_STATES };
 });
