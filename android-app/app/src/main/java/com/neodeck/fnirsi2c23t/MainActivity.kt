@@ -1,21 +1,21 @@
 package com.neodeck.fnirsi2c23t
 
-import android.Manifest
-import android.bluetooth.BluetoothAdapter
 import android.content.Intent
-import android.os.Build
 import android.os.Bundle
+import android.provider.Settings
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.displayCutoutPadding
@@ -24,18 +24,19 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Bluetooth
-import androidx.compose.material.icons.filled.BluetoothConnected
-import androidx.compose.material.icons.filled.BluetoothDisabled
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.ElectricBolt
 import androidx.compose.material.icons.filled.ShowChart
 import androidx.compose.material.icons.filled.SystemUpdate
 import androidx.compose.material.icons.filled.Usb
 import androidx.compose.material.icons.filled.Waves
+import androidx.compose.material.icons.filled.Wifi
+import androidx.compose.material.icons.filled.WifiOff
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -51,7 +52,6 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -64,8 +64,6 @@ import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.neodeck.fnirsi2c23t.audio.ContinuityBuzzer
-import com.neodeck.fnirsi2c23t.bluetooth.BluetoothBridgeState
 import com.neodeck.fnirsi2c23t.i18n.AppLanguage
 import com.neodeck.fnirsi2c23t.i18n.AppStrings
 import com.neodeck.fnirsi2c23t.i18n.AppStringsProvider
@@ -78,25 +76,10 @@ import com.neodeck.fnirsi2c23t.ui.theme.LabColors
 import com.neodeck.fnirsi2c23t.usb.UsbConnectionState
 import com.neodeck.fnirsi2c23t.viewmodel.StudioUiState
 import com.neodeck.fnirsi2c23t.viewmodel.StudioViewModel
+import com.neodeck.fnirsi2c23t.wifi.WifiBridgeState
 
 class MainActivity : ComponentActivity() {
     private val viewModel: StudioViewModel by viewModels()
-
-    private val btPermissionLauncher = registerForActivityResult(
-        ActivityResultContracts.RequestMultiplePermissions()
-    ) { results ->
-        if (results.values.all { it }) {
-            viewModel.startBtBridgeAfterEnable()
-        }
-    }
-
-    private val btEnableLauncher = registerForActivityResult(
-        ActivityResultContracts.StartActivityForResult()
-    ) { result ->
-        if (result.resultCode == RESULT_OK) {
-            viewModel.startBtBridgeAfterEnable()
-        }
-    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -107,23 +90,12 @@ class MainActivity : ComponentActivity() {
             FnirsiLabTheme {
                 val state by viewModel.uiState.collectAsStateWithLifecycle()
 
-                LaunchedEffect(state.requestBtPermission) {
-                    if (state.requestBtPermission) {
-                        viewModel.consumeBtPermissionRequest()
-                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                            btPermissionLauncher.launch(arrayOf(Manifest.permission.BLUETOOTH_CONNECT))
-                        } else {
-                            viewModel.startBtBridgeAfterEnable()
-                        }
-                    }
-                }
-
                 StudioTabletShell(
                     state = state,
                     viewModel = viewModel,
-                    onRequestEnableBluetooth = {
-                        viewModel.dismissBtEnablePrompt()
-                        btEnableLauncher.launch(Intent(BluetoothAdapter.ACTION_REQUEST_ENABLE))
+                    onOpenWifiSettings = {
+                        viewModel.dismissWifiEnablePrompt()
+                        startActivity(Intent(Settings.ACTION_WIFI_SETTINGS))
                     },
                     onCloseApp = {
                         viewModel.disconnectUsb()
@@ -159,7 +131,7 @@ class MainActivity : ComponentActivity() {
 private fun StudioTabletShell(
     state: StudioUiState,
     viewModel: StudioViewModel,
-    onRequestEnableBluetooth: () -> Unit,
+    onOpenWifiSettings: () -> Unit,
     onCloseApp: () -> Unit,
 ) {
     val strings = AppStringsProvider.forLanguage(state.language)
@@ -173,32 +145,31 @@ private fun StudioTabletShell(
         TopLabBar(
             state = state,
             strings = strings,
-            onSelectLanguage = viewModel::setLanguage,
-            onToggleBtBridge = viewModel::toggleBtBridge,
+            onToggleWifiBridge = viewModel::toggleWifiBridge,
             onOpenUpdate = viewModel::openUpdateDialog,
             onConnect = viewModel::connectUsb,
             onDisconnect = viewModel::disconnectUsb,
             onCloseApp = onCloseApp,
         )
 
-        if (state.showBtEnablePrompt) {
+        if (state.showWifiEnablePrompt) {
             AlertDialog(
-                onDismissRequest = viewModel::dismissBtEnablePrompt,
+                onDismissRequest = viewModel::dismissWifiEnablePrompt,
                 containerColor = LabColors.Surface,
                 titleContentColor = LabColors.TextPrimary,
                 textContentColor = LabColors.TextPrimary,
-                title = { Text(strings.btEnableTitle, fontWeight = FontWeight.Bold) },
-                text = { Text(strings.btEnableMessage) },
+                title = { Text(strings.wifiEnableTitle, fontWeight = FontWeight.Bold) },
+                text = { Text(strings.wifiEnableMessage) },
                 confirmButton = {
                     Button(
-                        onClick = onRequestEnableBluetooth,
+                        onClick = onOpenWifiSettings,
                         colors = ButtonDefaults.buttonColors(containerColor = LabColors.Cyan, contentColor = Color(0xFF04101A)),
                     ) {
-                        Text(strings.btEnableAction, fontWeight = FontWeight.Bold)
+                        Text(strings.wifiEnableAction, fontWeight = FontWeight.Bold)
                     }
                 },
                 dismissButton = {
-                    TextButton(onClick = viewModel::dismissBtEnablePrompt) {
+                    TextButton(onClick = viewModel::dismissWifiEnablePrompt) {
                         Text(strings.closeApp, color = LabColors.TextMuted)
                     }
                 },
@@ -242,6 +213,12 @@ private fun StudioTabletShell(
                     label = { Text(strings.navGen) },
                     colors = railItemColors(),
                 )
+                Spacer(Modifier.weight(1f))
+                LanguageSwitcher(
+                    current = state.language,
+                    onSelect = viewModel::setLanguage,
+                )
+                Spacer(Modifier.height(10.dp))
             }
 
             Box(modifier = Modifier.weight(1f).fillMaxHeight()) {
@@ -289,8 +266,7 @@ private fun StudioTabletShell(
 private fun TopLabBar(
     state: StudioUiState,
     strings: AppStrings,
-    onSelectLanguage: (AppLanguage) -> Unit,
-    onToggleBtBridge: () -> Unit,
+    onToggleWifiBridge: () -> Unit,
     onOpenUpdate: () -> Unit,
     onConnect: () -> Unit,
     onDisconnect: () -> Unit,
@@ -304,144 +280,182 @@ private fun TopLabBar(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 20.dp, vertical = 12.dp),
+                .padding(horizontal = 16.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Text(
-                text = "FNIRSI 2C23T STUDIO",
-                color = LabColors.Cyan,
-                fontSize = 18.sp,
-                fontWeight = FontWeight.Bold,
-                letterSpacing = 1.sp,
-            )
-            Surface(
-                shape = RoundedCornerShape(6.dp),
-                color = LabColors.SurfaceAlt,
-                border = BorderStroke(1.dp, LabColors.Border),
-            ) {
+            Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
                 Text(
-                    text = "ANDROID v${BuildConfig.VERSION_NAME}",
-                    color = LabColors.TextMuted,
-                    fontSize = 11.sp,
-                    fontFamily = FontFamily.Monospace,
-                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                    text = "FNIRSI 2C23T STUDIO",
+                    color = LabColors.Cyan,
+                    fontSize = 17.sp,
+                    fontWeight = FontWeight.Bold,
+                    letterSpacing = 0.8.sp,
+                    maxLines = 1,
+                    softWrap = false,
                 )
-            }
-
-            if (state.firmwareVersion.isNotEmpty()) {
-                Surface(
-                    shape = RoundedCornerShape(6.dp),
-                    color = LabColors.Green.copy(alpha = 0.14f),
-                    border = BorderStroke(1.dp, LabColors.Green.copy(alpha = 0.5f)),
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Text(
-                        text = "FW ${state.firmwareVersion} ${state.hardwareRev}".trim(),
-                        color = LabColors.Green,
-                        fontSize = 11.sp,
-                        fontFamily = FontFamily.Monospace,
-                        fontWeight = FontWeight.Bold,
-                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
-                    )
+                    Surface(
+                        shape = RoundedCornerShape(5.dp),
+                        color = LabColors.SurfaceAlt,
+                        border = BorderStroke(1.dp, LabColors.Border),
+                    ) {
+                        Text(
+                            text = "ANDROID v${BuildConfig.VERSION_NAME}",
+                            color = LabColors.TextMuted,
+                            fontSize = 10.sp,
+                            fontFamily = FontFamily.Monospace,
+                            maxLines = 1,
+                            softWrap = false,
+                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
+                        )
+                    }
+
+                    if (state.firmwareVersion.isNotEmpty()) {
+                        Surface(
+                            shape = RoundedCornerShape(5.dp),
+                            color = LabColors.Green.copy(alpha = 0.14f),
+                            border = BorderStroke(1.dp, LabColors.Green.copy(alpha = 0.5f)),
+                        ) {
+                            Text(
+                                text = "FW ${state.firmwareVersion} ${state.hardwareRev}".trim(),
+                                color = LabColors.Green,
+                                fontSize = 10.sp,
+                                fontFamily = FontFamily.Monospace,
+                                fontWeight = FontWeight.Bold,
+                                maxLines = 1,
+                                softWrap = false,
+                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
+                            )
+                        }
+                    }
                 }
             }
 
-            Spacer(Modifier.weight(1f))
-
-            val (btLabel, btColor, btIcon) = when (val b = state.btBridge) {
-                is BluetoothBridgeState.Connected -> Triple(strings.btConnected(b.peerName), LabColors.Green, Icons.Default.BluetoothConnected)
-                BluetoothBridgeState.WaitingForPc -> Triple(strings.btWaiting, LabColors.Cyan, Icons.Default.Bluetooth)
-                BluetoothBridgeState.BluetoothDisabled -> Triple(strings.btEnableAction, LabColors.Amber, Icons.Default.BluetoothDisabled)
-                BluetoothBridgeState.Unsupported -> Triple(strings.btUnsupported, LabColors.Red, Icons.Default.BluetoothDisabled)
-                else -> Triple(strings.btBridgeBtn, LabColors.TextPrimary, Icons.Default.Bluetooth)
-            }
-            OutlinedButton(
-                onClick = onToggleBtBridge,
-                shape = RoundedCornerShape(8.dp),
-                border = BorderStroke(
-                    1.dp,
-                    if (state.btBridge is BluetoothBridgeState.Off) LabColors.Border else btColor,
-                ),
-                colors = ButtonDefaults.outlinedButtonColors(
-                    containerColor = if (state.btBridge is BluetoothBridgeState.Off) LabColors.SurfaceAlt else btColor.copy(alpha = 0.16f),
-                    contentColor = btColor,
-                ),
-                modifier = Modifier.height(36.dp),
+            Row(
+                modifier = Modifier
+                    .weight(1f)
+                    .horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
+                verticalAlignment = Alignment.CenterVertically,
             ) {
-                Icon(btIcon, contentDescription = null)
-                Spacer(Modifier.width(6.dp))
-                Text(btLabel, fontSize = 12.sp, fontWeight = FontWeight.Bold)
-            }
+                val (wifiLabel, wifiColor, wifiIcon) = when (val w = state.wifiBridge) {
+                    is WifiBridgeState.Connected -> Triple(strings.wifiConnected(w.peerIp), LabColors.Green, Icons.Default.Wifi)
+                    is WifiBridgeState.WaitingForPc -> Triple(strings.wifiWaiting(w.localIp, w.port), LabColors.Cyan, Icons.Default.Wifi)
+                    WifiBridgeState.WifiDisabled -> Triple(strings.wifiEnableAction, LabColors.Amber, Icons.Default.WifiOff)
+                    is WifiBridgeState.Error -> Triple(strings.wifiBridgeBtn, LabColors.Red, Icons.Default.WifiOff)
+                    WifiBridgeState.Off -> Triple(strings.wifiBridgeBtn, LabColors.TextPrimary, Icons.Default.Wifi)
+                }
+                OutlinedButton(
+                    onClick = onToggleWifiBridge,
+                    shape = RoundedCornerShape(8.dp),
+                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 0.dp),
+                    border = BorderStroke(
+                        1.dp,
+                        if (state.wifiBridge is WifiBridgeState.Off) LabColors.Border else wifiColor,
+                    ),
+                    colors = ButtonDefaults.outlinedButtonColors(
+                        containerColor = if (state.wifiBridge is WifiBridgeState.Off) LabColors.SurfaceAlt else wifiColor.copy(alpha = 0.16f),
+                        contentColor = wifiColor,
+                    ),
+                    modifier = Modifier.height(36.dp),
+                ) {
+                    Icon(wifiIcon, contentDescription = null, modifier = Modifier.size(16.dp))
+                    Spacer(Modifier.width(5.dp))
+                    Text(wifiLabel, fontSize = 12.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
+                }
 
-            val hasUpdate = state.update.available != null
-            OutlinedButton(
-                onClick = onOpenUpdate,
-                shape = RoundedCornerShape(8.dp),
-                border = BorderStroke(1.dp, if (hasUpdate) LabColors.Green else LabColors.Border),
-                colors = ButtonDefaults.outlinedButtonColors(
-                    containerColor = if (hasUpdate) LabColors.Green.copy(alpha = 0.16f) else LabColors.SurfaceAlt,
-                    contentColor = if (hasUpdate) LabColors.Green else LabColors.TextPrimary,
-                ),
-                modifier = Modifier.height(36.dp),
-            ) {
-                Icon(Icons.Default.SystemUpdate, contentDescription = null)
-                Spacer(Modifier.width(6.dp))
-                Text(
-                    text = if (hasUpdate) "v${state.update.available!!.version}" else strings.updateBtn,
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.Bold,
-                )
-            }
+                val hasUpdate = state.update.available != null
+                OutlinedButton(
+                    onClick = onOpenUpdate,
+                    shape = RoundedCornerShape(8.dp),
+                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 0.dp),
+                    border = BorderStroke(1.dp, if (hasUpdate) LabColors.Green else LabColors.Border),
+                    colors = ButtonDefaults.outlinedButtonColors(
+                        containerColor = if (hasUpdate) LabColors.Green.copy(alpha = 0.16f) else LabColors.SurfaceAlt,
+                        contentColor = if (hasUpdate) LabColors.Green else LabColors.TextPrimary,
+                    ),
+                    modifier = Modifier.height(36.dp),
+                ) {
+                    Icon(Icons.Default.SystemUpdate, contentDescription = null, modifier = Modifier.size(16.dp))
+                    Spacer(Modifier.width(5.dp))
+                    Text(
+                        text = if (hasUpdate) "v${state.update.available!!.version}" else strings.updateBtn,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 1,
+                        softWrap = false,
+                    )
+                }
 
-            LanguageSwitcher(
-                current = state.language,
-                onSelect = onSelectLanguage,
-            )
+                val (statusLabel, statusColor) = when (val c = state.connection) {
+                    is UsbConnectionState.Connected -> c.deviceName to LabColors.Green
+                    is UsbConnectionState.RequestingPermission -> strings.usbRequestingPermission to LabColors.Amber
+                    is UsbConnectionState.Error -> c.message to LabColors.Red
+                    UsbConnectionState.Disconnected -> strings.usbDisconnected to LabColors.TextMuted
+                }
 
-            val (statusLabel, statusColor) = when (val c = state.connection) {
-                is UsbConnectionState.Connected -> c.deviceName to LabColors.Green
-                is UsbConnectionState.RequestingPermission -> strings.usbRequestingPermission to LabColors.Amber
-                is UsbConnectionState.Error -> c.message to LabColors.Red
-                UsbConnectionState.Disconnected -> strings.usbDisconnected to LabColors.TextMuted
-            }
+                Surface(
+                    shape = RoundedCornerShape(8.dp),
+                    color = LabColors.SurfaceAlt,
+                    border = BorderStroke(1.dp, statusColor.copy(alpha = 0.45f)),
+                    modifier = Modifier.height(36.dp),
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(5.dp),
+                    ) {
+                        Icon(Icons.Default.Usb, contentDescription = null, tint = statusColor, modifier = Modifier.size(16.dp))
+                        Text(
+                            text = statusLabel,
+                            color = statusColor,
+                            fontSize = 12.sp,
+                            fontFamily = FontFamily.Monospace,
+                            fontWeight = FontWeight.SemiBold,
+                            maxLines = 1,
+                            softWrap = false,
+                        )
+                    }
+                }
 
-            Icon(Icons.Default.Usb, contentDescription = null, tint = statusColor)
-            Text(
-                text = statusLabel,
-                color = statusColor,
-                fontSize = 13.sp,
-                fontFamily = FontFamily.Monospace,
-                fontWeight = FontWeight.SemiBold,
-            )
-            Spacer(Modifier.width(4.dp))
+                val connected = state.connection is UsbConnectionState.Connected
+                Button(
+                    onClick = if (connected) onDisconnect else onConnect,
+                    shape = RoundedCornerShape(8.dp),
+                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 0.dp),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = if (connected) LabColors.Red else LabColors.Green,
+                        contentColor = Color.White,
+                    ),
+                    modifier = Modifier.height(36.dp),
+                ) {
+                    Text(
+                        text = if (connected) strings.usbDisconnect else strings.usbConnect,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 12.sp,
+                        maxLines = 1,
+                        softWrap = false,
+                    )
+                }
 
-            val connected = state.connection is UsbConnectionState.Connected
-            Button(
-                onClick = if (connected) onDisconnect else onConnect,
-                shape = RoundedCornerShape(10.dp),
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = if (connected) LabColors.Red else LabColors.Green,
-                    contentColor = Color.White,
-                ),
-            ) {
-                Text(
-                    text = if (connected) strings.usbDisconnect else strings.usbConnect,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 13.sp,
-                )
-            }
-
-            IconButton(
-                onClick = onCloseApp,
-                colors = IconButtonDefaults.iconButtonColors(
-                    containerColor = LabColors.Red.copy(alpha = 0.18f),
-                    contentColor = LabColors.Red,
-                ),
-            ) {
-                Icon(
-                    imageVector = Icons.Default.Close,
-                    contentDescription = strings.closeApp,
-                )
+                IconButton(
+                    onClick = onCloseApp,
+                    colors = IconButtonDefaults.iconButtonColors(
+                        containerColor = LabColors.Red.copy(alpha = 0.18f),
+                        contentColor = LabColors.Red,
+                    ),
+                    modifier = Modifier.size(36.dp),
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Close,
+                        contentDescription = strings.closeApp,
+                        modifier = Modifier.size(18.dp),
+                    )
+                }
             }
         }
     }
@@ -453,28 +467,38 @@ private fun LanguageSwitcher(
     onSelect: (AppLanguage) -> Unit,
 ) {
     Surface(
-        shape = RoundedCornerShape(8.dp),
+        shape = RoundedCornerShape(10.dp),
         color = LabColors.SurfaceAlt,
         border = BorderStroke(1.dp, LabColors.Border),
+        modifier = Modifier.padding(horizontal = 10.dp),
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
+        Column(
+            modifier = Modifier.padding(4.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
             AppLanguage.entries.forEach { lang ->
                 val selected = lang == current
-                TextButton(
-                    onClick = { onSelect(lang) },
-                    colors = ButtonDefaults.textButtonColors(
-                        containerColor = if (selected) LabColors.Cyan.copy(alpha = 0.22f) else Color.Transparent,
-                        contentColor = if (selected) LabColors.Cyan else LabColors.TextMuted,
-                    ),
-                    shape = RoundedCornerShape(6.dp),
-                    modifier = Modifier.height(34.dp),
+                Surface(
+                    shape = RoundedCornerShape(7.dp),
+                    color = if (selected) LabColors.Cyan.copy(alpha = 0.22f) else Color.Transparent,
+                    modifier = Modifier
+                        .width(48.dp)
+                        .clickable { onSelect(lang) },
                 ) {
-                    Text(
-                        text = lang.badge,
-                        fontSize = 11.sp,
-                        fontFamily = FontFamily.Monospace,
-                        fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
-                    )
+                    Box(
+                        contentAlignment = Alignment.Center,
+                        modifier = Modifier.padding(vertical = 6.dp),
+                    ) {
+                        Text(
+                            text = lang.badge,
+                            color = if (selected) LabColors.Cyan else LabColors.TextMuted,
+                            fontSize = 11.sp,
+                            fontFamily = FontFamily.Monospace,
+                            fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                            maxLines = 1,
+                        )
+                    }
                 }
             }
         }

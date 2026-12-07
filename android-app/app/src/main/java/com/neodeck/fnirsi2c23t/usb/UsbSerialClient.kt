@@ -263,7 +263,7 @@ class UsbSerialClient(
         return if (device.vendorId == OpenScopeProtocol.USB_VID &&
             device.productId == OpenScopeProtocol.USB_PID
         ) {
-            "FNIRSI 2C23T (USB-C)"
+            "2C23T USB-C"
         } else {
             device.productName?.takeIf { it.isNotBlank() } ?: device.deviceName
         }

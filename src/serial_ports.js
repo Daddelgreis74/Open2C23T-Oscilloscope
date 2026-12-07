@@ -2,6 +2,9 @@ const { execFile } = require('child_process');
 
 const FNIRSI_2C23T_VID = '2E3C';
 const FNIRSI_2C23T_PID = '5720';
+const WIFI_BRIDGE_UDP_PORT = 23230;
+const WIFI_BRIDGE_TCP_PORT = 2323;
+const WIFI_BEACON_PREFIX = 'FNIRSI-2C23T-BRIDGE';
 
 function sortComPorts(ports) {
   const seen = new Set();
@@ -67,10 +70,40 @@ function parsePortNamesFromReg(stdout) {
   return sortComPorts(found);
 }
 
+function parseTcpTarget(port) {
+  const m = /^TCP:(\d{1,3}(?:\.\d{1,3}){3}):(\d{1,5})$/i.exec(String(port || '').trim());
+  if (!m) return null;
+  const octets = m[1].split('.').map((n) => parseInt(n, 10));
+  if (octets.some((n) => Number.isNaN(n) || n < 0 || n > 255)) return null;
+  const tcpPort = parseInt(m[2], 10);
+  if (Number.isNaN(tcpPort) || tcpPort < 1 || tcpPort > 65535) return null;
+  const host = octets.join('.');
+  return { host, tcpPort, target: `TCP:${host}:${tcpPort}` };
+}
+
+function parseWifiBridgeBeacon(raw) {
+  const parts = String(raw || '').trim().split(',');
+  if (parts.length < 3 || parts[0] !== WIFI_BEACON_PREFIX) return null;
+  const portNum = parseInt(parts[2], 10);
+  const tcp = parseTcpTarget(`TCP:${parts[1].trim()}:${portNum}`);
+  if (!tcp) return null;
+  const label = parts.slice(3).join(',').trim() || tcp.host;
+  return {
+    port: tcp.target,
+    host: tcp.host,
+    tcpPort: tcp.tcpPort,
+    label,
+    isWifiBridge: true
+  };
+}
+
 function normalizePreferredPort(port) {
-  const s = String(port || '').trim().toUpperCase();
+  const raw = String(port || '').trim();
+  const s = raw.toUpperCase();
   if (!s || s === 'AUTO') return 'AUTO';
   if (/^COM\d+$/.test(s)) return s;
+  const tcp = parseTcpTarget(raw);
+  if (tcp) return tcp.target;
   return 'AUTO';
 }
 
@@ -255,6 +288,9 @@ async function detectTargetPort(preferredPort = 'AUTO') {
 module.exports = {
   FNIRSI_2C23T_VID,
   FNIRSI_2C23T_PID,
+  WIFI_BRIDGE_UDP_PORT,
+  WIFI_BRIDGE_TCP_PORT,
+  WIFI_BEACON_PREFIX,
   sortComPorts,
   parseSerialCommOutput,
   parseBluetoothPortsFromSerialComm,
@@ -262,6 +298,8 @@ module.exports = {
   is2c23tInstanceId,
   parseUsbEnumKeys,
   parsePortNamesFromReg,
+  parseTcpTarget,
+  parseWifiBridgeBeacon,
   normalizePreferredPort,
   pickTargetPort,
   listAllAvailablePorts,

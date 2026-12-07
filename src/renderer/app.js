@@ -2602,7 +2602,9 @@ async function refreshSerialPortList() {
       seen.add(entry.port);
       const opt = document.createElement('option');
       opt.value = entry.port;
-      if (entry.is2c23t) {
+      if (entry.isWifiBridge) {
+        opt.textContent = entry.label ? `WLAN: ${entry.label} (${entry.host})` : `WLAN: ${entry.host}`;
+      } else if (entry.is2c23t) {
         opt.textContent = `${entry.port} (2C23T)`;
       } else if (entry.isBluetooth) {
         opt.textContent = `${entry.port} (Bluetooth)`;

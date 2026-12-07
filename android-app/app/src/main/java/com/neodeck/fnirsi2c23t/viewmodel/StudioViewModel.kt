@@ -6,8 +6,6 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.neodeck.fnirsi2c23t.BuildConfig
 import com.neodeck.fnirsi2c23t.audio.ContinuityBuzzer
-import com.neodeck.fnirsi2c23t.bluetooth.BluetoothBridgeServer
-import com.neodeck.fnirsi2c23t.bluetooth.BluetoothBridgeState
 import com.neodeck.fnirsi2c23t.i18n.AppLanguage
 import com.neodeck.fnirsi2c23t.protocol.DmmFunction
 import com.neodeck.fnirsi2c23t.protocol.GeneratorWave
@@ -18,6 +16,8 @@ import com.neodeck.fnirsi2c23t.updater.AppUpdater
 import com.neodeck.fnirsi2c23t.updater.UpdateInfo
 import com.neodeck.fnirsi2c23t.usb.UsbConnectionState
 import com.neodeck.fnirsi2c23t.usb.UsbSerialClient
+import com.neodeck.fnirsi2c23t.wifi.WifiBridgeServer
+import com.neodeck.fnirsi2c23t.wifi.WifiBridgeState
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -95,9 +95,8 @@ data class StudioUiState(
     val scope: ScopeUiState = ScopeUiState(),
     val generator: GeneratorUiState = GeneratorUiState(),
     val update: UpdateUiState = UpdateUiState(),
-    val btBridge: BluetoothBridgeState = BluetoothBridgeState.Off,
-    val showBtEnablePrompt: Boolean = false,
-    val requestBtPermission: Boolean = false,
+    val wifiBridge: WifiBridgeState = WifiBridgeState.Off,
+    val showWifiEnablePrompt: Boolean = false,
 )
 
 class StudioViewModel(application: Application) : AndroidViewModel(application) {
@@ -128,14 +127,12 @@ class StudioViewModel(application: Application) : AndroidViewModel(application) 
         onLineReceived = ::handleTelemetryLine,
     )
 
-    private val btBridgeServer = BluetoothBridgeServer(
-        context = application.applicationContext,
-        onStateChanged = { btState ->
+    private val wifiBridgeServer = WifiBridgeServer(
+        onStateChanged = { wifiState ->
             _uiState.update { state ->
                 state.copy(
-                    btBridge = btState,
-                    showBtEnablePrompt = btState is BluetoothBridgeState.BluetoothDisabled,
-                    requestBtPermission = btState is BluetoothBridgeState.MissingPermission,
+                    wifiBridge = wifiState,
+                    showWifiEnablePrompt = wifiState is WifiBridgeState.WifiDisabled,
                 )
             }
         },
@@ -146,30 +143,20 @@ class StudioViewModel(application: Application) : AndroidViewModel(application) 
 
     init {
         usbClient.register()
-        btBridgeServer.register()
         usbClient.connectBestDevice()
         checkForUpdate(silent = true)
     }
 
-    fun toggleBtBridge() {
-        when (_uiState.value.btBridge) {
-            is BluetoothBridgeState.WaitingForPc,
-            is BluetoothBridgeState.Connected -> btBridgeServer.stop()
-            else -> btBridgeServer.start()
+    fun toggleWifiBridge() {
+        when (_uiState.value.wifiBridge) {
+            is WifiBridgeState.WaitingForPc,
+            is WifiBridgeState.Connected -> wifiBridgeServer.stop()
+            else -> wifiBridgeServer.start()
         }
     }
 
-    fun startBtBridgeAfterEnable() {
-        _uiState.update { it.copy(showBtEnablePrompt = false, requestBtPermission = false) }
-        btBridgeServer.start()
-    }
-
-    fun dismissBtEnablePrompt() {
-        _uiState.update { it.copy(showBtEnablePrompt = false) }
-    }
-
-    fun consumeBtPermissionRequest() {
-        _uiState.update { it.copy(requestBtPermission = false) }
+    fun dismissWifiEnablePrompt() {
+        _uiState.update { it.copy(showWifiEnablePrompt = false) }
     }
 
     fun openUpdateDialog() {
@@ -430,7 +417,7 @@ class StudioViewModel(application: Application) : AndroidViewModel(application) 
     }
 
     private fun handleTelemetryLine(line: String) {
-        btBridgeServer.forwardTelemetryLine(line)
+        wifiBridgeServer.forwardTelemetryLine(line)
         when (val event = OpenScopeProtocol.parseLine(line) ?: return) {
             is TelemetryEvent.Version -> {
                 _uiState.update {
@@ -538,7 +525,7 @@ class StudioViewModel(application: Application) : AndroidViewModel(application) 
 
     override fun onCleared() {
         buzzer.stop()
-        btBridgeServer.unregister()
+        wifiBridgeServer.close()
         usbClient.unregister()
         super.onCleared()
     }
