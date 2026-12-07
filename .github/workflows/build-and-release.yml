@@ -90,9 +90,44 @@ jobs:
           path: dist/*.exe
           retention-days: 14
 
+  build-android:
+    name: Build Android Tablet App (Kotlin)
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.11.1'
+
+      - name: Run Android Kotlin unit tests & build APK
+        working-directory: android-app
+        run: gradle testDebugUnitTest assembleRelease --no-daemon
+
+      - name: Rename Android APK with version
+        run: |
+          VER=$(node -p "require('./package.json').version")
+          cp android-app/app/build/outputs/apk/release/app-release.apk "android-app/FNIRSI-2C23T-Studio-Android-${VER}.apk"
+
+      - name: Upload Android APK artifact (CI)
+        uses: actions/upload-artifact@v4
+        with:
+          name: fnirsi-2c23t-studio-android
+          path: android-app/FNIRSI-2C23T-Studio-Android-*.apk
+          retention-days: 14
+
   publish-release:
     name: Publish Unified Release
-    needs: [ build-firmware, build-app ]
+    needs: [ build-firmware, build-app, build-android ]
     if: startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
 

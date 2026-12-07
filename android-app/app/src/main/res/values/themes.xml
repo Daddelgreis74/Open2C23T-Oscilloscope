@@ -1,0 +1,8 @@
+<resources>
+    <style name="Theme.Fnirsi2C23TStudio" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/lab_bg</item>
+        <item name="android:statusBarColor">@color/lab_bg</item>
+        <item name="android:navigationBarColor">@color/lab_bg</item>
+    </style>
+    <color name="lab_bg">#0B1220</color>
+</resources>
