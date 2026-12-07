@@ -23,6 +23,9 @@ class AppStringsTest {
             assertTrue(s.usbConnect.isNotBlank())
             assertTrue(s.scopeWaiting.isNotBlank())
             assertTrue(s.genOutputStart.isNotBlank())
+            assertTrue(s.dmmRangeAuto.isNotBlank())
+            assertTrue(s.dmmRangeMan.isNotBlank())
+            assertTrue(s.dmmReset.isNotBlank())
             for (fn in DmmFunction.entries) {
                 val label = s.dmmFunctionLabels[fn]
                 assertTrue("Missing DMM label for $fn in $lang", !label.isNullOrBlank())

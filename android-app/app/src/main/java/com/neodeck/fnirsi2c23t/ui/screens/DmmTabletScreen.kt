@@ -53,6 +53,7 @@ fun DmmTabletScreen(
     onSelectFunction: (DmmFunction) -> Unit,
     onToggleHold: () -> Unit,
     onToggleRel: () -> Unit,
+    onToggleRange: () -> Unit,
     onToggleBuzzer: () -> Unit,
     onResetStats: () -> Unit,
 ) {
@@ -142,26 +143,52 @@ fun DmmTabletScreen(
                     }
                 }
 
-                Row(
+                Column(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    ToggleActionBtn(strings.dmmHold, state.hold, LabColors.Amber, Modifier.weight(1f), onToggleHold)
-                    ToggleActionBtn(strings.dmmRel, state.relEnabled, LabColors.Cyan, Modifier.weight(1f), onToggleRel)
-                    ToggleActionBtn(
-                        label = if (state.buzzerEnabled) strings.dmmBuzzerOn else strings.dmmBuzzerOff,
-                        active = state.buzzerEnabled,
-                        activeColor = LabColors.Green,
-                        modifier = Modifier.weight(1.2f),
-                        onClick = onToggleBuzzer,
-                    )
-                    OutlinedButton(
-                        onClick = onResetStats,
-                        modifier = Modifier.height(48.dp),
-                        shape = RoundedCornerShape(10.dp),
-                        border = BorderStroke(1.dp, LabColors.Border),
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
-                        Text(strings.dmmReset, color = LabColors.TextMuted, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                        ToggleActionBtn(strings.dmmHold, state.hold, LabColors.Amber, Modifier.weight(1f), onToggleHold)
+                        ToggleActionBtn(strings.dmmRel, state.relEnabled, LabColors.Cyan, Modifier.weight(1f), onToggleRel)
+                        ToggleActionBtn(
+                            label = if (state.autoRange) strings.dmmRangeAuto else strings.dmmRangeMan,
+                            active = !state.autoRange,
+                            activeColor = LabColors.Amber,
+                            modifier = Modifier.weight(1.3f),
+                            onClick = onToggleRange,
+                        )
+                    }
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        ToggleActionBtn(
+                            label = if (state.buzzerEnabled) strings.dmmBuzzerOn else strings.dmmBuzzerOff,
+                            active = state.buzzerEnabled,
+                            activeColor = LabColors.Green,
+                            modifier = Modifier.weight(1.1f),
+                            onClick = onToggleBuzzer,
+                        )
+                        OutlinedButton(
+                            onClick = onResetStats,
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(48.dp),
+                            shape = RoundedCornerShape(10.dp),
+                            border = BorderStroke(1.dp, LabColors.Border),
+                        ) {
+                            Text(
+                                text = strings.dmmReset,
+                                color = LabColors.TextMuted,
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
                     }
                 }
             }
@@ -192,6 +219,10 @@ private fun OledDisplayCard(state: DmmUiState, strings: AppStrings) {
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 StatusTag(state.subtypeText, LabColors.Cyan)
+                StatusTag(
+                    text = if (state.autoRange) "RNG AUTO" else "RNG MAN",
+                    color = if (state.autoRange) LabColors.Green else LabColors.Amber,
+                )
                 Text(
                     text = strings.dmmFunctionLabels[state.activeFunction] ?: state.activeFunction.label,
                     color = LabColors.TextPrimary,

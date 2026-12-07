@@ -332,6 +332,46 @@ function resetDmmStats() {
   if (dmmStatRelEl) dmmStatRelEl.innerText = '0.000';
 }
 
+function setDmmHold(active, { notify = true } = {}) {
+  dmmHold = !!active;
+  btnDmmHold?.classList.toggle('active', dmmHold);
+  tagDmmHold?.classList.toggle('active', dmmHold);
+  if (notify) showToast(t(dmmHold ? 'toast.hold_on' : 'toast.hold_off'));
+}
+
+function setDmmRel(active, baseline = 0, { notify = true } = {}) {
+  dmmRel = !!active;
+  const numBase = Number(baseline);
+  dmmRelBaseline = dmmRel && Number.isFinite(numBase) ? numBase : 0;
+  btnDmmRel?.classList.toggle('active', dmmRel);
+  tagDmmRel?.classList.toggle('active', dmmRel);
+  if (dmmStatRelEl) dmmStatRelEl.innerText = '0.000';
+  if (notify) {
+    showToast(dmmRel ? t('toast.rel_on', { value: dmmRelBaseline, unit: dmmUnit }) : t('toast.rel_off'));
+  }
+}
+
+function setDmmAutoRange(isAuto) {
+  dmmAuto = !!isAuto;
+  tagDmmAuto?.classList.toggle('active', dmmAuto);
+  renderDmmRange();
+  btnDmmRange?.classList.toggle('active', !dmmAuto);
+}
+
+function setDmmBuzzerEnabled(enabled, { notify = true } = {}) {
+  dmmBuzzerEnabled = !!enabled;
+  btnDmmBuzzer?.classList.toggle('active', dmmBuzzerEnabled);
+  tagDmmBuzzer?.classList.toggle('active', dmmBuzzerEnabled);
+  if (btnDmmBuzzer) btnDmmBuzzer.innerText = dmmBuzzerEnabled ? 'BUZZER ON' : 'BUZZER OFF';
+  if (!dmmBuzzerEnabled) stopBuzzer();
+  if (notify) showToast(t(dmmBuzzerEnabled ? 'toast.buzzer_on' : 'toast.buzzer_off'));
+}
+
+function triggerDmmStatsReset({ notify = true } = {}) {
+  resetDmmStats();
+  if (notify) showToast(t('toast.stats_reset'));
+}
+
 // Mode Selection Buttons
 document.querySelectorAll('.btn-dmm-mode').forEach(btn => {
   btn.addEventListener('click', () => {
@@ -354,6 +394,8 @@ document.querySelectorAll('.btn-dmm-mode').forEach(btn => {
     if (dmmUnitEl) dmmUnitEl.innerText = dmmUnit;
     if (lblDmmAlertUnit) lblDmmAlertUnit.innerText = dmmUnit;
 
+    setDmmHold(false, { notify: false });
+    setDmmRel(false, 0, { notify: false });
     resetDmmStats();
     stopBuzzer();
 
@@ -368,25 +410,13 @@ document.querySelectorAll('.btn-dmm-mode').forEach(btn => {
 
 // Softkeys
 btnDmmHold?.addEventListener('click', () => {
-  dmmHold = !dmmHold;
-  btnDmmHold.classList.toggle('active', dmmHold);
-  tagDmmHold.classList.toggle('active', dmmHold);
-  showToast(t(dmmHold ? 'toast.hold_on' : 'toast.hold_off'));
+  setDmmHold(!dmmHold, { notify: true });
 });
 
 btnDmmRel?.addEventListener('click', () => {
-  dmmRel = !dmmRel;
-  btnDmmRel.classList.toggle('active', dmmRel);
-  tagDmmRel.classList.toggle('active', dmmRel);
-
-  if (dmmRel) {
-    const cur = parseFloat(dmmValueEl.innerText) || 0;
-    dmmRelBaseline = cur;
-    showToast(t('toast.rel_on', { value: cur, unit: dmmUnit }));
-  } else {
-    dmmRelBaseline = 0;
-    showToast(t('toast.rel_off'));
-  }
+  const nextRel = !dmmRel;
+  const baseline = nextRel ? (parseFloat(((dmmSignEl && dmmSignEl.innerText) || '') + ((dmmValueEl && dmmValueEl.innerText) || '')) || 0) : 0;
+  setDmmRel(nextRel, baseline, { notify: true });
 });
 
 function renderDmmRange() {
@@ -394,24 +424,15 @@ function renderDmmRange() {
 }
 
 btnDmmRange?.addEventListener('click', () => {
-  dmmAuto = !dmmAuto;
-  tagDmmAuto.classList.toggle('active', dmmAuto);
-  renderDmmRange();
-  btnDmmRange.classList.toggle('active', !dmmAuto);
+  setDmmAutoRange(!dmmAuto);
 });
 
 btnDmmResetStats?.addEventListener('click', () => {
-  resetDmmStats();
-  showToast(t('toast.stats_reset'));
+  triggerDmmStatsReset({ notify: true });
 });
 
 btnDmmBuzzer?.addEventListener('click', () => {
-  dmmBuzzerEnabled = !dmmBuzzerEnabled;
-  btnDmmBuzzer.classList.toggle('active', dmmBuzzerEnabled);
-  tagDmmBuzzer.classList.toggle('active', dmmBuzzerEnabled);
-  btnDmmBuzzer.innerText = dmmBuzzerEnabled ? 'BUZZER ON' : 'BUZZER OFF';
-  if (!dmmBuzzerEnabled) stopBuzzer();
-  showToast(t(dmmBuzzerEnabled ? 'toast.buzzer_on' : 'toast.buzzer_off'));
+  setDmmBuzzerEnabled(!dmmBuzzerEnabled, { notify: true });
 });
 
 // Logger Controls
@@ -427,7 +448,7 @@ btnDmmClearLogger?.addEventListener('click', () => {
   dmmLogCounter = 0;
   if (dmmTableBody) dmmTableBody.innerHTML = '';
   if (lblLogCount) lblLogCount.innerText = '0';
-  resetDmmStats();
+  triggerDmmStatsReset({ notify: false });
   renderDmmCanvas();
   showToast(t('toast.logger_cleared'));
 });
@@ -496,7 +517,8 @@ function applyDmmReadingToUi(reading) {
       if (dmmStatAvgEl) dmmStatAvgEl.innerText = (dmmStats.sum / dmmStats.count).toFixed(3);
 
       if (dmmRel && dmmStatRelEl) {
-        const delta = num - dmmRelBaseline;
+        const signedNum = reading.sign === '-' ? -num : num;
+        const delta = signedNum - dmmRelBaseline;
         dmmStatRelEl.innerText = (delta >= 0 ? '+' : '') + delta.toFixed(3);
       }
     }
@@ -905,6 +927,11 @@ function processLiveDmmLine(line) {
 
   // Synchronize UI active button when hardware mode changes
   const activeButtonMode = (detectedMode === 'TEMPF' || (detectedMode === 'TEMP' && dmmTempScale === 'F')) ? 'TEMPF' : detectedMode;
+  if (detectedMode !== dmmMode) {
+    setDmmHold(false, { notify: false });
+    setDmmRel(false, 0, { notify: false });
+    resetDmmStats();
+  }
   if (detectedMode !== dmmMode || !document.querySelector(`.btn-dmm-mode.active[data-mode="${activeButtonMode}"]`)) {
     dmmMode = detectedMode;
     document.querySelectorAll('.btn-dmm-mode').forEach(b => {
@@ -2602,15 +2629,7 @@ async function refreshSerialPortList() {
       seen.add(entry.port);
       const opt = document.createElement('option');
       opt.value = entry.port;
-      if (entry.isWifiBridge) {
-        opt.textContent = entry.label ? `WLAN: ${entry.label} (${entry.host})` : `WLAN: ${entry.host}`;
-      } else if (entry.is2c23t) {
-        opt.textContent = `${entry.port} (2C23T)`;
-      } else if (entry.isBluetooth) {
-        opt.textContent = `${entry.port} (Bluetooth)`;
-      } else {
-        opt.textContent = entry.port;
-      }
+      opt.textContent = entry.is2c23t ? `${entry.port} (2C23T)` : entry.port;
       selSerialPort.appendChild(opt);
     }
 
@@ -3069,6 +3088,15 @@ if (window.api && window.api.onUpdateProgress) {
       btnCheckUpdates.innerText = t('updater.downloading', { percent });
     }
   });
+}
+
+if (window.api && window.api.getAppVersion) {
+  window.api.getAppVersion().then((version) => {
+    const metaVersionEl = document.getElementById('metaAppVersion');
+    if (metaVersionEl && version) {
+      metaVersionEl.textContent = `v${version} • 2C23T Companion`;
+    }
+  }).catch(() => {});
 }
 
 // Silent background check 4s after launch

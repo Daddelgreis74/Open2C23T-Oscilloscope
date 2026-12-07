@@ -21,16 +21,6 @@ test('parseSerialCommOutput extracts active COM ports from reg.exe SERIALCOMM ou
   assert.deepStrictEqual(serialPorts.parseSerialCommOutput(''), []);
 });
 
-test('parseBluetoothPortsFromSerialComm identifies Bluetooth modem ports only', () => {
-  const sample = [
-    'HKEY_LOCAL_MACHINE\\HARDWARE\\DEVICEMAP\\SERIALCOMM',
-    '    \\Device\\USBSER000    REG_SZ    COM5',
-    '    \\Device\\BthModem0    REG_SZ    COM8',
-    '    \\Device\\Bluetooth_1  REG_SZ    COM9'
-  ].join('\r\n');
-  assert.deepStrictEqual(serialPorts.parseBluetoothPortsFromSerialComm(sample), ['COM8', 'COM9']);
-});
-
 test('parseUsbEnumKeys and parsePortNamesFromReg extract VID_2E3C&PID_5720 ports only', () => {
   const enumOut = [
     'HKEY_LOCAL_MACHINE\\SYSTEM\\CurrentControlSet\\Enum\\USB\\VID_2E3C&PID_5720',
@@ -118,26 +108,4 @@ test('pickTargetPort handles AUTO matching, manual override, unplugged and regis
     }),
     'COM7'
   );
-});
-
-test('parseTcpTarget, normalizePreferredPort, and parseWifiBridgeBeacon support WLAN bridge targets', () => {
-  assert.deepStrictEqual(serialPorts.parseTcpTarget('tcp:192.168.178.42:2323'), {
-    host: '192.168.178.42',
-    tcpPort: 2323,
-    target: 'TCP:192.168.178.42:2323'
-  });
-  assert.strictEqual(serialPorts.parseTcpTarget('TCP:999.0.0.1:2323'), null);
-  assert.strictEqual(serialPorts.normalizePreferredPort(' tcp:192.168.178.42:2323 '), 'TCP:192.168.178.42:2323');
-
-  assert.deepStrictEqual(
-    serialPorts.parseWifiBridgeBeacon('FNIRSI-2C23T-BRIDGE,192.168.178.42,2323,Lenovo Tab M10'),
-    {
-      port: 'TCP:192.168.178.42:2323',
-      host: '192.168.178.42',
-      tcpPort: 2323,
-      label: 'Lenovo Tab M10',
-      isWifiBridge: true
-    }
-  );
-  assert.strictEqual(serialPorts.parseWifiBridgeBeacon('UNRELATED,1,2,3'), null);
 });

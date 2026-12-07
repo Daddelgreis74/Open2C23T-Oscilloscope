@@ -2,7 +2,6 @@ package com.neodeck.fnirsi2c23t
 
 import android.content.Intent
 import android.os.Bundle
-import android.provider.Settings
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -35,8 +34,6 @@ import androidx.compose.material.icons.filled.ShowChart
 import androidx.compose.material.icons.filled.SystemUpdate
 import androidx.compose.material.icons.filled.Usb
 import androidx.compose.material.icons.filled.Waves
-import androidx.compose.material.icons.filled.Wifi
-import androidx.compose.material.icons.filled.WifiOff
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -76,7 +73,6 @@ import com.neodeck.fnirsi2c23t.ui.theme.LabColors
 import com.neodeck.fnirsi2c23t.usb.UsbConnectionState
 import com.neodeck.fnirsi2c23t.viewmodel.StudioUiState
 import com.neodeck.fnirsi2c23t.viewmodel.StudioViewModel
-import com.neodeck.fnirsi2c23t.wifi.WifiBridgeState
 
 class MainActivity : ComponentActivity() {
     private val viewModel: StudioViewModel by viewModels()
@@ -93,10 +89,6 @@ class MainActivity : ComponentActivity() {
                 StudioTabletShell(
                     state = state,
                     viewModel = viewModel,
-                    onOpenWifiSettings = {
-                        viewModel.dismissWifiEnablePrompt()
-                        startActivity(Intent(Settings.ACTION_WIFI_SETTINGS))
-                    },
                     onCloseApp = {
                         viewModel.disconnectUsb()
                         finishAndRemoveTask()
@@ -131,7 +123,6 @@ class MainActivity : ComponentActivity() {
 private fun StudioTabletShell(
     state: StudioUiState,
     viewModel: StudioViewModel,
-    onOpenWifiSettings: () -> Unit,
     onCloseApp: () -> Unit,
 ) {
     val strings = AppStringsProvider.forLanguage(state.language)
@@ -145,36 +136,11 @@ private fun StudioTabletShell(
         TopLabBar(
             state = state,
             strings = strings,
-            onToggleWifiBridge = viewModel::toggleWifiBridge,
             onOpenUpdate = viewModel::openUpdateDialog,
             onConnect = viewModel::connectUsb,
             onDisconnect = viewModel::disconnectUsb,
             onCloseApp = onCloseApp,
         )
-
-        if (state.showWifiEnablePrompt) {
-            AlertDialog(
-                onDismissRequest = viewModel::dismissWifiEnablePrompt,
-                containerColor = LabColors.Surface,
-                titleContentColor = LabColors.TextPrimary,
-                textContentColor = LabColors.TextPrimary,
-                title = { Text(strings.wifiEnableTitle, fontWeight = FontWeight.Bold) },
-                text = { Text(strings.wifiEnableMessage) },
-                confirmButton = {
-                    Button(
-                        onClick = onOpenWifiSettings,
-                        colors = ButtonDefaults.buttonColors(containerColor = LabColors.Cyan, contentColor = Color(0xFF04101A)),
-                    ) {
-                        Text(strings.wifiEnableAction, fontWeight = FontWeight.Bold)
-                    }
-                },
-                dismissButton = {
-                    TextButton(onClick = viewModel::dismissWifiEnablePrompt) {
-                        Text(strings.closeApp, color = LabColors.TextMuted)
-                    }
-                },
-            )
-        }
 
         if (state.update.dialogOpen) {
             UpdateDialog(
@@ -229,6 +195,7 @@ private fun StudioTabletShell(
                         onSelectFunction = viewModel::selectDmmFunction,
                         onToggleHold = viewModel::toggleHold,
                         onToggleRel = viewModel::toggleRel,
+                        onToggleRange = viewModel::toggleAutoRange,
                         onToggleBuzzer = viewModel::toggleBuzzer,
                         onResetStats = viewModel::resetDmmStats,
                     )
@@ -266,7 +233,6 @@ private fun StudioTabletShell(
 private fun TopLabBar(
     state: StudioUiState,
     strings: AppStrings,
-    onToggleWifiBridge: () -> Unit,
     onOpenUpdate: () -> Unit,
     onConnect: () -> Unit,
     onDisconnect: () -> Unit,
@@ -342,32 +308,6 @@ private fun TopLabBar(
                 horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                val (wifiLabel, wifiColor, wifiIcon) = when (val w = state.wifiBridge) {
-                    is WifiBridgeState.Connected -> Triple(strings.wifiConnected(w.peerIp), LabColors.Green, Icons.Default.Wifi)
-                    is WifiBridgeState.WaitingForPc -> Triple(strings.wifiWaiting(w.localIp, w.port), LabColors.Cyan, Icons.Default.Wifi)
-                    WifiBridgeState.WifiDisabled -> Triple(strings.wifiEnableAction, LabColors.Amber, Icons.Default.WifiOff)
-                    is WifiBridgeState.Error -> Triple(strings.wifiBridgeBtn, LabColors.Red, Icons.Default.WifiOff)
-                    WifiBridgeState.Off -> Triple(strings.wifiBridgeBtn, LabColors.TextPrimary, Icons.Default.Wifi)
-                }
-                OutlinedButton(
-                    onClick = onToggleWifiBridge,
-                    shape = RoundedCornerShape(8.dp),
-                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 0.dp),
-                    border = BorderStroke(
-                        1.dp,
-                        if (state.wifiBridge is WifiBridgeState.Off) LabColors.Border else wifiColor,
-                    ),
-                    colors = ButtonDefaults.outlinedButtonColors(
-                        containerColor = if (state.wifiBridge is WifiBridgeState.Off) LabColors.SurfaceAlt else wifiColor.copy(alpha = 0.16f),
-                        contentColor = wifiColor,
-                    ),
-                    modifier = Modifier.height(36.dp),
-                ) {
-                    Icon(wifiIcon, contentDescription = null, modifier = Modifier.size(16.dp))
-                    Spacer(Modifier.width(5.dp))
-                    Text(wifiLabel, fontSize = 12.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
-                }
-
                 val hasUpdate = state.update.available != null
                 OutlinedButton(
                     onClick = onOpenUpdate,

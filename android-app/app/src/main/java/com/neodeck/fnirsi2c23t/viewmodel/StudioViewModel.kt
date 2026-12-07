@@ -16,8 +16,6 @@ import com.neodeck.fnirsi2c23t.updater.AppUpdater
 import com.neodeck.fnirsi2c23t.updater.UpdateInfo
 import com.neodeck.fnirsi2c23t.usb.UsbConnectionState
 import com.neodeck.fnirsi2c23t.usb.UsbSerialClient
-import com.neodeck.fnirsi2c23t.wifi.WifiBridgeServer
-import com.neodeck.fnirsi2c23t.wifi.WifiBridgeState
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -36,6 +34,7 @@ data class DmmUiState(
     val hold: Boolean = false,
     val relEnabled: Boolean = false,
     val relBaseline: Double = 0.0,
+    val autoRange: Boolean = true,
     val buzzerEnabled: Boolean = true,
     val beepActive: Boolean = false,
     val minVal: Double? = null,
@@ -96,8 +95,6 @@ data class StudioUiState(
     val scope: ScopeUiState = ScopeUiState(),
     val generator: GeneratorUiState = GeneratorUiState(),
     val update: UpdateUiState = UpdateUiState(),
-    val wifiBridge: WifiBridgeState = WifiBridgeState.Off,
-    val showWifiEnablePrompt: Boolean = false,
 )
 
 class StudioViewModel(application: Application) : AndroidViewModel(application) {
@@ -137,37 +134,10 @@ class StudioViewModel(application: Application) : AndroidViewModel(application) 
         onLineReceived = ::handleTelemetryLine,
     )
 
-    private val wifiBridgeServer = WifiBridgeServer(
-        onStateChanged = { wifiState ->
-            _uiState.update { state ->
-                state.copy(
-                    wifiBridge = wifiState,
-                    showWifiEnablePrompt = wifiState is WifiBridgeState.WifiDisabled,
-                )
-            }
-        },
-        onCommandFromPc = { cmd ->
-            usbClient.sendCommand(cmd)
-            mirrorPcCommand(cmd)
-        },
-    )
-
     init {
         usbClient.register()
         usbClient.connectBestDevice()
         checkForUpdate(silent = true)
-    }
-
-    fun toggleWifiBridge() {
-        when (_uiState.value.wifiBridge) {
-            is WifiBridgeState.WaitingForPc,
-            is WifiBridgeState.Connected -> wifiBridgeServer.stop()
-            else -> wifiBridgeServer.start()
-        }
-    }
-
-    fun dismissWifiEnablePrompt() {
-        _uiState.update { it.copy(showWifiEnablePrompt = false) }
     }
 
     fun openUpdateDialog() {
@@ -326,55 +296,16 @@ class StudioViewModel(application: Application) : AndroidViewModel(application) 
         usbClient.sendCommand(fn.wireCommand)
     }
 
-    private fun mirrorPcCommand(cmd: String) {
-        val (tab, dmmFn) = OpenScopeProtocol.parseModeCommand(cmd) ?: return
-        deviceModeKnown = true
-        lastExplicitModeAtMs = nowMs()
-        if (dmmFn != null) {
-            buzzer.stop()
-            _uiState.update { state ->
-                state.copy(
-                    selectedTab = InstrumentTab.DMM,
-                    dmm = state.dmm.copy(
-                        activeFunction = dmmFn,
-                        valueText = "----",
-                        unitText = dmmFn.defaultUnit,
-                        subtypeText = dmmFn.defaultSubtype,
-                        statusText = "WAIT",
-                        hold = false,
-                        relEnabled = false,
-                        relBaseline = 0.0,
-                        beepActive = false,
-                        minVal = null,
-                        maxVal = null,
-                        avgVal = null,
-                        sampleCount = 0,
-                        sumVal = 0.0,
-                        trend = emptyList(),
-                    ),
-                )
-            }
-        } else {
-            if (tab != InstrumentTab.DMM) {
-                buzzer.stop()
-            }
-            _uiState.update { state ->
-                state.copy(
-                    selectedTab = tab,
-                    dmm = if (tab != InstrumentTab.DMM) state.dmm.copy(beepActive = false) else state.dmm,
-                )
-            }
-        }
-    }
-
     fun toggleHold() {
-        _uiState.update { it.copy(dmm = it.dmm.copy(hold = !it.dmm.hold)) }
+        _uiState.update { state ->
+            state.copy(dmm = state.dmm.copy(hold = !state.dmm.hold))
+        }
     }
 
     fun toggleRel() {
         _uiState.update { state ->
-            val current = state.dmm.valueText.replace(',', '.').toDoubleOrNull() ?: 0.0
             val nextRel = !state.dmm.relEnabled
+            val current = state.dmm.valueText.replace(',', '.').toDoubleOrNull() ?: 0.0
             state.copy(
                 dmm = state.dmm.copy(
                     relEnabled = nextRel,
@@ -384,12 +315,19 @@ class StudioViewModel(application: Application) : AndroidViewModel(application) 
         }
     }
 
-    fun toggleBuzzer() {
+    fun toggleAutoRange() {
         _uiState.update { state ->
-            val next = !state.dmm.buzzerEnabled
-            if (!next) buzzer.stop()
-            state.copy(dmm = state.dmm.copy(buzzerEnabled = next))
+            state.copy(dmm = state.dmm.copy(autoRange = !state.dmm.autoRange))
         }
+    }
+
+    fun toggleBuzzer() {
+        var nextEnabled = true
+        _uiState.update { state ->
+            nextEnabled = !state.dmm.buzzerEnabled
+            state.copy(dmm = state.dmm.copy(buzzerEnabled = nextEnabled))
+        }
+        if (!nextEnabled) buzzer.stop()
     }
 
     fun resetDmmStats() {
@@ -483,7 +421,6 @@ class StudioViewModel(application: Application) : AndroidViewModel(application) 
     }
 
     private fun handleTelemetryLine(line: String) {
-        wifiBridgeServer.forwardTelemetryLine(line)
         val event = OpenScopeProtocol.parseLine(line) ?: return
         val now = nowMs()
         val msSinceExplicit = if (lastExplicitModeAtMs == 0L) Long.MAX_VALUE else (now - lastExplicitModeAtMs)
@@ -650,7 +587,6 @@ class StudioViewModel(application: Application) : AndroidViewModel(application) 
 
     override fun onCleared() {
         buzzer.stop()
-        wifiBridgeServer.close()
         usbClient.unregister()
         super.onCleared()
     }

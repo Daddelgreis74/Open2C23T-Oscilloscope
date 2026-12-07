@@ -2,8 +2,6 @@
 // Automatic COM port detection and high-performance full-duplex C# worker for USB-CDC streaming
 
 const { spawn, exec } = require('child_process');
-const net = require('net');
-const dgram = require('dgram');
 const fs = require('fs');
 const path = require('path');
 const { t } = require('./i18n/main');
@@ -18,9 +16,6 @@ class SerialManager {
     this.preferredPort = 'AUTO';
     this.detecting = false;
     this.worker = null;
-    this.tcpSocket = null;
-    this.udpSocket = null;
-    this.discoveredBridges = new Map();
     this.isRunning = false;
     this.pollTimer = null;
     this.onLineCallback = null;
@@ -72,67 +67,11 @@ class SerialManager {
   }
 
   hasActiveConnection() {
-    return Boolean(this.worker || (this.tcpSocket && !this.tcpSocket.destroyed));
+    return Boolean(this.worker);
   }
 
   async listPorts() {
-    const base = await serialPorts.listAllAvailablePorts();
-    const wifiBridges = this.getDiscoveredWifiBridges();
-    return {
-      ports: [...base.ports, ...wifiBridges],
-      autoPort: base.autoPort || (wifiBridges[0] ? wifiBridges[0].port : null)
-    };
-  }
-
-  getDiscoveredWifiBridges() {
-    const now = Date.now();
-    const active = [];
-    for (const [key, entry] of this.discoveredBridges.entries()) {
-      if (now - entry.lastSeen > 8000) {
-        this.discoveredBridges.delete(key);
-        continue;
-      }
-      active.push({
-        port: entry.port,
-        host: entry.host,
-        tcpPort: entry.tcpPort,
-        label: entry.label,
-        isWifiBridge: true
-      });
-    }
-    return active;
-  }
-
-  startWifiDiscovery() {
-    if (this.udpSocket) return;
-    try {
-      const sock = dgram.createSocket({ type: 'udp4', reuseAddr: true });
-      sock.on('message', (msg) => {
-        const parsed = serialPorts.parseWifiBridgeBeacon(msg.toString('utf8'));
-        if (parsed) {
-          this.discoveredBridges.set(parsed.port, { ...parsed, lastSeen: Date.now() });
-        }
-      });
-      sock.on('error', () => {
-        // Ignore discovery socket errors (e.g. firewall / port busy)
-      });
-      sock.bind(serialPorts.WIFI_BRIDGE_UDP_PORT, () => {
-        try {
-          sock.setBroadcast(true);
-        } catch (e) {}
-      });
-      this.udpSocket = sock;
-    } catch (e) {
-      this.udpSocket = null;
-    }
-  }
-
-  stopWifiDiscovery() {
-    if (this.udpSocket) {
-      try { this.udpSocket.close(); } catch (e) {}
-      this.udpSocket = null;
-    }
-    this.discoveredBridges.clear();
+    return serialPorts.listAllAvailablePorts();
   }
 
   // Scan Windows Registry first (~50 ms) with PowerShell PnP fallback for 2C23T COM Port (VID: 2E3C)
@@ -145,7 +84,6 @@ class SerialManager {
     this.onStatusCallback = onStatus;
     this.onLogCallback = onLog;
     this.isRunning = true;
-    this.startWifiDiscovery();
 
     this.checkAndConnect();
     this.pollTimer = setInterval(() => {
@@ -192,27 +130,11 @@ class SerialManager {
     this.detecting = true;
 
     try {
-      const explicitTcp = serialPorts.parseTcpTarget(this.preferredPort);
-      if (explicitTcp) {
-        if (!this.isRunning || this.hasActiveConnection()) return;
-        this.currentPort = explicitTcp.target;
-        this.connectTcp(explicitTcp.host, explicitTcp.tcpPort);
-        return;
-      }
-
       const port = await this.detectPort();
       if (!this.isRunning || this.hasActiveConnection()) return;
       if (port) {
         this.currentPort = port;
         this.spawnWorker(port);
-      } else if (this.preferredPort === 'AUTO') {
-        const bridges = this.getDiscoveredWifiBridges();
-        if (bridges.length > 0) {
-          this.currentPort = bridges[0].port;
-          this.connectTcp(bridges[0].host, bridges[0].tcpPort);
-        } else if (this.onStatusCallback) {
-          this.onStatusCallback({ connected: false, port: null });
-        }
       } else if (this.onStatusCallback) {
         this.onStatusCallback({ connected: false, port: null });
       }
@@ -221,58 +143,6 @@ class SerialManager {
     } finally {
       this.detecting = false;
     }
-  }
-
-  connectTcp(host, tcpPort) {
-    if (this.hasActiveConnection()) return;
-    this.lastLineAt = 0;
-    const displayLabel = `WLAN ${host}`;
-    this.emitLog('info', t('serial.init_port', { port: displayLabel }));
-
-    let lineBuffer = '';
-    const socket = net.createConnection({ host, port: tcpPort });
-    socket.setNoDelay(true);
-    socket.setEncoding('utf8');
-    this.tcpSocket = socket;
-
-    socket.on('connect', () => {
-      if (this.tcpSocket !== socket) return;
-      this.emitLog('info', t('serial.connected', { port: displayLabel }));
-      if (this.onStatusCallback) {
-        this.onStatusCallback({ connected: true, port: displayLabel });
-      }
-      this.sendCommand('VER?');
-    });
-
-    socket.on('data', (chunk) => {
-      if (this.tcpSocket !== socket) return;
-      lineBuffer += chunk;
-      const lines = lineBuffer.split(/\r?\n/);
-      lineBuffer = lines.pop();
-      for (const line of lines) {
-        const rxLine = line.trim();
-        if (!rxLine) continue;
-        this.lastLineAt = nextWatchdogMark(rxLine, this.lastLineAt, Date.now());
-        if (this.shouldLogRx(rxLine)) this.emitLog('rx', rxLine);
-        if (this.onLineCallback) {
-          this.onLineCallback(rxLine);
-        }
-      }
-    });
-
-    socket.on('error', (err) => {
-      this.emitLog('error', t('serial.open_error', { port: displayLabel, message: err.message }));
-    });
-
-    socket.on('close', () => {
-      if (this.tcpSocket === socket) {
-        this.tcpSocket = null;
-        this.emitLog('info', t('serial.disconnected'));
-        if (this.onStatusCallback) {
-          this.onStatusCallback({ connected: false, port: null });
-        }
-      }
-    });
   }
 
   spawnWorker(port) {
@@ -459,11 +329,6 @@ Add-Type -TypeDefinition $code
   // Kills the worker but leaves the manager running, so the 2500 ms poll
   // timer reconnects on its own.
   killWorker() {
-    if (this.tcpSocket) {
-      const sock = this.tcpSocket;
-      this.tcpSocket = null;
-      try { sock.destroy(); } catch (e) {}
-    }
     if (this.worker && this.worker.pid) {
       try {
         exec(`taskkill /pid ${this.worker.pid} /f /t`);
@@ -478,20 +343,6 @@ Add-Type -TypeDefinition $code
   sendCommand(cmd) {
     const cleanCmd = String(cmd || '').trim();
     if (!cleanCmd) return { success: false, error: 'Empty command' };
-
-    if (this.tcpSocket && !this.tcpSocket.destroyed && this.tcpSocket.writable) {
-      try {
-        if (/^(MODE:(DMM|GEN)|UPD\?)/i.test(cleanCmd)) {
-          this.lastLineAt = 0;
-        }
-        this.tcpSocket.write(cleanCmd + '\n');
-        this.emitLog('tx', cleanCmd);
-        return { success: true };
-      } catch (e) {
-        this.emitLog('error', t('serial.send_failed', { cmd, message: e.message }));
-        return { success: false, error: e.message };
-      }
-    }
 
     if (this.worker && this.worker.stdin && this.worker.stdin.writable) {
       try {
@@ -511,7 +362,6 @@ Add-Type -TypeDefinition $code
 
   stop() {
     this.isRunning = false;
-    this.stopWifiDiscovery();
     if (this.pollTimer) {
       clearInterval(this.pollTimer);
       this.pollTimer = null;

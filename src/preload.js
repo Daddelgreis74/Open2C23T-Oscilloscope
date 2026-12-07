@@ -22,6 +22,7 @@ contextBridge.exposeInMainWorld('api', {
   getSerialPort: () => ipcRenderer.invoke('dmm:get-port'),
   setLanguage: (lang) => ipcRenderer.invoke('i18n:set-language', lang),
   sendDmmCommand: (cmd) => ipcRenderer.invoke('dmm:send-command', cmd),
+  getAppVersion: () => ipcRenderer.invoke('updater:get-version'),
   checkForUpdates: () => ipcRenderer.invoke('updater:check'),
   installUpdate: (asset) => ipcRenderer.invoke('updater:install', asset),
   onUpdateProgress: (callback) => ipcRenderer.on('updater:progress', (_event, percent) => callback(percent))
