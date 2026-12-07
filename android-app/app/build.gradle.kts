@@ -12,8 +12,8 @@ android {
         applicationId = "com.neodeck.fnirsi2c23t"
         minSdk = 26
         targetSdk = 36
-        versionCode = System.getenv("ANDROID_VERSION_CODE")?.toIntOrNull() ?: 135
-        versionName = System.getenv("ANDROID_VERSION_NAME")?.takeIf { it.isNotBlank() } ?: "1.3.5"
+        versionCode = System.getenv("ANDROID_VERSION_CODE")?.toIntOrNull() ?: 140
+        versionName = System.getenv("ANDROID_VERSION_NAME")?.takeIf { it.isNotBlank() } ?: "1.4.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables {

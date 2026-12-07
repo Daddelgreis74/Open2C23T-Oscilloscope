@@ -1,11 +1,15 @@
 package com.neodeck.fnirsi2c23t
 
+import android.Manifest
+import android.bluetooth.BluetoothAdapter
 import android.content.Intent
+import android.os.Build
 import android.os.Bundle
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -23,6 +27,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Bluetooth
+import androidx.compose.material.icons.filled.BluetoothConnected
+import androidx.compose.material.icons.filled.BluetoothDisabled
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.ElectricBolt
 import androidx.compose.material.icons.filled.ShowChart
@@ -44,6 +51,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -56,6 +64,8 @@ import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.neodeck.fnirsi2c23t.audio.ContinuityBuzzer
+import com.neodeck.fnirsi2c23t.bluetooth.BluetoothBridgeState
 import com.neodeck.fnirsi2c23t.i18n.AppLanguage
 import com.neodeck.fnirsi2c23t.i18n.AppStrings
 import com.neodeck.fnirsi2c23t.i18n.AppStringsProvider
@@ -72,6 +82,22 @@ import com.neodeck.fnirsi2c23t.viewmodel.StudioViewModel
 class MainActivity : ComponentActivity() {
     private val viewModel: StudioViewModel by viewModels()
 
+    private val btPermissionLauncher = registerForActivityResult(
+        ActivityResultContracts.RequestMultiplePermissions()
+    ) { results ->
+        if (results.values.all { it }) {
+            viewModel.startBtBridgeAfterEnable()
+        }
+    }
+
+    private val btEnableLauncher = registerForActivityResult(
+        ActivityResultContracts.StartActivityForResult()
+    ) { result ->
+        if (result.resultCode == RESULT_OK) {
+            viewModel.startBtBridgeAfterEnable()
+        }
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
@@ -80,9 +106,25 @@ class MainActivity : ComponentActivity() {
         setContent {
             FnirsiLabTheme {
                 val state by viewModel.uiState.collectAsStateWithLifecycle()
+
+                LaunchedEffect(state.requestBtPermission) {
+                    if (state.requestBtPermission) {
+                        viewModel.consumeBtPermissionRequest()
+                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                            btPermissionLauncher.launch(arrayOf(Manifest.permission.BLUETOOTH_CONNECT))
+                        } else {
+                            viewModel.startBtBridgeAfterEnable()
+                        }
+                    }
+                }
+
                 StudioTabletShell(
                     state = state,
                     viewModel = viewModel,
+                    onRequestEnableBluetooth = {
+                        viewModel.dismissBtEnablePrompt()
+                        btEnableLauncher.launch(Intent(BluetoothAdapter.ACTION_REQUEST_ENABLE))
+                    },
                     onCloseApp = {
                         viewModel.disconnectUsb()
                         finishAndRemoveTask()
@@ -117,6 +159,7 @@ class MainActivity : ComponentActivity() {
 private fun StudioTabletShell(
     state: StudioUiState,
     viewModel: StudioViewModel,
+    onRequestEnableBluetooth: () -> Unit,
     onCloseApp: () -> Unit,
 ) {
     val strings = AppStringsProvider.forLanguage(state.language)
@@ -131,11 +174,36 @@ private fun StudioTabletShell(
             state = state,
             strings = strings,
             onSelectLanguage = viewModel::setLanguage,
+            onToggleBtBridge = viewModel::toggleBtBridge,
             onOpenUpdate = viewModel::openUpdateDialog,
             onConnect = viewModel::connectUsb,
             onDisconnect = viewModel::disconnectUsb,
             onCloseApp = onCloseApp,
         )
+
+        if (state.showBtEnablePrompt) {
+            AlertDialog(
+                onDismissRequest = viewModel::dismissBtEnablePrompt,
+                containerColor = LabColors.Surface,
+                titleContentColor = LabColors.TextPrimary,
+                textContentColor = LabColors.TextPrimary,
+                title = { Text(strings.btEnableTitle, fontWeight = FontWeight.Bold) },
+                text = { Text(strings.btEnableMessage) },
+                confirmButton = {
+                    Button(
+                        onClick = onRequestEnableBluetooth,
+                        colors = ButtonDefaults.buttonColors(containerColor = LabColors.Cyan, contentColor = Color(0xFF04101A)),
+                    ) {
+                        Text(strings.btEnableAction, fontWeight = FontWeight.Bold)
+                    }
+                },
+                dismissButton = {
+                    TextButton(onClick = viewModel::dismissBtEnablePrompt) {
+                        Text(strings.closeApp, color = LabColors.TextMuted)
+                    }
+                },
+            )
+        }
 
         if (state.update.dialogOpen) {
             UpdateDialog(
@@ -222,6 +290,7 @@ private fun TopLabBar(
     state: StudioUiState,
     strings: AppStrings,
     onSelectLanguage: (AppLanguage) -> Unit,
+    onToggleBtBridge: () -> Unit,
     onOpenUpdate: () -> Unit,
     onConnect: () -> Unit,
     onDisconnect: () -> Unit,
@@ -278,6 +347,31 @@ private fun TopLabBar(
             }
 
             Spacer(Modifier.weight(1f))
+
+            val (btLabel, btColor, btIcon) = when (val b = state.btBridge) {
+                is BluetoothBridgeState.Connected -> Triple(strings.btConnected(b.peerName), LabColors.Green, Icons.Default.BluetoothConnected)
+                BluetoothBridgeState.WaitingForPc -> Triple(strings.btWaiting, LabColors.Cyan, Icons.Default.Bluetooth)
+                BluetoothBridgeState.BluetoothDisabled -> Triple(strings.btEnableAction, LabColors.Amber, Icons.Default.BluetoothDisabled)
+                BluetoothBridgeState.Unsupported -> Triple(strings.btUnsupported, LabColors.Red, Icons.Default.BluetoothDisabled)
+                else -> Triple(strings.btBridgeBtn, LabColors.TextPrimary, Icons.Default.Bluetooth)
+            }
+            OutlinedButton(
+                onClick = onToggleBtBridge,
+                shape = RoundedCornerShape(8.dp),
+                border = BorderStroke(
+                    1.dp,
+                    if (state.btBridge is BluetoothBridgeState.Off) LabColors.Border else btColor,
+                ),
+                colors = ButtonDefaults.outlinedButtonColors(
+                    containerColor = if (state.btBridge is BluetoothBridgeState.Off) LabColors.SurfaceAlt else btColor.copy(alpha = 0.16f),
+                    contentColor = btColor,
+                ),
+                modifier = Modifier.height(36.dp),
+            ) {
+                Icon(btIcon, contentDescription = null)
+                Spacer(Modifier.width(6.dp))
+                Text(btLabel, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+            }
 
             val hasUpdate = state.update.available != null
             OutlinedButton(

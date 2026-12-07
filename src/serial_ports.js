@@ -21,6 +21,16 @@ function parseSerialCommOutput(stdout) {
   return sortComPorts(found);
 }
 
+function parseBluetoothPortsFromSerialComm(stdout) {
+  const found = [];
+  for (const line of String(stdout || '').split(/\r?\n/)) {
+    if (!/bthmodem|bluetooth/i.test(line)) continue;
+    const m = line.match(/REG_SZ\s+(COM\d+)\b/i);
+    if (m) found.push(m[1].toUpperCase());
+  }
+  return sortComPorts(found);
+}
+
 function parseServiceEnumInstances(stdout) {
   const instances = [];
   for (const rawLine of String(stdout || '').split(/\r?\n/)) {
@@ -96,11 +106,19 @@ function execReg(args, timeout = 3000) {
   });
 }
 
-async function listActivePortsFromRegistry() {
+async function listSerialCommInfoFromRegistry() {
   const res = await execReg(['query', 'HKLM\\HARDWARE\\DEVICEMAP\\SERIALCOMM']);
   if (!res.ok && res.code === 'ENOENT') return null;
-  if (!res.ok) return [];
-  return parseSerialCommOutput(res.stdout);
+  if (!res.ok) return { activePorts: [], btPorts: [] };
+  return {
+    activePorts: parseSerialCommOutput(res.stdout),
+    btPorts: parseBluetoothPortsFromSerialComm(res.stdout)
+  };
+}
+
+async function listActivePortsFromRegistry() {
+  const info = await listSerialCommInfoFromRegistry();
+  return info ? info.activePorts : null;
 }
 
 async function list2c23tPortsFromRegistry() {
@@ -123,12 +141,14 @@ function listPortsViaPowerShell(timeout = 10000) {
     '[Console]::OutputEncoding = [System.Text.UTF8Encoding]::new($false)',
     '$active = @()',
     '$vid = @()',
+    '$bt = @()',
     'try {',
     '  Get-PnpDevice -Class Ports -Status OK -ErrorAction Stop | ForEach-Object {',
     "    if ($_.FriendlyName -match '\\((COM\\d+)\\)') {",
     '      $p = $matches[1].ToUpper()',
     '      $active += $p',
     "      if ($_.InstanceId -match 'VID_2E3C' -and $_.InstanceId -match 'PID_5720') { $vid += $p }",
+    "      elseif ($_.FriendlyName -match 'Bluetooth' -or $_.InstanceId -match 'BTHENUM') { $bt += $p }",
     '    }',
     '  }',
     '} catch {}',
@@ -139,11 +159,12 @@ function listPortsViaPowerShell(timeout = 10000) {
     '        $p = $_.DeviceID.ToUpper()',
     '        $active += $p',
     "        if ($_.PNPDeviceID -match 'VID_2E3C' -and $_.PNPDeviceID -match 'PID_5720') { $vid += $p }",
+    "        elseif ($_.Name -match 'Bluetooth' -or $_.PNPDeviceID -match 'BTHENUM') { $bt += $p }",
     '      }',
     '    }',
     '  } catch {}',
     '}',
-    '[PSCustomObject]@{ activePorts = ($active | Select-Object -Unique); vidPorts = ($vid | Select-Object -Unique) } | ConvertTo-Json -Compress'
+    '[PSCustomObject]@{ activePorts = ($active | Select-Object -Unique); vidPorts = ($vid | Select-Object -Unique); btPorts = ($bt | Select-Object -Unique) } | ConvertTo-Json -Compress'
   ].join('; ');
 
   return new Promise((resolve) => {
@@ -153,17 +174,18 @@ function listPortsViaPowerShell(timeout = 10000) {
       { timeout, encoding: 'utf8', windowsHide: true },
       (err, stdout) => {
         if (err || !stdout || !stdout.trim()) {
-          return resolve({ activePorts: [], vidPorts: [] });
+          return resolve({ activePorts: [], vidPorts: [], btPorts: [] });
         }
         try {
           const parsed = JSON.parse(stdout.trim());
           const toArr = (v) => (Array.isArray(v) ? v : v ? [v] : []);
           resolve({
             activePorts: sortComPorts(toArr(parsed.activePorts)),
-            vidPorts: sortComPorts(toArr(parsed.vidPorts))
+            vidPorts: sortComPorts(toArr(parsed.vidPorts)),
+            btPorts: sortComPorts(toArr(parsed.btPorts))
           });
         } catch (e) {
-          resolve({ activePorts: [], vidPorts: [] });
+          resolve({ activePorts: [], vidPorts: [], btPorts: [] });
         }
       }
     );
@@ -171,26 +193,33 @@ function listPortsViaPowerShell(timeout = 10000) {
 }
 
 async function listAllAvailablePorts() {
-  const [regActive, regVid] = await Promise.all([
-    listActivePortsFromRegistry(),
+  const [commInfo, regVid] = await Promise.all([
+    listSerialCommInfoFromRegistry(),
     list2c23tPortsFromRegistry()
   ]);
 
-  let activePorts = Array.isArray(regActive) ? regActive : [];
+  let activePorts = commInfo && Array.isArray(commInfo.activePorts) ? commInfo.activePorts : [];
+  let btPorts = commInfo && Array.isArray(commInfo.btPorts) ? commInfo.btPorts : [];
   let vidPorts = Array.isArray(regVid) ? regVid : [];
 
   if (
-    regActive === null ||
+    commInfo === null ||
     (activePorts.length > 0 && !pickTargetPort({ activePorts, vidPorts, preferredPort: 'AUTO' }))
   ) {
     const ps = await listPortsViaPowerShell(10000);
     activePorts = sortComPorts([...activePorts, ...ps.activePorts]);
     vidPorts = sortComPorts([...vidPorts, ...ps.vidPorts]);
+    btPorts = sortComPorts([...btPorts, ...(ps.btPorts || [])]);
   }
 
   const vidSet = new Set(vidPorts);
+  const btSet = new Set(btPorts);
   return {
-    ports: activePorts.map((port) => ({ port, is2c23t: vidSet.has(port) })),
+    ports: activePorts.map((port) => ({
+      port,
+      is2c23t: vidSet.has(port),
+      isBluetooth: !vidSet.has(port) && btSet.has(port)
+    })),
     autoPort: pickTargetPort({ activePorts, vidPorts, preferredPort: 'AUTO' })
   };
 }
@@ -228,6 +257,7 @@ module.exports = {
   FNIRSI_2C23T_PID,
   sortComPorts,
   parseSerialCommOutput,
+  parseBluetoothPortsFromSerialComm,
   parseServiceEnumInstances,
   is2c23tInstanceId,
   parseUsbEnumKeys,

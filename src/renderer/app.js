@@ -2602,7 +2602,13 @@ async function refreshSerialPortList() {
       seen.add(entry.port);
       const opt = document.createElement('option');
       opt.value = entry.port;
-      opt.textContent = entry.is2c23t ? `${entry.port} (2C23T)` : entry.port;
+      if (entry.is2c23t) {
+        opt.textContent = `${entry.port} (2C23T)`;
+      } else if (entry.isBluetooth) {
+        opt.textContent = `${entry.port} (Bluetooth)`;
+      } else {
+        opt.textContent = entry.port;
+      }
       selSerialPort.appendChild(opt);
     }
 

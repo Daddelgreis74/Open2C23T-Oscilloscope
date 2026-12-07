@@ -21,6 +21,16 @@ test('parseSerialCommOutput extracts active COM ports from reg.exe SERIALCOMM ou
   assert.deepStrictEqual(serialPorts.parseSerialCommOutput(''), []);
 });
 
+test('parseBluetoothPortsFromSerialComm identifies Bluetooth modem ports only', () => {
+  const sample = [
+    'HKEY_LOCAL_MACHINE\\HARDWARE\\DEVICEMAP\\SERIALCOMM',
+    '    \\Device\\USBSER000    REG_SZ    COM5',
+    '    \\Device\\BthModem0    REG_SZ    COM8',
+    '    \\Device\\Bluetooth_1  REG_SZ    COM9'
+  ].join('\r\n');
+  assert.deepStrictEqual(serialPorts.parseBluetoothPortsFromSerialComm(sample), ['COM8', 'COM9']);
+});
+
 test('parseUsbEnumKeys and parsePortNamesFromReg extract VID_2E3C&PID_5720 ports only', () => {
   const enumOut = [
     'HKEY_LOCAL_MACHINE\\SYSTEM\\CurrentControlSet\\Enum\\USB\\VID_2E3C&PID_5720',
