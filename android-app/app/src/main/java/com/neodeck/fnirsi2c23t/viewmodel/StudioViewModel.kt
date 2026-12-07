@@ -3,6 +3,8 @@ package com.neodeck.fnirsi2c23t.viewmodel
 import android.app.Application
 import android.content.Context
 import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.viewModelScope
+import com.neodeck.fnirsi2c23t.BuildConfig
 import com.neodeck.fnirsi2c23t.audio.ContinuityBuzzer
 import com.neodeck.fnirsi2c23t.i18n.AppLanguage
 import com.neodeck.fnirsi2c23t.protocol.DmmFunction
@@ -10,12 +12,16 @@ import com.neodeck.fnirsi2c23t.protocol.GeneratorWave
 import com.neodeck.fnirsi2c23t.protocol.InstrumentTab
 import com.neodeck.fnirsi2c23t.protocol.OpenScopeProtocol
 import com.neodeck.fnirsi2c23t.protocol.TelemetryEvent
+import com.neodeck.fnirsi2c23t.updater.AppUpdater
+import com.neodeck.fnirsi2c23t.updater.UpdateInfo
 import com.neodeck.fnirsi2c23t.usb.UsbConnectionState
 import com.neodeck.fnirsi2c23t.usb.UsbSerialClient
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import java.io.File
 import java.util.Locale
 
 data class DmmUiState(
@@ -66,6 +72,17 @@ data class GeneratorUiState(
     val dutyPercent: Int = 50,
 )
 
+data class UpdateUiState(
+    val dialogOpen: Boolean = false,
+    val checking: Boolean = false,
+    val downloading: Boolean = false,
+    val progressPct: Int = 0,
+    val available: UpdateInfo? = null,
+    val errorText: String? = null,
+    val needsInstallPermission: Boolean = false,
+    val downloadedApk: File? = null,
+)
+
 data class StudioUiState(
     val language: AppLanguage = AppLanguage.EN,
     val selectedTab: InstrumentTab = InstrumentTab.DMM,
@@ -75,6 +92,7 @@ data class StudioUiState(
     val dmm: DmmUiState = DmmUiState(),
     val scope: ScopeUiState = ScopeUiState(),
     val generator: GeneratorUiState = GeneratorUiState(),
+    val update: UpdateUiState = UpdateUiState(),
 )
 
 class StudioViewModel(application: Application) : AndroidViewModel(application) {
@@ -108,6 +126,106 @@ class StudioViewModel(application: Application) : AndroidViewModel(application) 
     init {
         usbClient.register()
         usbClient.connectBestDevice()
+        checkForUpdate(silent = true)
+    }
+
+    fun openUpdateDialog() {
+        _uiState.update { it.copy(update = it.update.copy(dialogOpen = true)) }
+        if (_uiState.value.update.available == null && !_uiState.value.update.checking) {
+            checkForUpdate(silent = false)
+        }
+    }
+
+    fun closeUpdateDialog() {
+        _uiState.update { it.copy(update = it.update.copy(dialogOpen = false)) }
+    }
+
+    fun checkForUpdate(silent: Boolean = false) {
+        if (_uiState.value.update.checking || _uiState.value.update.downloading) return
+        _uiState.update {
+            it.copy(
+                update = it.update.copy(
+                    checking = true,
+                    errorText = if (silent) it.update.errorText else null,
+                )
+            )
+        }
+        viewModelScope.launch {
+            val result = AppUpdater.checkForUpdate(BuildConfig.VERSION_NAME)
+            _uiState.update { state ->
+                result.fold(
+                    onSuccess = { info ->
+                        state.copy(
+                            update = state.update.copy(
+                                checking = false,
+                                available = info,
+                                errorText = null,
+                            )
+                        )
+                    },
+                    onFailure = { err ->
+                        state.copy(
+                            update = state.update.copy(
+                                checking = false,
+                                errorText = if (silent) null else (err.message ?: "Error"),
+                            )
+                        )
+                    },
+                )
+            }
+        }
+    }
+
+    fun downloadAndInstallUpdate() {
+        val current = _uiState.value.update
+        val existing = current.downloadedApk
+        if (existing != null && existing.exists()) {
+            val started = AppUpdater.installApk(getApplication(), existing)
+            _uiState.update { it.copy(update = it.update.copy(needsInstallPermission = !started)) }
+            return
+        }
+
+        val info = current.available ?: return
+        if (current.downloading) return
+        _uiState.update {
+            it.copy(
+                update = it.update.copy(
+                    downloading = true,
+                    progressPct = 0,
+                    errorText = null,
+                    needsInstallPermission = false,
+                )
+            )
+        }
+        viewModelScope.launch {
+            val res = AppUpdater.downloadApk(getApplication(), info) { pct ->
+                _uiState.update { it.copy(update = it.update.copy(progressPct = pct)) }
+            }
+            res.fold(
+                onSuccess = { file ->
+                    val started = AppUpdater.installApk(getApplication(), file)
+                    _uiState.update {
+                        it.copy(
+                            update = it.update.copy(
+                                downloading = false,
+                                downloadedApk = file,
+                                needsInstallPermission = !started,
+                            )
+                        )
+                    }
+                },
+                onFailure = { err ->
+                    _uiState.update {
+                        it.copy(
+                            update = it.update.copy(
+                                downloading = false,
+                                errorText = err.message ?: "Download error",
+                            )
+                        )
+                    }
+                },
+            )
+        }
     }
 
     fun setLanguage(lang: AppLanguage) {

@@ -26,16 +26,20 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.ElectricBolt
 import androidx.compose.material.icons.filled.ShowChart
+import androidx.compose.material.icons.filled.SystemUpdate
 import androidx.compose.material.icons.filled.Usb
 import androidx.compose.material.icons.filled.Waves
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.NavigationRail
 import androidx.compose.material3.NavigationRailItem
 import androidx.compose.material3.NavigationRailItemDefaults
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -127,10 +131,21 @@ private fun StudioTabletShell(
             state = state,
             strings = strings,
             onSelectLanguage = viewModel::setLanguage,
+            onOpenUpdate = viewModel::openUpdateDialog,
             onConnect = viewModel::connectUsb,
             onDisconnect = viewModel::disconnectUsb,
             onCloseApp = onCloseApp,
         )
+
+        if (state.update.dialogOpen) {
+            UpdateDialog(
+                state = state.update,
+                strings = strings,
+                onDismiss = viewModel::closeUpdateDialog,
+                onCheckNow = { viewModel.checkForUpdate(silent = false) },
+                onDownloadInstall = viewModel::downloadAndInstallUpdate,
+            )
+        }
 
         Row(modifier = Modifier.fillMaxSize()) {
             NavigationRail(
@@ -207,6 +222,7 @@ private fun TopLabBar(
     state: StudioUiState,
     strings: AppStrings,
     onSelectLanguage: (AppLanguage) -> Unit,
+    onOpenUpdate: () -> Unit,
     onConnect: () -> Unit,
     onDisconnect: () -> Unit,
     onCloseApp: () -> Unit,
@@ -262,6 +278,26 @@ private fun TopLabBar(
             }
 
             Spacer(Modifier.weight(1f))
+
+            val hasUpdate = state.update.available != null
+            OutlinedButton(
+                onClick = onOpenUpdate,
+                shape = RoundedCornerShape(8.dp),
+                border = BorderStroke(1.dp, if (hasUpdate) LabColors.Green else LabColors.Border),
+                colors = ButtonDefaults.outlinedButtonColors(
+                    containerColor = if (hasUpdate) LabColors.Green.copy(alpha = 0.16f) else LabColors.SurfaceAlt,
+                    contentColor = if (hasUpdate) LabColors.Green else LabColors.TextPrimary,
+                ),
+                modifier = Modifier.height(36.dp),
+            ) {
+                Icon(Icons.Default.SystemUpdate, contentDescription = null)
+                Spacer(Modifier.width(6.dp))
+                Text(
+                    text = if (hasUpdate) "v${state.update.available!!.version}" else strings.updateBtn,
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Bold,
+                )
+            }
 
             LanguageSwitcher(
                 current = state.language,
@@ -349,6 +385,102 @@ private fun LanguageSwitcher(
             }
         }
     }
+}
+
+@Composable
+private fun UpdateDialog(
+    state: com.neodeck.fnirsi2c23t.viewmodel.UpdateUiState,
+    strings: AppStrings,
+    onDismiss: () -> Unit,
+    onCheckNow: () -> Unit,
+    onDownloadInstall: () -> Unit,
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = LabColors.Surface,
+        titleContentColor = LabColors.TextPrimary,
+        textContentColor = LabColors.TextPrimary,
+        title = {
+            Text(strings.updateDialogTitle, fontWeight = FontWeight.Bold)
+        },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text(
+                    text = "v${BuildConfig.VERSION_NAME} (Build ${BuildConfig.VERSION_CODE})",
+                    color = LabColors.TextMuted,
+                    fontFamily = FontFamily.Monospace,
+                    fontSize = 12.sp,
+                )
+                when {
+                    state.downloading -> {
+                        Text(strings.updateDownloading(state.progressPct), color = LabColors.Cyan)
+                        LinearProgressIndicator(
+                            progress = { (state.progressPct / 100f).coerceIn(0f, 1f) },
+                            modifier = Modifier.fillMaxWidth(),
+                            color = LabColors.Cyan,
+                        )
+                    }
+
+                    state.checking -> {
+                        Text(strings.updateChecking, color = LabColors.Cyan)
+                    }
+
+                    state.errorText != null -> {
+                        Text("${strings.updateError}: ${state.errorText}", color = LabColors.Red)
+                    }
+
+                    state.available != null -> {
+                        Text(
+                            text = strings.updateAvailable(state.available.version),
+                            color = LabColors.Green,
+                            fontWeight = FontWeight.Bold,
+                        )
+                        Text(
+                            text = state.available.apkName,
+                            color = LabColors.TextMuted,
+                            fontFamily = FontFamily.Monospace,
+                            fontSize = 12.sp,
+                        )
+                    }
+
+                    else -> {
+                        Text(strings.updateUpToDate, color = LabColors.TextPrimary)
+                    }
+                }
+
+                if (state.needsInstallPermission) {
+                    Text(
+                        text = strings.updatePermissionHint,
+                        color = LabColors.Amber,
+                        fontSize = 12.sp,
+                    )
+                }
+            }
+        },
+        confirmButton = {
+            if (state.available != null && !state.downloading) {
+                Button(
+                    onClick = onDownloadInstall,
+                    colors = ButtonDefaults.buttonColors(containerColor = LabColors.Green, contentColor = Color.White),
+                ) {
+                    Text(strings.updateInstallNow, fontWeight = FontWeight.Bold)
+                }
+            } else {
+                Button(
+                    onClick = onCheckNow,
+                    enabled = !state.checking && !state.downloading,
+                    colors = ButtonDefaults.buttonColors(containerColor = LabColors.Cyan, contentColor = Color(0xFF04101A)),
+                ) {
+                    Text(strings.updateCheckNow, fontWeight = FontWeight.Bold)
+                }
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text(strings.closeApp, color = LabColors.TextMuted)
+            }
+        },
+    )
 }
 
 @Composable
