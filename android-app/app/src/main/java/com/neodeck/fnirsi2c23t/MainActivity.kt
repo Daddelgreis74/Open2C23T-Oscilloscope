@@ -178,6 +178,13 @@ private fun StudioTabletShell(
                         strings = strings,
                         onKey = viewModel::sendScopeKey,
                         onScreenshot = viewModel::triggerScreenshot,
+                        onSetShowCh1 = viewModel::setScopeShowCh1,
+                        onSetShowCh2 = viewModel::setScopeShowCh2,
+                        onSetCh1Offset = viewModel::setScopeCh1Offset,
+                        onSetCh2Offset = viewModel::setScopeCh2Offset,
+                        onSetXOffset = viewModel::setScopeXOffset,
+                        onSetXZoom = viewModel::setScopeXZoom,
+                        onResetView = viewModel::resetScopeView,
                     )
 
                     InstrumentTab.GENERATOR -> GeneratorTabletScreen(

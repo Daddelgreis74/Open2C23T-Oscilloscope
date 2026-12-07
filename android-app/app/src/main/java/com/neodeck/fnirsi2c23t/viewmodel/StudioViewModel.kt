@@ -50,6 +50,12 @@ data class ScopeUiState(
     val ch2Enabled: Boolean = false,
     val ch1Wave: List<Int> = emptyList(),
     val ch2Wave: List<Int> = emptyList(),
+    val showCh1: Boolean = true,
+    val showCh2: Boolean = true,
+    val ch1OffsetDiv: Float = 1.5f,
+    val ch2OffsetDiv: Float = -1.5f,
+    val xOffsetDiv: Float = 0f,
+    val xZoom: Float = 1f,
 )
 
 data class GeneratorUiState(
@@ -193,6 +199,44 @@ class StudioViewModel(application: Application) : AndroidViewModel(application) 
 
     fun triggerScreenshot() {
         usbClient.sendCommand("SHOT")
+    }
+
+    fun setScopeShowCh1(show: Boolean) {
+        _uiState.update { it.copy(scope = it.scope.copy(showCh1 = show)) }
+    }
+
+    fun setScopeShowCh2(show: Boolean) {
+        _uiState.update { it.copy(scope = it.scope.copy(showCh2 = show)) }
+    }
+
+    fun setScopeCh1Offset(div: Float) {
+        _uiState.update { it.copy(scope = it.scope.copy(ch1OffsetDiv = div.coerceIn(-3.5f, 3.5f))) }
+    }
+
+    fun setScopeCh2Offset(div: Float) {
+        _uiState.update { it.copy(scope = it.scope.copy(ch2OffsetDiv = div.coerceIn(-3.5f, 3.5f))) }
+    }
+
+    fun setScopeXOffset(div: Float) {
+        _uiState.update { it.copy(scope = it.scope.copy(xOffsetDiv = div.coerceIn(-6f, 6f))) }
+    }
+
+    fun setScopeXZoom(zoom: Float) {
+        val allowed = if (zoom == 1f || zoom == 2f || zoom == 4f) zoom else 1f
+        _uiState.update { it.copy(scope = it.scope.copy(xZoom = allowed)) }
+    }
+
+    fun resetScopeView() {
+        _uiState.update {
+            it.copy(
+                scope = it.scope.copy(
+                    ch1OffsetDiv = 1.5f,
+                    ch2OffsetDiv = -1.5f,
+                    xOffsetDiv = 0f,
+                    xZoom = 1f,
+                )
+            )
+        }
     }
 
     fun setGeneratorRunning(run: Boolean) {
