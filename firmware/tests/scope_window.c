@@ -6,6 +6,8 @@
 #include <stdio.h>
 #include <string.h>
 
+void usb_cdc_send_bytes(const uint8_t *data, uint16_t len) { (void)data; (void)len; }
+
 static void setup(void) {
     ui.scope_display = SCOPE_DISPLAY_YT;
     ui.scope_timebase = 11u;

@@ -32,10 +32,19 @@ static uint32_t usart_sts = 1u << 7, usart_dt;
 static char last_usb_mode[16];
 static char last_usb_value[16];
 static char last_usb_unit[16];
+static char last_usb_state[40];
 static uint8_t last_usb_valid;
 
 void delay_ms(uint32_t elapsed) { (void)elapsed; }
 void settings_note(const settings_state_t *settings) { (void)settings; }
+void usb_cdc_send_bytes(const uint8_t *data, uint16_t len) {
+    if (!data || !len) return;
+    if (len >= 10u && memcmp(data, "$DMMSTATE,", 10u) == 0) {
+        size_t copy = len < sizeof(last_usb_state) - 1u ? len : sizeof(last_usb_state) - 1u;
+        memcpy(last_usb_state, data, copy);
+        last_usb_state[copy] = '\0';
+    }
+}
 void usb_cdc_send_dmm(const char *mode, const char *value, const char *unit, uint8_t valid) {
     snprintf(last_usb_mode, sizeof(last_usb_mode), "%s", mode ? mode : "");
     snprintf(last_usb_value, sizeof(last_usb_value), "%s", value ? value : "");
