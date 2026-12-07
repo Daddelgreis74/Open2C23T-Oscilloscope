@@ -2,6 +2,7 @@ package com.neodeck.fnirsi2c23t
 
 import android.content.Intent
 import android.os.Bundle
+import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -13,15 +14,16 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.displayCutoutPadding
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.ElectricBolt
 import androidx.compose.material.icons.filled.ShowChart
 import androidx.compose.material.icons.filled.Usb
@@ -29,11 +31,14 @@ import androidx.compose.material.icons.filled.Waves
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.NavigationRail
 import androidx.compose.material3.NavigationRailItem
 import androidx.compose.material3.NavigationRailItemDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -43,7 +48,13 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.neodeck.fnirsi2c23t.i18n.AppLanguage
+import com.neodeck.fnirsi2c23t.i18n.AppStrings
+import com.neodeck.fnirsi2c23t.i18n.AppStringsProvider
 import com.neodeck.fnirsi2c23t.protocol.InstrumentTab
 import com.neodeck.fnirsi2c23t.ui.screens.DmmTabletScreen
 import com.neodeck.fnirsi2c23t.ui.screens.GeneratorTabletScreen
@@ -60,14 +71,27 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        applyImmersiveFullscreen()
         setContent {
             FnirsiLabTheme {
                 val state by viewModel.uiState.collectAsStateWithLifecycle()
                 StudioTabletShell(
                     state = state,
                     viewModel = viewModel,
+                    onCloseApp = {
+                        viewModel.disconnectUsb()
+                        finishAndRemoveTask()
+                    },
                 )
             }
+        }
+    }
+
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        if (hasFocus) {
+            applyImmersiveFullscreen()
         }
     }
 
@@ -75,23 +99,37 @@ class MainActivity : ComponentActivity() {
         super.onNewIntent(intent)
         viewModel.connectUsb()
     }
+
+    private fun applyImmersiveFullscreen() {
+        WindowCompat.setDecorFitsSystemWindows(window, false)
+        val controller = WindowCompat.getInsetsController(window, window.decorView)
+        controller.systemBarsBehavior =
+            WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+        controller.hide(WindowInsetsCompat.Type.systemBars())
+    }
 }
 
 @Composable
 private fun StudioTabletShell(
     state: StudioUiState,
     viewModel: StudioViewModel,
+    onCloseApp: () -> Unit,
 ) {
+    val strings = AppStringsProvider.forLanguage(state.language)
+
     Column(
         modifier = Modifier
             .fillMaxSize()
             .background(LabColors.Bg)
-            .safeDrawingPadding(),
+            .displayCutoutPadding(),
     ) {
         TopLabBar(
             state = state,
+            strings = strings,
+            onSelectLanguage = viewModel::setLanguage,
             onConnect = viewModel::connectUsb,
             onDisconnect = viewModel::disconnectUsb,
+            onCloseApp = onCloseApp,
         )
 
         Row(modifier = Modifier.fillMaxSize()) {
@@ -103,22 +141,22 @@ private fun StudioTabletShell(
                 NavigationRailItem(
                     selected = state.selectedTab == InstrumentTab.DMM,
                     onClick = { viewModel.selectTab(InstrumentTab.DMM) },
-                    icon = { Icon(Icons.Default.ElectricBolt, contentDescription = "Multimeter") },
-                    label = { Text("DMM") },
+                    icon = { Icon(Icons.Default.ElectricBolt, contentDescription = strings.navDmm) },
+                    label = { Text(strings.navDmm) },
                     colors = railItemColors(),
                 )
                 NavigationRailItem(
                     selected = state.selectedTab == InstrumentTab.SCOPE,
                     onClick = { viewModel.selectTab(InstrumentTab.SCOPE) },
-                    icon = { Icon(Icons.Default.ShowChart, contentDescription = "Oszilloskop") },
-                    label = { Text("Scope") },
+                    icon = { Icon(Icons.Default.ShowChart, contentDescription = strings.navScope) },
+                    label = { Text(strings.navScope) },
                     colors = railItemColors(),
                 )
                 NavigationRailItem(
                     selected = state.selectedTab == InstrumentTab.GENERATOR,
                     onClick = { viewModel.selectTab(InstrumentTab.GENERATOR) },
-                    icon = { Icon(Icons.Default.Waves, contentDescription = "Generator") },
-                    label = { Text("Gen") },
+                    icon = { Icon(Icons.Default.Waves, contentDescription = strings.navGen) },
+                    label = { Text(strings.navGen) },
                     colors = railItemColors(),
                 )
             }
@@ -127,6 +165,7 @@ private fun StudioTabletShell(
                 when (state.selectedTab) {
                     InstrumentTab.DMM -> DmmTabletScreen(
                         state = state.dmm,
+                        strings = strings,
                         onSelectFunction = viewModel::selectDmmFunction,
                         onToggleHold = viewModel::toggleHold,
                         onToggleRel = viewModel::toggleRel,
@@ -136,12 +175,14 @@ private fun StudioTabletShell(
 
                     InstrumentTab.SCOPE -> ScopeTabletScreen(
                         state = state.scope,
+                        strings = strings,
                         onKey = viewModel::sendScopeKey,
                         onScreenshot = viewModel::triggerScreenshot,
                     )
 
                     InstrumentTab.GENERATOR -> GeneratorTabletScreen(
                         state = state.generator,
+                        strings = strings,
                         onToggleRun = viewModel::setGeneratorRunning,
                         onSelectWave = viewModel::setGeneratorWave,
                         onSetFrequency = viewModel::setGeneratorFrequency,
@@ -157,8 +198,11 @@ private fun StudioTabletShell(
 @Composable
 private fun TopLabBar(
     state: StudioUiState,
+    strings: AppStrings,
+    onSelectLanguage: (AppLanguage) -> Unit,
     onConnect: () -> Unit,
     onDisconnect: () -> Unit,
+    onCloseApp: () -> Unit,
 ) {
     Surface(
         color = LabColors.Surface,
@@ -170,7 +214,7 @@ private fun TopLabBar(
                 .fillMaxWidth()
                 .padding(horizontal = 20.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(14.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Text(
                 text = "FNIRSI 2C23T STUDIO",
@@ -185,7 +229,7 @@ private fun TopLabBar(
                 border = BorderStroke(1.dp, LabColors.Border),
             ) {
                 Text(
-                    text = "ANDROID TABLET v${BuildConfig.VERSION_NAME}",
+                    text = "ANDROID v${BuildConfig.VERSION_NAME}",
                     color = LabColors.TextMuted,
                     fontSize = 11.sp,
                     fontFamily = FontFamily.Monospace,
@@ -212,11 +256,16 @@ private fun TopLabBar(
 
             Spacer(Modifier.weight(1f))
 
+            LanguageSwitcher(
+                current = state.language,
+                onSelect = onSelectLanguage,
+            )
+
             val (statusLabel, statusColor) = when (val c = state.connection) {
                 is UsbConnectionState.Connected -> c.deviceName to LabColors.Green
-                is UsbConnectionState.RequestingPermission -> "USB-Freigabe..." to LabColors.Amber
+                is UsbConnectionState.RequestingPermission -> strings.usbRequestingPermission to LabColors.Amber
                 is UsbConnectionState.Error -> c.message to LabColors.Red
-                UsbConnectionState.Disconnected -> "Kein 2C23T über USB-C" to LabColors.TextMuted
+                UsbConnectionState.Disconnected -> strings.usbDisconnected to LabColors.TextMuted
             }
 
             Icon(Icons.Default.Usb, contentDescription = null, tint = statusColor)
@@ -227,7 +276,7 @@ private fun TopLabBar(
                 fontFamily = FontFamily.Monospace,
                 fontWeight = FontWeight.SemiBold,
             )
-            Spacer(Modifier.width(6.dp))
+            Spacer(Modifier.width(4.dp))
 
             val connected = state.connection is UsbConnectionState.Connected
             Button(
@@ -239,10 +288,57 @@ private fun TopLabBar(
                 ),
             ) {
                 Text(
-                    text = if (connected) "TRENNEN" else "USB-C VERBINDEN",
+                    text = if (connected) strings.usbDisconnect else strings.usbConnect,
                     fontWeight = FontWeight.Bold,
                     fontSize = 13.sp,
                 )
+            }
+
+            IconButton(
+                onClick = onCloseApp,
+                colors = IconButtonDefaults.iconButtonColors(
+                    containerColor = LabColors.Red.copy(alpha = 0.18f),
+                    contentColor = LabColors.Red,
+                ),
+            ) {
+                Icon(
+                    imageVector = Icons.Default.Close,
+                    contentDescription = strings.closeApp,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun LanguageSwitcher(
+    current: AppLanguage,
+    onSelect: (AppLanguage) -> Unit,
+) {
+    Surface(
+        shape = RoundedCornerShape(8.dp),
+        color = LabColors.SurfaceAlt,
+        border = BorderStroke(1.dp, LabColors.Border),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            AppLanguage.entries.forEach { lang ->
+                val selected = lang == current
+                TextButton(
+                    onClick = { onSelect(lang) },
+                    colors = ButtonDefaults.textButtonColors(
+                        containerColor = if (selected) LabColors.Cyan.copy(alpha = 0.22f) else Color.Transparent,
+                        contentColor = if (selected) LabColors.Cyan else LabColors.TextMuted,
+                    ),
+                    shape = RoundedCornerShape(6.dp),
+                    modifier = Modifier.height(34.dp),
+                ) {
+                    Text(
+                        text = lang.badge,
+                        fontSize = 11.sp,
+                        fontFamily = FontFamily.Monospace,
+                        fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                    )
+                }
             }
         }
     }

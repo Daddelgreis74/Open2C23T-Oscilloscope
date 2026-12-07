@@ -37,6 +37,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.neodeck.fnirsi2c23t.i18n.AppStrings
 import com.neodeck.fnirsi2c23t.protocol.DmmFunction
 import com.neodeck.fnirsi2c23t.ui.theme.LabColors
 import com.neodeck.fnirsi2c23t.viewmodel.DmmUiState
@@ -45,6 +46,7 @@ import java.util.Locale
 @Composable
 fun DmmTabletScreen(
     state: DmmUiState,
+    strings: AppStrings,
     onSelectFunction: (DmmFunction) -> Unit,
     onToggleHold: () -> Unit,
     onToggleRel: () -> Unit,
@@ -64,10 +66,11 @@ fun DmmTabletScreen(
                 .fillMaxHeight(),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
-            OledDisplayCard(state = state)
+            OledDisplayCard(state = state, strings = strings)
             TrendPlotCard(
                 samples = state.trend,
                 unit = state.unitText,
+                strings = strings,
                 modifier = Modifier
                     .fillMaxWidth()
                     .weight(1f),
@@ -90,7 +93,7 @@ fun DmmTabletScreen(
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 Text(
-                    text = "MESSBEREICH (FUNKTIONSWAHL)",
+                    text = strings.dmmRangeTitle,
                     color = LabColors.TextMuted,
                     fontSize = 12.sp,
                     fontWeight = FontWeight.SemiBold,
@@ -119,7 +122,7 @@ fun DmmTabletScreen(
                             ),
                         ) {
                             Text(
-                                text = fn.label,
+                                text = strings.dmmFunctionLabels[fn] ?: fn.label,
                                 fontSize = 14.sp,
                                 fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
                             )
@@ -131,10 +134,10 @@ fun DmmTabletScreen(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
-                    ToggleActionBtn("HOLD", state.hold, LabColors.Amber, Modifier.weight(1f), onToggleHold)
-                    ToggleActionBtn("REL Δ", state.relEnabled, LabColors.Cyan, Modifier.weight(1f), onToggleRel)
+                    ToggleActionBtn(strings.dmmHold, state.hold, LabColors.Amber, Modifier.weight(1f), onToggleHold)
+                    ToggleActionBtn(strings.dmmRel, state.relEnabled, LabColors.Cyan, Modifier.weight(1f), onToggleRel)
                     ToggleActionBtn(
-                        label = if (state.buzzerEnabled) "BUZZER ON" else "BUZZER OFF",
+                        label = if (state.buzzerEnabled) strings.dmmBuzzerOn else strings.dmmBuzzerOff,
                         active = state.buzzerEnabled,
                         activeColor = LabColors.Green,
                         modifier = Modifier.weight(1.2f),
@@ -146,7 +149,7 @@ fun DmmTabletScreen(
                         shape = RoundedCornerShape(10.dp),
                         border = BorderStroke(1.dp, LabColors.Border),
                     ) {
-                        Text("RESET", color = LabColors.TextMuted, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                        Text(strings.dmmReset, color = LabColors.TextMuted, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                     }
                 }
             }
@@ -155,7 +158,7 @@ fun DmmTabletScreen(
 }
 
 @Composable
-private fun OledDisplayCard(state: DmmUiState) {
+private fun OledDisplayCard(state: DmmUiState, strings: AppStrings) {
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(16.dp),
@@ -220,10 +223,10 @@ private fun OledDisplayCard(state: DmmUiState) {
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
             ) {
-                StatChip("MIN", formatStat(state.minVal))
-                StatChip("MAX", formatStat(state.maxVal))
-                StatChip("AVG", formatStat(state.avgVal))
-                StatChip("SAMPLES", state.sampleCount.toString())
+                StatChip(strings.dmmStatMin, formatStat(state.minVal))
+                StatChip(strings.dmmStatMax, formatStat(state.maxVal))
+                StatChip(strings.dmmStatAvg, formatStat(state.avgVal))
+                StatChip(strings.dmmStatSamples, state.sampleCount.toString())
             }
         }
     }
@@ -233,6 +236,7 @@ private fun OledDisplayCard(state: DmmUiState) {
 private fun TrendPlotCard(
     samples: List<Double>,
     unit: String,
+    strings: AppStrings,
     modifier: Modifier = Modifier,
 ) {
     Card(
@@ -251,14 +255,14 @@ private fun TrendPlotCard(
                 horizontalArrangement = Arrangement.SpaceBetween,
             ) {
                 Text(
-                    text = "ECHTZEIT-KURVENSCHREIBER",
+                    text = strings.dmmTrendTitle,
                     color = LabColors.TextMuted,
                     fontSize = 12.sp,
                     fontWeight = FontWeight.SemiBold,
                     letterSpacing = 1.sp,
                 )
                 Text(
-                    text = if (samples.isEmpty()) "Warte auf Messwerte..." else "${samples.size} Punkte ($unit)",
+                    text = if (samples.isEmpty()) strings.dmmTrendWaiting else strings.dmmTrendPoints(samples.size, unit),
                     color = LabColors.Cyan,
                     fontSize = 12.sp,
                     fontFamily = FontFamily.Monospace,

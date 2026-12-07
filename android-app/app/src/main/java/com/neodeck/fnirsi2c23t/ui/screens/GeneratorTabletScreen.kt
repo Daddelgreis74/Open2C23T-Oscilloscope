@@ -30,6 +30,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.neodeck.fnirsi2c23t.i18n.AppStrings
 import com.neodeck.fnirsi2c23t.protocol.GeneratorWave
 import com.neodeck.fnirsi2c23t.ui.theme.LabColors
 import com.neodeck.fnirsi2c23t.viewmodel.GeneratorUiState
@@ -47,6 +48,7 @@ private val FREQ_PRESETS = listOf(
 @Composable
 fun GeneratorTabletScreen(
     state: GeneratorUiState,
+    strings: AppStrings,
     onToggleRun: (Boolean) -> Unit,
     onSelectWave: (GeneratorWave) -> Unit,
     onSetFrequency: (Int) -> Unit,
@@ -75,7 +77,7 @@ fun GeneratorTabletScreen(
                 verticalArrangement = Arrangement.spacedBy(14.dp),
             ) {
                 Text(
-                    text = "SIGNALFORM (DDS GENERATOR)",
+                    text = strings.genWaveTitle,
                     color = LabColors.TextMuted,
                     fontSize = 12.sp,
                     fontWeight = FontWeight.SemiBold,
@@ -100,7 +102,10 @@ fun GeneratorTabletScreen(
                                 contentColor = if (selected) LabColors.Cyan else LabColors.TextPrimary,
                             ),
                         ) {
-                            Text(wave.label, fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium)
+                            Text(
+                                text = strings.genWaveLabels[wave] ?: wave.label,
+                                fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                            )
                         }
                     }
                 }
@@ -117,7 +122,7 @@ fun GeneratorTabletScreen(
                     ),
                 ) {
                     Text(
-                        text = if (state.running) "AUSGANG AKTIV — STOPPEN" else "AUSGANG STARTEN (ON)",
+                        text = if (state.running) strings.genOutputStop else strings.genOutputStart,
                         fontSize = 16.sp,
                         fontWeight = FontWeight.Bold,
                     )
@@ -145,7 +150,7 @@ fun GeneratorTabletScreen(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Text("FREQUENZ", color = LabColors.TextMuted, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                    Text(strings.genFrequency, color = LabColors.TextMuted, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                     Text(
                         text = formatFrequency(state.frequencyHz),
                         color = LabColors.Cyan,
@@ -178,7 +183,7 @@ fun GeneratorTabletScreen(
 
                 Column {
                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                        Text("AMPLITUDE", color = LabColors.TextMuted, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                        Text(strings.genAmplitude, color = LabColors.TextMuted, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                         Text(
                             text = String.format(Locale.US, "%.2f Vpp", state.amplitudeV),
                             color = LabColors.Green,
@@ -197,7 +202,7 @@ fun GeneratorTabletScreen(
 
                 Column {
                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                        Text("DUTY CYCLE (RECHTECK)", color = LabColors.TextMuted, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                        Text(strings.genDutyCycle, color = LabColors.TextMuted, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                         Text(
                             text = "${state.dutyPercent} %",
                             color = LabColors.Amber,

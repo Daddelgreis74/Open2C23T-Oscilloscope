@@ -1,8 +1,10 @@
 package com.neodeck.fnirsi2c23t.viewmodel
 
 import android.app.Application
+import android.content.Context
 import androidx.lifecycle.AndroidViewModel
 import com.neodeck.fnirsi2c23t.audio.ContinuityBuzzer
+import com.neodeck.fnirsi2c23t.i18n.AppLanguage
 import com.neodeck.fnirsi2c23t.protocol.DmmFunction
 import com.neodeck.fnirsi2c23t.protocol.GeneratorWave
 import com.neodeck.fnirsi2c23t.protocol.InstrumentTab
@@ -59,6 +61,7 @@ data class GeneratorUiState(
 )
 
 data class StudioUiState(
+    val language: AppLanguage = AppLanguage.EN,
     val selectedTab: InstrumentTab = InstrumentTab.DMM,
     val connection: UsbConnectionState = UsbConnectionState.Disconnected,
     val firmwareVersion: String = "",
@@ -69,7 +72,10 @@ data class StudioUiState(
 )
 
 class StudioViewModel(application: Application) : AndroidViewModel(application) {
-    private val _uiState = MutableStateFlow(StudioUiState())
+    private val prefs = application.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+    private val _uiState = MutableStateFlow(
+        StudioUiState(language = AppLanguage.resolve(prefs.getString(KEY_APP_LANG, null)))
+    )
     val uiState: StateFlow<StudioUiState> = _uiState.asStateFlow()
 
     private val buzzer = ContinuityBuzzer()
@@ -96,6 +102,11 @@ class StudioViewModel(application: Application) : AndroidViewModel(application) 
     init {
         usbClient.register()
         usbClient.connectBestDevice()
+    }
+
+    fun setLanguage(lang: AppLanguage) {
+        prefs.edit().putString(KEY_APP_LANG, lang.code).apply()
+        _uiState.update { it.copy(language = lang) }
     }
 
     fun connectUsb() {
@@ -323,5 +334,10 @@ class StudioViewModel(application: Application) : AndroidViewModel(application) 
         buzzer.stop()
         usbClient.unregister()
         super.onCleared()
+    }
+
+    companion object {
+        private const val PREFS_NAME = "fnirsi_2c23t_prefs"
+        private const val KEY_APP_LANG = "app_lang"
     }
 }

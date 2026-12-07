@@ -32,12 +32,14 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.neodeck.fnirsi2c23t.i18n.AppStrings
 import com.neodeck.fnirsi2c23t.ui.theme.LabColors
 import com.neodeck.fnirsi2c23t.viewmodel.ScopeUiState
 
 @Composable
 fun ScopeTabletScreen(
     state: ScopeUiState,
+    strings: AppStrings,
     onKey: (String) -> Unit,
     onScreenshot: () -> Unit,
 ) {
@@ -71,8 +73,8 @@ fun ScopeTabletScreen(
                     ScopeMetricPill("CH1", "${state.ch1Vdiv} · ${state.ch1Freq} · ${state.ch1Vpp}", LabColors.Cyan)
                     ScopeMetricPill("CH2", "${state.ch2Vdiv} · ${state.ch2Freq} · ${state.ch2Vpp}", LabColors.Amber)
                     ScopeMetricPill(
-                        label = "STATE",
-                        value = if (state.running) "RUN" else "STOP",
+                        label = strings.scopeStateLabel,
+                        value = if (state.running) strings.scopeRun else strings.scopeStop,
                         color = if (state.running) LabColors.Green else LabColors.Red,
                     )
                 }
@@ -117,7 +119,7 @@ fun ScopeTabletScreen(
 
                     if (state.ch1Wave.isEmpty() && state.ch2Wave.isEmpty()) {
                         Text(
-                            text = "Warte auf Live-Oszilloskop-Daten (\$WAVE)...",
+                            text = strings.scopeWaiting,
                             color = LabColors.TextMuted,
                             fontFamily = FontFamily.Monospace,
                             modifier = Modifier.align(Alignment.Center),
@@ -143,7 +145,7 @@ fun ScopeTabletScreen(
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 Text(
-                    text = "OSZILLOSKOP STEUERUNG",
+                    text = strings.scopeControlsTitle,
                     color = LabColors.TextMuted,
                     fontSize = 12.sp,
                     fontWeight = FontWeight.SemiBold,
@@ -161,7 +163,7 @@ fun ScopeTabletScreen(
                         contentColor = Color.White,
                     ),
                 ) {
-                    Text(if (state.running) "STOP / HOLD" else "RUN LIVE", fontWeight = FontWeight.Bold)
+                    Text(if (state.running) strings.scopeStopHold else strings.scopeRunLive, fontWeight = FontWeight.Bold)
                 }
 
                 Button(
@@ -176,7 +178,7 @@ fun ScopeTabletScreen(
                     ),
                     border = BorderStroke(1.dp, LabColors.Cyan),
                 ) {
-                    Text("AUTO SETUP", fontWeight = FontWeight.Bold)
+                    Text(strings.scopeAutoSetup, fontWeight = FontWeight.Bold)
                 }
 
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -201,7 +203,7 @@ fun ScopeTabletScreen(
                 }
 
                 Spacer(Modifier.height(6.dp))
-                Text("NAVIGATION / ZEITBASIS", color = LabColors.TextMuted, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+                Text(strings.scopeNavTitle, color = LabColors.TextMuted, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
 
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedButton(onClick = { onKey("LEFT") }, modifier = Modifier.weight(1f).height(48.dp)) { Text("◀") }
@@ -219,7 +221,7 @@ fun ScopeTabletScreen(
                         .height(48.dp),
                     border = BorderStroke(1.dp, LabColors.Border),
                 ) {
-                    Text("SCREENSHOT (2C23T FLASH)", color = LabColors.TextPrimary, fontSize = 12.sp)
+                    Text(strings.scopeScreenshot, color = LabColors.TextPrimary, fontSize = 12.sp)
                 }
             }
         }
