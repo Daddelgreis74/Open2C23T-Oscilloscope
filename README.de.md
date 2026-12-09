@@ -22,6 +22,15 @@
 
 ---
 
+## 📖 Bedienungsanleitungen (PDF)
+
+| Deutsch (`FNIRSI-2C23T_Bedienungsanleitung.pdf`) | English (`FNIRSI-2C23T_User_Manual.pdf`) |
+| :---: | :---: |
+| <a href="docs/FNIRSI-2C23T_Bedienungsanleitung.pdf"><img src="docs/images/manual_preview_de.png" width="200" alt="FNIRSI 2C23T Bedienungsanleitung (Deutsches PDF)"></a> | <a href="docs/FNIRSI-2C23T_User_Manual.pdf"><img src="docs/images/manual_preview_en.png" width="200" alt="FNIRSI 2C23T User Manual (Englisches PDF)"></a> |
+| [Deutsches PDF herunterladen / ansehen](docs/FNIRSI-2C23T_Bedienungsanleitung.pdf) | [Englisches PDF herunterladen / ansehen](docs/FNIRSI-2C23T_User_Manual.pdf) |
+
+---
+
 ## 🌟 Funktionen
 
 * **⚡ 10.000 Counts Digital-Multimeter & Datenlogger (DMM Studio):**
