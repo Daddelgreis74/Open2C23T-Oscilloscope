@@ -100,5 +100,5 @@ Merci également à **[@rosenrot00](https://github.com/rosenrot00)** pour le dé
 
 ## 📜 Licences
 
-* **FNIRSI 2C23T Studio (`src/`, `assets/`) :** [Licence MIT](LICENSE) — développé par **Daddelgreis74** (2026).
+* **Open2C23T Studio (`src/`, `assets/`) :** [Licence MIT](LICENSE) — développé par **Daddelgreis74** (2026).
 * **Firmware NeoScope-2C23T (`firmware/`) :** [GNU General Public License v3.0](firmware/LICENSE.md) — fork de `rosenrot00/OpenScope-2C23T`.
