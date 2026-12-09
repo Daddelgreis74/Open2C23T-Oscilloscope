@@ -2,9 +2,9 @@
 
 > **Vereintes Windows-Desktop-Studio, Companion-Suite & NeoScope-2C23T-Firmware-Monorepo für das tragbare 3-in-1 Digital-Oszilloskop, Multimeter & den DDS-Funktionsgenerator FNIRSI 2C23T.**
 
-[![Platform](https://img.shields.io/badge/Platform-Windows%2010%20%7C%2011-00f2fe.svg)](#)
+[![Platform](https://img.shields.io/badge/Platform-Windows%2010%20%7C%2011%20%7C%20Android-00f2fe.svg)](#)
 [![License: MIT / GPLv3](https://img.shields.io/badge/Lizenz-MIT%20%2F%20GPLv3%20(Firmware)-blue.svg)](LICENSE)
-[![Release](https://img.shields.io/badge/Release-v1.3.2-10b981.svg)](https://github.com/Daddelgreis74/fnirsi-2c23t-studio/releases)
+[![Release](https://img.shields.io/badge/Release-v1.4.5-10b981.svg)](https://github.com/Daddelgreis74/fnirsi-2c23t-studio/releases/tag/v1.4.5)
 
 🇬🇧 [English](README.md) · 🇩🇪 **Deutsch** · 🇫🇷 [Français](README.fr.md)
 
@@ -68,7 +68,7 @@ Dieses Repository vereint beide Komponenten in einem gemeinsamen Monorepo mit ge
 | `src/`, `assets/` | **FNIRSI 2C23T Studio** (Electron Windows Desktop Suite) | MIT ([LICENSE](LICENSE)) | Live-Labor für DMM/Scope/DDS, Firmware-Flasher (`NeoScope`/`OpenScope`), Windows NSIS Setup & Portable `.exe` |
 | `firmware/` | **NeoScope-2C23T** (GPLv3-Fork von `OpenScope-2C23T v2026.12.5`) | GPLv3 ([firmware/LICENSE.md](firmware/LICENSE.md)) | **Prozedurales NeoScope-2C23T-Bootlogo** (~1,05 KiB Flash / `0 B` RAM), schnellerer **HW4.0-`PC9`-Durchgangspiepser** (`#63`), verifizierter **HW4.0 `0x080C0000`-Bootlogo-Schutz** (`#61`), 1 s USB-Update-Wartezeit, FFT-Mittelung pro Capture, reduzierte Y-T-Redraws & HW4-FPGA-SigGen-Schutz; baut `HW4.0` (`08007000`) & `<HW4.0` (`08008000`) `.bin` + `SHA256SUMS.txt` |
 
-Bei jedem Push oder Release-Tag (`v*`) laufen automatisch alle Studio-Unit-Tests (`npm test`, `115` Tests), alle Firmware-Sanitizer- & Layout-Tests (`make -C firmware test`) sowie beide Builds zusammen in einem gemeinsamen GitHub-Release.
+Bei jedem Push oder Release-Tag (`v*`) laufen automatisch alle Studio-Unit-Tests (`npm test`, `117` Tests), alle Firmware-Sanitizer- & Layout-Tests (`make -C firmware test`) sowie Desktop-Installer, Android-APK und Firmware-Binaries zusammen in einem gemeinsamen GitHub-Release.
 
 ---
 
@@ -84,15 +84,17 @@ Neue Sprachen lassen sich ergänzen, indem `src/i18n/locales/en.js` kopiert, üb
 
 ---
 
-## 🚀 Installation & Downloads (`v1.3.2`)
+## 🚀 Installation & Downloads (`v1.4.5`)
 
-Aktuelle Releases stehen direkt unter [GitHub Releases](https://github.com/Daddelgreis74/fnirsi-2c23t-studio/releases) bereit:
+Aktuelle Releases stehen direkt unter [GitHub Releases (`v1.4.5`)](https://github.com/Daddelgreis74/fnirsi-2c23t-studio/releases/tag/v1.4.5) bereit:
 
-* **Windows-Installer (NSIS):** `FNIRSI.2C23T.Studio.Setup.1.3.2.exe` (Desktop-Symbol & Startmenü-Eintrag)
-* **Windows Portable:** `FNIRSI-2C23T-Studio-Portable-1.3.2.exe` (einzelne eigenständige `.exe`)
-* **NeoScope-Firmware (`HW4.0`, `0x08007000`):** `F2C23T-v1.3.2-HW4.0-08007000.bin`
-* **NeoScope-Firmware (`<HW4.0`, `0x08008000`):** `F2C23T-v1.3.2-08008000.bin`
-* **Prüfsummen:** `SHA256SUMS.txt`
+* **Windows-Installer (NSIS):** [`FNIRSI.2C23T.Studio.Setup.1.4.5.exe`](https://github.com/Daddelgreis74/fnirsi-2c23t-studio/releases/download/v1.4.5/FNIRSI.2C23T.Studio.Setup.1.4.5.exe) (Desktop-Symbol & Startmenü-Eintrag)
+* **Windows Portable:** [`FNIRSI-2C23T-Studio-Portable-1.4.5.exe`](https://github.com/Daddelgreis74/fnirsi-2c23t-studio/releases/download/v1.4.5/FNIRSI-2C23T-Studio-Portable-1.4.5.exe) (einzelne eigenständige `.exe`)
+* **Android Tablet App (`.apk`):** [`FNIRSI-2C23T-Studio-Android-1.4.5.apk`](https://github.com/Daddelgreis74/fnirsi-2c23t-studio/releases/download/v1.4.5/FNIRSI-2C23T-Studio-Android-1.4.5.apk) (10-Zoll-USB-OTG-Companion)
+* **NeoScope-Firmware (`HW4.0`, `0x08007000`):** [`F2C23T-v1.4.5-HW4.0-08007000.bin`](https://github.com/Daddelgreis74/fnirsi-2c23t-studio/releases/download/v1.4.5/F2C23T-v1.4.5-HW4.0-08007000.bin)
+* **NeoScope-Firmware (`<HW4.0`, `0x08008000`):** [`F2C23T-v1.4.5-08008000.bin`](https://github.com/Daddelgreis74/fnirsi-2c23t-studio/releases/download/v1.4.5/F2C23T-v1.4.5-08008000.bin)
+* **Bedienungsanleitungen (PDF):** [`FNIRSI-2C23T_Bedienungsanleitung.pdf`](https://github.com/Daddelgreis74/fnirsi-2c23t-studio/releases/download/v1.4.5/FNIRSI-2C23T_Bedienungsanleitung.pdf) · [`FNIRSI-2C23T_User_Manual.pdf`](https://github.com/Daddelgreis74/fnirsi-2c23t-studio/releases/download/v1.4.5/FNIRSI-2C23T_User_Manual.pdf)
+* **Prüfsummen:** [`SHA256SUMS.txt`](https://github.com/Daddelgreis74/fnirsi-2c23t-studio/releases/download/v1.4.5/SHA256SUMS.txt)
 
 > Alternativ kannst du **NeoScope** oder **OpenScope** auch direkt in **FNIRSI 2C23T Studio** über den Button **⚡ 2C23T Firmware** mit 1 Klick herunterladen und flashen.
 
@@ -108,7 +110,7 @@ cd fnirsi-2c23t-studio
 # Studio-Abhängigkeiten installieren
 npm install
 
-# Studio-Unit-Tests ausführen (115 Tests)
+# Studio-Unit-Tests ausführen (117 Tests)
 npm test
 
 # App im Entwicklungsmodus starten
@@ -129,7 +131,7 @@ make -C firmware release
 Ein ganz besonderer Dank gilt **[@Renouveaux](https://github.com/Renouveaux)** für seine herausragenden Beiträge, mit denen *FNIRSI 2C23T Studio* von einem Telemetrie-Viewer zu einem vollwertigen Mess- und Analyse-Labor gewachsen ist:
 * **Präzisions-Kalibrierung:** Korrektur der horizontalen 12-Division-Skalierung, der vertikalen Firmware-Formel (`754 / 20000`) sowie der scharfen Signal-Darstellung ohne `shadowBlur`.
 * **Oszilloskop-Tooling:** `UART`-, `I2C`- und `SPI`-Bus-Decoder, Mess-Cursor, Capture-Historie mit Referenz-Overlay & CSV-Export sowie `XY`- und `CH1 ± CH2` Mathe-Modi.
-* **Mehrsprachigkeit & Qualität:** Vollständige i18n-Architektur (Deutsch, Französisch, Englisch) inklusive automatisierter Unit-Tests (aktuell `115` Tests), Light-Theme, Tastatur-Shortcuts und akustischem DMM-Grenzwert-Alarm.
+* **Mehrsprachigkeit & Qualität:** Vollständige i18n-Architektur (Deutsch, Französisch, Englisch) inklusive automatisierter Unit-Tests (aktuell `117` Tests), Light-Theme, Tastatur-Shortcuts und akustischem DMM-Grenzwert-Alarm.
 
 Vielen Dank ebenfalls an **[@rosenrot00](https://github.com/rosenrot00)** für die Entwicklung der Open-Source-Firmware **[OpenScope-2C23T](https://github.com/rosenrot00/OpenScope-2C23T)**, auf der **NeoScope-2C23T** aufbaut.
 

@@ -2,9 +2,9 @@
 
 > **Studio Windows unifié, suite compagnon et monorepo du firmware NeoScope-2C23T pour l'oscilloscope, multimètre et générateur de fonctions DDS portable 3-en-1 FNIRSI 2C23T.**
 
-[![Platform](https://img.shields.io/badge/Plateforme-Windows%2010%20%7C%2011-00f2fe.svg)](#)
+[![Platform](https://img.shields.io/badge/Plateforme-Windows%2010%20%7C%2011%20%7C%20Android-00f2fe.svg)](#)
 [![License: MIT / GPLv3](https://img.shields.io/badge/Licence-MIT%20%2F%20GPLv3%20(firmware)-blue.svg)](LICENSE)
-[![Release](https://img.shields.io/badge/Version-v1.3.2-10b981.svg)](https://github.com/Daddelgreis74/fnirsi-2c23t-studio/releases)
+[![Release](https://img.shields.io/badge/Version-v1.4.5-10b981.svg)](https://github.com/Daddelgreis74/fnirsi-2c23t-studio/releases/tag/v1.4.5)
 
 🇬🇧 [English](README.md) · 🇩🇪 [Deutsch](README.de.md) · 🇫🇷 **Français**
 
@@ -65,11 +65,25 @@ L'interface existe en **allemand, français et anglais** via le sélecteur de la
 
 ---
 
+## 🚀 Installation & Téléchargements (`v1.4.5`)
+
+Téléchargez la dernière version unifiée depuis [GitHub Releases (`v1.4.5`)](https://github.com/Daddelgreis74/fnirsi-2c23t-studio/releases/tag/v1.4.5) :
+
+* **Installateur Windows (NSIS) :** [`FNIRSI.2C23T.Studio.Setup.1.4.5.exe`](https://github.com/Daddelgreis74/fnirsi-2c23t-studio/releases/download/v1.4.5/FNIRSI.2C23T.Studio.Setup.1.4.5.exe)
+* **Windows Portable :** [`FNIRSI-2C23T-Studio-Portable-1.4.5.exe`](https://github.com/Daddelgreis74/fnirsi-2c23t-studio/releases/download/v1.4.5/FNIRSI-2C23T-Studio-Portable-1.4.5.exe)
+* **Application Android (`.apk`) :** [`FNIRSI-2C23T-Studio-Android-1.4.5.apk`](https://github.com/Daddelgreis74/fnirsi-2c23t-studio/releases/download/v1.4.5/FNIRSI-2C23T-Studio-Android-1.4.5.apk)
+* **Firmware NeoScope (`HW4.0`, `0x08007000`) :** [`F2C23T-v1.4.5-HW4.0-08007000.bin`](https://github.com/Daddelgreis74/fnirsi-2c23t-studio/releases/download/v1.4.5/F2C23T-v1.4.5-HW4.0-08007000.bin)
+* **Firmware NeoScope (`<HW4.0`, `0x08008000`) :** [`F2C23T-v1.4.5-08008000.bin`](https://github.com/Daddelgreis74/fnirsi-2c23t-studio/releases/download/v1.4.5/F2C23T-v1.4.5-08008000.bin)
+* **Manuels PDF :** [`FNIRSI-2C23T_User_Manual.pdf`](https://github.com/Daddelgreis74/fnirsi-2c23t-studio/releases/download/v1.4.5/FNIRSI-2C23T_User_Manual.pdf) · [`FNIRSI-2C23T_Bedienungsanleitung.pdf`](https://github.com/Daddelgreis74/fnirsi-2c23t-studio/releases/download/v1.4.5/FNIRSI-2C23T_Bedienungsanleitung.pdf)
+* **Sommes de contrôle :** [`SHA256SUMS.txt`](https://github.com/Daddelgreis74/fnirsi-2c23t-studio/releases/download/v1.4.5/SHA256SUMS.txt)
+
+---
+
 ## 🛠️ Développement & Compilation
 
 ```bash
 npm install
-npm test                  # 115 tests unitaires Studio (dont i18n)
+npm test                  # 117 tests unitaires Studio (dont i18n)
 npm start                 # lancer l'application
 npm run dist              # installateur Windows + version portable
 make -C firmware test     # tests firmware & layout (Linux / macOS / WSL)
@@ -83,7 +97,7 @@ make -C firmware release  # compilation HW4.0 + <HW4.0
 Un immense merci à **[@Renouveaux](https://github.com/Renouveaux)** pour ses contributions majeures qui ont transformé *FNIRSI 2C23T Studio* en un véritable laboratoire de mesure et d'analyse :
 * **Calibration de précision :** correction de l'échelle horizontale à 12 divisions, de la formule verticale du firmware (`754 / 20000`) et du tracé net sans flou (`shadowBlur`).
 * **Outils d'oscilloscope :** décodeurs de bus `UART`, `I2C` et `SPI`, curseurs de mesure, historique des captures avec superposition de référence & export CSV, mode `XY` et trace mathématique `CH1 ± CH2`.
-* **Multilinguisme & qualité :** architecture i18n complète (allemand, français, anglais) avec tests unitaires automatisés (`115` tests), thème clair, raccourcis clavier et alarme sonore DMM.
+* **Multilinguisme & qualité :** architecture i18n complète (allemand, français, anglais) avec tests unitaires automatisés (`117` tests), thème clair, raccourcis clavier et alarme sonore DMM.
 
 Merci également à **[@rosenrot00](https://github.com/rosenrot00)** pour le développement du firmware open-source **[OpenScope-2C23T](https://github.com/rosenrot00/OpenScope-2C23T)** sur lequel repose **NeoScope-2C23T**.
 
