@@ -139,5 +139,5 @@ Special thanks as well to **[@rosenrot00](https://github.com/rosenrot00)** for c
 
 ## 📜 License
 
-* **FNIRSI 2C23T Studio (`src/`, `assets/`):** [MIT License](LICENSE) — Developed by **Daddelgreis74** (2026).
+* **Open2C23T Studio (`src/`, `assets/`):** [MIT License](LICENSE) — Developed by **Daddelgreis74** (2026).
 * **NeoScope-2C23T Firmware (`firmware/`):** [GNU General Public License v3.0](firmware/LICENSE.md) — Forked from `rosenrot00/OpenScope-2C23T`.
