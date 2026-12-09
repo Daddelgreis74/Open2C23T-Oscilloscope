@@ -431,7 +431,6 @@ static char dmm_hold_unit[6];
 static char dmm_rel_unit[6];
 static char dmm_rel_value[12];
 static char dmm_rel_ref_value[10];
-static char dmm_low_current_value[10];
 static settings_state_t ui_settings;
 
 static void ui_settings_copy(settings_state_t *dst, const settings_state_t *src) {
@@ -3202,25 +3201,6 @@ static uint8_t dmm_sanitize_mode(uint8_t mode) {
     return mode < DMM_MODE_COUNT ? mode : DMM_MODE_AUTO;
 }
 
-static uint8_t text_is_numeric_reading(const char *text) {
-    uint8_t has_digit = 0;
-
-    if (*text == '-') {
-        ++text;
-    }
-
-    while (*text) {
-        if (*text >= '0' && *text <= '9') {
-            has_digit = 1;
-        } else if (*text != '.') {
-            return 0;
-        }
-        ++text;
-    }
-
-    return has_digit;
-}
-
 static void format_signed_fixed(int32_t value, char out[12]) {
     uint8_t pos = 0;
     uint32_t abs_value;
@@ -3261,47 +3241,6 @@ static void format_signed_fixed(int32_t value, char out[12]) {
 
 static uint8_t dmm_low_current_mode(void) {
     return ui.dmm_mode == DMM_MODE_AC_LO_CURR || ui.dmm_mode == DMM_MODE_DC_LO_CURR;
-}
-
-static void format_low_current_value(const char *text, char out[10]) {
-    uint8_t pos = 0;
-    uint8_t frac = 0;
-    uint8_t seen_dot = 0;
-
-    if (!text_is_numeric_reading(text)) {
-        ui_text_copy(out, text, 10);
-        return;
-    }
-
-    if (*text == '-') {
-        out[pos++] = *text++;
-    }
-
-    while (*text && pos < 9u) {
-        if (*text == '.') {
-            seen_dot = 1;
-            out[pos++] = *text++;
-            break;
-        }
-        out[pos++] = *text++;
-    }
-
-    if (!seen_dot && pos < 9u) {
-        out[pos++] = '.';
-    }
-
-    while (*text && frac < 4u && pos < 9u) {
-        if (*text >= '0' && *text <= '9') {
-            out[pos++] = *text;
-            ++frac;
-        }
-        ++text;
-    }
-    while (frac < 4u && pos < 9u) {
-        out[pos++] = '0';
-        ++frac;
-    }
-    out[pos] = 0;
 }
 
 static void dmm_stats_reset(void) {
@@ -3424,13 +3363,6 @@ static const char *dmm_live_display_value(void) {
         int32_t rounded = (value + (value < 0 ? -step / 2 : step / 2)) / step;
         dmm_format_fixed(rounded, decimals, decimals, 0, converted);
         return converted;
-    }
-    if (dmm_low_current_mode()) {
-        if (!dmm_value_is_numeric()) {
-            return "";
-        }
-        format_low_current_value(dmm_value_text(), dmm_low_current_value);
-        return dmm_low_current_value;
     }
     return dmm_value_text();
 }
@@ -11030,6 +10962,10 @@ static void ui_dispatch_keys(uint32_t events, uint8_t from_panel) {
     if (events & KEY_CH1) {
         if (ui.mode == UI_MODE_SCOPE) {
             scope_channel_key(1);
+            ui_render_local_change();
+        } else if (ui.mode == UI_MODE_DMM) {
+            dmm_stats_reset();
+            dmm_stats_update();
             ui_render_local_change();
         }
         return;
