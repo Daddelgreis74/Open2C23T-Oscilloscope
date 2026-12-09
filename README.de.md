@@ -34,26 +34,22 @@
 ## 🌟 Funktionen
 
 * **⚡ 10.000 Counts Digital-Multimeter & Datenlogger (DMM Studio):**
-  * Großes Digitaldisplay im OLED-Stil mit 12 umschaltbaren Messbereichen (`DC V`, `AC V True-RMS`, `DC mV`, `DC A`, `AC A`, `mA/µA`, Widerstand `Ω`, Kapazität `F`, Durchgang 🔔, Diodentest `▶|`, Frequenz `Hz`, Temperatur `°C`).
-  * Dynamischer Analog-Bargraph mit Skala und Reaktions-Farbverlauf.
-  * Akustischer Durchgangsprüfer (Piezo-Buzzer) direkt über den PC.
-  * Kontinuierlicher Echtzeit-Kurvenschreiber (Trendplot) mit automatischer Skalierung, Min/Max/Avg und einstellbarer Abtastrate (`100 ms` bis `2 s`).
-  * 1-Klick CSV-Export der Messreihe für Excel und Berichte sowie automatische 5-MB-Logrotation (`dmm_telemetry.log` → `.old`).
+  * Großes Digitaldisplay im OLED-Stil mit 12 umschaltbaren Messbereichen (`DC V`, `AC V True-RMS`, `DC mV`, `DC A`, `AC A`, `mA/µA`, Widerstand `Ω`, Kapazität `F`, Durchgang 🔔, Diodentest `▶|`, Frequenz `Hz`, Temperatur `°C`), `AUTO` DC/AC-Spannungserkennung und echter Auflösung im Niedrigstrom-Modus (`59 µA` ohne künstliche `.0000`-Nullen).
+  * Bidirektionaler **`HOLD` (`▶‖`)** & **`REL Δ` (`SAVE`)** Hardware-Sync über USB-CDC (`$DMMSTATE`), sofortiger **`CH1`**-Reset für `MIN`/`AVG`/`MAX` direkt am Gerät, dynamischer Analog-Bargraph und akustischer **Zielwert-/Toleranz-Alarm** (z. B. `3.3 V ± 0.1 V`).
+  * Akustischer PC-Durchgangsprüfer, kontinuierlicher Echtzeit-Kurvenschreiber mit Auto-Skalierung, Min/Max/Avg, 1-Klick CSV-Export und automatische 5-MB-Logrotation (`dmm_telemetry.log` → `.old`).
 * **🔬 Dual-Channel 60 FPS Oszilloskop-Labor:**
   * Reale Hardware-Live-Telemetrie über USB-CDC (`CH1` Gelb, `CH2` Cyan/Blau) mit Hardware-Ground-Markern und Präzisions-Kalibrierung (`12 Div` horizontal, `754 / 20000` Vertikalfaktor).
-  * Time/Div-Skalierung (`500 µs` – `10 ms`), Volts/Div-Regler, `XY`-Modus sowie `CH1 ± CH2` Mathe-Spur.
-  * Live FFT-Spektrumanalysator, Phosphor-Nachleuchteffekt und synchronisierte Messwerte ($V_{pp}$, $V_{rms}$, Frequenz).
-  * Protokoll-Bus-Decoder (`UART`, `I2C`, `SPI`), Mess-Cursor und Capture-Historie mit Referenz-Overlay & CSV-Export.
+  * Time/Div (`500 µs` – `10 ms`), Volts/Div, `XY`-Modus, `CH1 ± CH2` Mathe-Spur sowie direkt am Gerät **`FREE`-Trigger**, **`AUTO` (lang) Baseline-Nullabgleich** und **`CH1` (lang) Analytical/Math-Menü** (`FFT`, **Bode-Plot**).
+  * Live FFT-Spektrumanalysator, Phosphor-Nachleuchteffekt, synchronisierte Messwerte ($V_{pp}$, $V_{rms}$, Frequenz), Protokoll-Bus-Decoder (`UART`, `I2C`, `SPI`), Mess-Cursor und Capture-Historie mit Referenz-Overlay & CSV-Export.
 * **⚡ Arbitrary Waveform Studio (ARBT Designer):**
-  * Interaktiver Kurveneditor: Freihand-Zeichnen mit der Maus oder mathematische Vorlagen (Sinus, Rechteck, Dreieck, Sägezahn, EKG-Puls, Rauschen).
-  * 1-Klick-Export direkt als `.CSV` auf den 2C23T-Speicher für den DDS-Signalgenerator.
+  * Interaktiver Kurveneditor (Freihand-Zeichnen oder Vorlagen: Sinus, Rechteck, Dreieck, Sägezahn, EKG-Puls, Rauschen) mit 1-Klick-`.CSV`-Export direkt auf den 2C23T-Speicher sowie **`CH1` (lang) Sweep & FM-Modulation** am Gerät.
+* **📱 Android Tablet Companion App (10" USB-OTG, Kotlin / Jetpack Compose):**
+  * Vollbild-Workstation für 10-Zoll-Tablets per USB-OTG: DMM (`AUTO DC` / `AUTO AC`, `RANGE: AUTO/MAN`, bidirektionaler `HOLD` & `REL Δ` Sync), Dual-Kanal-Oszilloskop mit Zoom & Verschiebung, Signalgenerator und integriertem GitHub In-App-`.apk`-Updater.
 * **📸 Live Screenshot- & Aufnahmen-Archiv:**
-  * Automatische Erkennung aller mit der `SAVE`-Taste des 2C23T aufgenommenen Screenshots (`.BMP`).
-  * Detailansicht, Zoom und 1-Klick-Export nach PNG.
-* **🚀 Integrierter Firmware-Flasher & Bootloader-Recovery:**
-  * 1-Klick-Kanalwähler direkt zwischen **NeoScope (Monorepo)** (`Daddelgreis74/fnirsi-2c23t-studio`) und Upstream **OpenScope** (`rosenrot00/OpenScope-2C23T`).
-  * Automatische Hardware-Erkennung (`HW4.0` vs. `<HW4.0`) inklusive Cortex-M-Vektortabellen-Prüfung, die Cross-Hardware-Flashes zuverlässig blockiert.
-  * Eigener gedrosselter `O_SYNC` WriteThrough-Transfer (`4-KiB`-Blöcke) für sicheres Flashen und Stock-`V2.1.0`-Recovery im Bootloader-Modus (`MENU + Power`).
+  * Automatische Erkennung aller mit der `SAVE`-Taste des 2C23T aufgenommenen Screenshots (`.BMP`), Detailansicht, Zoom und 1-Klick-PNG-Export.
+* **🚀 Integrierter Firmware-Flasher, Bootloader-Backup & Recovery:**
+  * 1-Klick-Kanalwähler direkt zwischen **Open2C23T** (`Daddelgreis74/Open2C23T-Oscilloscope`) und Upstream **OpenScope** (`rosenrot00/OpenScope-2C23T`).
+  * Automatische Hardware-Erkennung (`HW4.0` vs. `<HW4.0`) inkl. Cortex-M-Vektortabellen-Prüfung, gedrosseltem `O_SYNC` Bootloader-Transfer (`MENU + Power`), schreibgeschütztem Bootloader-Backup (`boot_old.bin`/`boot_hw4.bin` + CRC32) und USB-MSC Windows-Laufwerks-Refresh-Fix.
 * **🔌 Schnelle Windows-Registry-COM-Erkennung:**
   * Sofortige Port-Erkennung (~50–100 ms) über `VID_2E3C` / `PID_5720`, manuelle `COM: Auto` / `COMx`-Auswahl in der Kopfleiste, Light/Dark-Theme und Tastatur-Shortcuts.
 
@@ -65,8 +61,9 @@ Dieses Repository vereint beide Komponenten in einem gemeinsamen Monorepo mit ge
 
 | Verzeichnis | Komponente | Lizenz | Schwerpunkte & Build-Ergebnis |
 |---|---|---|---|
-| `src/`, `assets/` | **Open2C23T-Oscilloscope** (Electron Windows Desktop Suite) | MIT ([LICENSE](LICENSE)) | Live-Labor für DMM/Scope/DDS, Firmware-Flasher (`Open2C23T`/`OpenScope`), Windows NSIS Setup & Portable `.exe` |
-| `firmware/` | **Open2C23T** (GPLv3-Fork von `OpenScope-2C23T`) | GPLv3 ([firmware/LICENSE.md](firmware/LICENSE.md)) | **Prozedurales Open2C23T-Bootlogo** (~1,05 KiB Flash / `0 B` RAM), schnellerer **HW4.0-`PC9`-Durchgangspiepser** (`#63`), verifizierter **HW4.0 `0x080C0000`-Bootlogo-Schutz** (`#61`), 1 s USB-Update-Wartezeit, FFT-Mittelung pro Capture, reduzierte Y-T-Redraws & HW4-FPGA-SigGen-Schutz; baut `HW4.0` (`08007000`) & `<HW4.0` (`08008000`) `.bin` + `SHA256SUMS.txt` |
+| `src/`, `assets/` | **Open2C23T-Oscilloscope** (Electron Windows Desktop Suite) | MIT ([LICENSE](LICENSE)) | Live-Labor für DMM/Scope/DDS, Zielwert-Alarm, Firmware-Flasher (`Open2C23T`/`OpenScope`), Windows NSIS Setup & Portable `.exe` |
+| `android-app/` | **Open2C23T-Oscilloscope Android** (Kotlin / Jetpack Compose) | MIT ([LICENSE](LICENSE)) | 10-Zoll-USB-OTG-Workstation (DMM `AUTO DC/AC`, `HOLD`/`REL Δ` Sync, Scope Zoom/Pan, Gen) & signierte `.apk` mit In-App-Updater |
+| `firmware/` | **Open2C23T** (GPLv3-Fork von `OpenScope-2C23T`) | GPLv3 ([firmware/LICENSE.md](firmware/LICENSE.md)) | **Prozedurales Open2C23T-Bootlogo** (~1,05 KiB Flash / `0 B` RAM), **`CH1` DMM-Statistik-Reset**, echte Niedrigstrom-Nachkommastellen, bidirektionaler `HOLD`/`REL Δ` Sync, `AUTO` DC/AC-Anzeige, schnellerer **HW4.0-`PC9`-Durchgangspiepser** (`#63`), **HW4.0 `0x080C0000`-Bootlogo-Schutz** (`#61`), USB-MSC Windows-Refresh-Fix (`#67`), `HW4.0` & `<HW4.0` `.bin` + `SHA256SUMS.txt` |
 
 Bei jedem Push oder Release-Tag (`v*`) laufen automatisch alle Studio-Unit-Tests (`npm test`, `117` Tests), alle Firmware-Sanitizer- & Layout-Tests (`make -C firmware test`) sowie Desktop-Installer, Android-APK und Firmware-Binaries zusammen in einem gemeinsamen GitHub-Release.
 
