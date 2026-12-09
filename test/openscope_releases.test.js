@@ -9,7 +9,7 @@ const {
 
 const SAMPLE_ASSETS = [
   {
-    name: 'FNIRSI-2C23T-Studio-Portable-1.3.0.exe',
+    name: 'Open2C23T-Oscilloscope-Portable-1.5.0.exe',
     browser_download_url: 'https://example.com/portable.exe'
   },
   {
@@ -28,7 +28,7 @@ const SAMPLE_ASSETS = [
 
 test('getReleaseApiUrl resolves neoscope and openscope channels cleanly', () => {
   assert.strictEqual(getReleaseApiUrl('neoscope'), NEOSCOPE_RELEASES_API);
-  assert.ok(NEOSCOPE_RELEASES_API.includes('Daddelgreis74/fnirsi-2c23t-studio'));
+  assert.ok(NEOSCOPE_RELEASES_API.includes('Daddelgreis74/Open2C23T-Oscilloscope'));
   assert.strictEqual(getReleaseApiUrl('openscope'), OPENSCOPE_RELEASES_API);
   assert.ok(OPENSCOPE_RELEASES_API.includes('rosenrot00/OpenScope-2C23T'));
   assert.strictEqual(getReleaseApiUrl('unknown'), NEOSCOPE_RELEASES_API);

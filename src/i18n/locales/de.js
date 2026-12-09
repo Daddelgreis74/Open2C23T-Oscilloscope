@@ -261,7 +261,7 @@
   "fw.upd_err_4": "2C23T meldet: Übertragung unvollständig (TRANSFER INCOMPLETE).",
   "fw.upd_err_5": "2C23T meldet: Akku zu schwach (< 20 %) – bitte Ladegerät anschließen.",
   "fw.channel_label": "Firmware-Quelle",
-  "fw.channel_neoscope": "NeoScope (Stock-Safe)",
+  "fw.channel_neoscope": "Open2C23T (Stock-Safe)",
   "fw.channel_openscope": "OpenScope (Upstream)",
   "fw.fetch_latest": "☁ Neueste Firmware laden",
   "fw.fetching_latest": "Lade neueste Firmware von GitHub...",

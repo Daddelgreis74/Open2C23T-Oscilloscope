@@ -252,7 +252,7 @@ private fun TopLabBar(
         ) {
             Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
                 Text(
-                    text = "FNIRSI 2C23T STUDIO",
+                    text = "OPEN2C23T OSCILLOSCOPE",
                     color = LabColors.Cyan,
                     fontSize = 17.sp,
                     fontWeight = FontWeight.Bold,

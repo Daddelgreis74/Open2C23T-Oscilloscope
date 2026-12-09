@@ -12,10 +12,10 @@ test('compareSemver compares major, minor, patch versions', () => {
 
 test('pickAsset selects Portable or Setup exe appropriately', () => {
   const assets = [
-    { name: 'FNIRSI-2C23T-Studio-Portable-1.2.0.exe', browser_download_url: 'https://example.com/portable.exe' },
-    { name: 'FNIRSI.2C23T.Studio.Setup.1.2.0.exe', browser_download_url: 'https://example.com/setup.exe' }
+    { name: 'Open2C23T-Oscilloscope-Portable-1.5.0.exe', browser_download_url: 'https://example.com/portable.exe' },
+    { name: 'Open2C23T-Oscilloscope.Setup.1.5.0.exe', browser_download_url: 'https://example.com/setup.exe' }
   ];
-  assert.equal(pickAsset(assets, true).name, 'FNIRSI-2C23T-Studio-Portable-1.2.0.exe');
-  assert.equal(pickAsset(assets, false).name, 'FNIRSI.2C23T.Studio.Setup.1.2.0.exe');
+  assert.equal(pickAsset(assets, true).name, 'Open2C23T-Oscilloscope-Portable-1.5.0.exe');
+  assert.equal(pickAsset(assets, false).name, 'Open2C23T-Oscilloscope.Setup.1.5.0.exe');
   assert.equal(pickAsset([], false), null);
 });

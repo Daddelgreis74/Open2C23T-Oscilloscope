@@ -1,8 +1,8 @@
 {
-  "name": "fnirsi-2c23t-studio",
-  "productName": "FNIRSI 2C23T Studio",
-  "version": "1.4.5",
-  "description": "Professional Windows Desktop Studio, Companion & Control Suite for the FNIRSI 2C23T Handheld Oscilloscope, Multimeter & DDS Function Generator",
+  "name": "open2c23t-oscilloscope",
+  "productName": "Open2C23T-Oscilloscope",
+  "version": "1.5.0",
+  "description": "Open2C23T-Oscilloscope — Desktop Studio, Android Companion & Custom Firmware for the FNIRSI 2C23T Handheld Oscilloscope, Multimeter & DDS Function Generator",
   "main": "src/main.js",
   "author": "Daddelgreis74",
   "license": "MIT",
@@ -15,7 +15,7 @@
   },
   "build": {
     "appId": "com.daddelgreis74.2c23tstudio",
-    "productName": "FNIRSI 2C23T Studio",
+    "productName": "Open2C23T-Oscilloscope",
     "directories": {
       "output": "dist",
       "buildResources": "build"

@@ -23,7 +23,7 @@ data class UpdateInfo(
 
 object AppUpdater {
     private const val LATEST_RELEASE_URL =
-        "https://api.github.com/repos/Daddelgreis74/fnirsi-2c23t-studio/releases/latest"
+        "https://api.github.com/repos/Daddelgreis74/Open2C23T-Oscilloscope/releases/latest"
 
     private val ALLOWED_HOSTS = setOf(
         "github.com",
@@ -83,7 +83,9 @@ object AppUpdater {
                 downloadUrl = url,
                 sizeBytes = size,
             )
-            if (name.startsWith("FNIRSI-2C23T-Studio-Android", ignoreCase = true)) {
+            if (name.startsWith("Open2C23T-Oscilloscope-Android", ignoreCase = true) ||
+                name.startsWith("FNIRSI-2C23T-Studio-Android", ignoreCase = true)
+            ) {
                 return info
             }
             if (fallbackApk == null) {
@@ -100,7 +102,7 @@ object AppUpdater {
                 connectTimeout = 10_000
                 readTimeout = 10_000
                 setRequestProperty("Accept", "application/vnd.github+json")
-                setRequestProperty("User-Agent", "FNIRSI-2C23T-Studio-Android/$currentVersion")
+                setRequestProperty("User-Agent", "Open2C23T-Oscilloscope-Android/$currentVersion")
             }
             try {
                 val code = conn.responseCode
@@ -134,7 +136,7 @@ object AppUpdater {
                         instanceFollowRedirects = false
                         connectTimeout = 15_000
                         readTimeout = 30_000
-                        setRequestProperty("User-Agent", "FNIRSI-2C23T-Studio-Android")
+                        setRequestProperty("User-Agent", "Open2C23T-Oscilloscope-Android")
                     }
                     val code = nextConn.responseCode
                     if (code in 300..399) {

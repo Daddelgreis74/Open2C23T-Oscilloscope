@@ -261,7 +261,7 @@
   "fw.upd_err_4": "Erreur 2C23T : transfert incomplet (TRANSFER INCOMPLETE).",
   "fw.upd_err_5": "Erreur 2C23T : batterie trop faible (< 20 %) — veuillez brancher un chargeur.",
   "fw.channel_label": "Source firmware",
-  "fw.channel_neoscope": "NeoScope (Stock-Safe)",
+  "fw.channel_neoscope": "Open2C23T (Stock-Safe)",
   "fw.channel_openscope": "OpenScope (Upstream)",
   "fw.fetch_latest": "☁ Charger le dernier firmware",
   "fw.fetching_latest": "Téléchargement du dernier firmware depuis GitHub...",

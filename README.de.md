@@ -1,10 +1,10 @@
-# FNIRSI 2C23T Studio ⚡🔬
+# Open2C23T-Oscilloscope ⚡🔬
 
-> **Vereintes Windows-Desktop-Studio, Companion-Suite & NeoScope-2C23T-Firmware-Monorepo für das tragbare 3-in-1 Digital-Oszilloskop, Multimeter & den DDS-Funktionsgenerator FNIRSI 2C23T.**
+> **Vereintes Windows-Desktop-Studio, Android-Tablet-Companion & Open2C23T-Firmware-Monorepo für das tragbare 3-in-1 Digital-Oszilloskop, Multimeter & den DDS-Funktionsgenerator FNIRSI 2C23T.**
 
 [![Platform](https://img.shields.io/badge/Platform-Windows%2010%20%7C%2011%20%7C%20Android-00f2fe.svg)](#)
 [![License: MIT / GPLv3](https://img.shields.io/badge/Lizenz-MIT%20%2F%20GPLv3%20(Firmware)-blue.svg)](LICENSE)
-[![Release](https://img.shields.io/badge/Release-v1.4.5-10b981.svg)](https://github.com/Daddelgreis74/fnirsi-2c23t-studio/releases/tag/v1.4.5)
+[![Release](https://img.shields.io/badge/Release-v1.5.0-10b981.svg)](https://github.com/Daddelgreis74/Open2C23T-Oscilloscope/releases/tag/v1.5.0)
 
 🇬🇧 [English](README.md) · 🇩🇪 **Deutsch** · 🇫🇷 [Français](README.fr.md)
 
@@ -24,10 +24,10 @@
 
 ## 📖 Bedienungsanleitungen (PDF)
 
-| Deutsch (`FNIRSI-2C23T_Bedienungsanleitung.pdf`) | English (`FNIRSI-2C23T_User_Manual.pdf`) |
+| Deutsch (`Open2C23T-Oscilloscope_Bedienungsanleitung.pdf`) | English (`Open2C23T-Oscilloscope_User_Manual.pdf`) |
 | :---: | :---: |
-| <a href="docs/FNIRSI-2C23T_Bedienungsanleitung.pdf"><img src="docs/images/manual_preview_de.png" width="200" alt="FNIRSI 2C23T Bedienungsanleitung (Deutsches PDF)"></a> | <a href="docs/FNIRSI-2C23T_User_Manual.pdf"><img src="docs/images/manual_preview_en.png" width="200" alt="FNIRSI 2C23T User Manual (Englisches PDF)"></a> |
-| [Deutsches PDF herunterladen / ansehen](docs/FNIRSI-2C23T_Bedienungsanleitung.pdf) | [Englisches PDF herunterladen / ansehen](docs/FNIRSI-2C23T_User_Manual.pdf) |
+| <a href="docs/Open2C23T-Oscilloscope_Bedienungsanleitung.pdf"><img src="docs/images/manual_preview_de.png" width="200" alt="Open2C23T-Oscilloscope Bedienungsanleitung (Deutsches PDF)"></a> | <a href="docs/Open2C23T-Oscilloscope_User_Manual.pdf"><img src="docs/images/manual_preview_en.png" width="200" alt="Open2C23T-Oscilloscope User Manual (Englisches PDF)"></a> |
+| [Deutsches PDF herunterladen / ansehen](docs/Open2C23T-Oscilloscope_Bedienungsanleitung.pdf) | [Englisches PDF herunterladen / ansehen](docs/Open2C23T-Oscilloscope_User_Manual.pdf) |
 
 ---
 
@@ -59,14 +59,14 @@
 
 ---
 
-## 📜 Einheitliche Monorepo-Architektur (App + NeoScope-2C23T-Firmware)
+## 📜 Einheitliche Monorepo-Architektur (App + Open2C23T-Firmware)
 
 Dieses Repository vereint beide Komponenten in einem gemeinsamen Monorepo mit gekoppelter CI/CD-Pipeline ([.github/workflows/build-and-release.yml](.github/workflows/build-and-release.yml)):
 
 | Verzeichnis | Komponente | Lizenz | Schwerpunkte & Build-Ergebnis |
 |---|---|---|---|
-| `src/`, `assets/` | **FNIRSI 2C23T Studio** (Electron Windows Desktop Suite) | MIT ([LICENSE](LICENSE)) | Live-Labor für DMM/Scope/DDS, Firmware-Flasher (`NeoScope`/`OpenScope`), Windows NSIS Setup & Portable `.exe` |
-| `firmware/` | **NeoScope-2C23T** (GPLv3-Fork von `OpenScope-2C23T v2026.12.5`) | GPLv3 ([firmware/LICENSE.md](firmware/LICENSE.md)) | **Prozedurales NeoScope-2C23T-Bootlogo** (~1,05 KiB Flash / `0 B` RAM), schnellerer **HW4.0-`PC9`-Durchgangspiepser** (`#63`), verifizierter **HW4.0 `0x080C0000`-Bootlogo-Schutz** (`#61`), 1 s USB-Update-Wartezeit, FFT-Mittelung pro Capture, reduzierte Y-T-Redraws & HW4-FPGA-SigGen-Schutz; baut `HW4.0` (`08007000`) & `<HW4.0` (`08008000`) `.bin` + `SHA256SUMS.txt` |
+| `src/`, `assets/` | **Open2C23T-Oscilloscope** (Electron Windows Desktop Suite) | MIT ([LICENSE](LICENSE)) | Live-Labor für DMM/Scope/DDS, Firmware-Flasher (`Open2C23T`/`OpenScope`), Windows NSIS Setup & Portable `.exe` |
+| `firmware/` | **Open2C23T** (GPLv3-Fork von `OpenScope-2C23T`) | GPLv3 ([firmware/LICENSE.md](firmware/LICENSE.md)) | **Prozedurales Open2C23T-Bootlogo** (~1,05 KiB Flash / `0 B` RAM), schnellerer **HW4.0-`PC9`-Durchgangspiepser** (`#63`), verifizierter **HW4.0 `0x080C0000`-Bootlogo-Schutz** (`#61`), 1 s USB-Update-Wartezeit, FFT-Mittelung pro Capture, reduzierte Y-T-Redraws & HW4-FPGA-SigGen-Schutz; baut `HW4.0` (`08007000`) & `<HW4.0` (`08008000`) `.bin` + `SHA256SUMS.txt` |
 
 Bei jedem Push oder Release-Tag (`v*`) laufen automatisch alle Studio-Unit-Tests (`npm test`, `117` Tests), alle Firmware-Sanitizer- & Layout-Tests (`make -C firmware test`) sowie Desktop-Installer, Android-APK und Firmware-Binaries zusammen in einem gemeinsamen GitHub-Release.
 
@@ -84,19 +84,19 @@ Neue Sprachen lassen sich ergänzen, indem `src/i18n/locales/en.js` kopiert, üb
 
 ---
 
-## 🚀 Installation & Downloads (`v1.4.5`)
+## 🚀 Installation & Downloads (`v1.5.0`)
 
-Aktuelle Releases stehen direkt unter [GitHub Releases (`v1.4.5`)](https://github.com/Daddelgreis74/fnirsi-2c23t-studio/releases/tag/v1.4.5) bereit:
+Aktuelle Releases stehen direkt unter [GitHub Releases (`v1.5.0`)](https://github.com/Daddelgreis74/Open2C23T-Oscilloscope/releases/tag/v1.5.0) bereit:
 
-* **Windows-Installer (NSIS):** [`FNIRSI.2C23T.Studio.Setup.1.4.5.exe`](https://github.com/Daddelgreis74/fnirsi-2c23t-studio/releases/download/v1.4.5/FNIRSI.2C23T.Studio.Setup.1.4.5.exe) (Desktop-Symbol & Startmenü-Eintrag)
-* **Windows Portable:** [`FNIRSI-2C23T-Studio-Portable-1.4.5.exe`](https://github.com/Daddelgreis74/fnirsi-2c23t-studio/releases/download/v1.4.5/FNIRSI-2C23T-Studio-Portable-1.4.5.exe) (einzelne eigenständige `.exe`)
-* **Android Tablet App (`.apk`):** [`FNIRSI-2C23T-Studio-Android-1.4.5.apk`](https://github.com/Daddelgreis74/fnirsi-2c23t-studio/releases/download/v1.4.5/FNIRSI-2C23T-Studio-Android-1.4.5.apk) (10-Zoll-USB-OTG-Companion)
-* **NeoScope-Firmware (`HW4.0`, `0x08007000`):** [`F2C23T-v1.4.5-HW4.0-08007000.bin`](https://github.com/Daddelgreis74/fnirsi-2c23t-studio/releases/download/v1.4.5/F2C23T-v1.4.5-HW4.0-08007000.bin)
-* **NeoScope-Firmware (`<HW4.0`, `0x08008000`):** [`F2C23T-v1.4.5-08008000.bin`](https://github.com/Daddelgreis74/fnirsi-2c23t-studio/releases/download/v1.4.5/F2C23T-v1.4.5-08008000.bin)
-* **Bedienungsanleitungen (PDF):** [`FNIRSI-2C23T_Bedienungsanleitung.pdf`](https://github.com/Daddelgreis74/fnirsi-2c23t-studio/releases/download/v1.4.5/FNIRSI-2C23T_Bedienungsanleitung.pdf) · [`FNIRSI-2C23T_User_Manual.pdf`](https://github.com/Daddelgreis74/fnirsi-2c23t-studio/releases/download/v1.4.5/FNIRSI-2C23T_User_Manual.pdf)
-* **Prüfsummen:** [`SHA256SUMS.txt`](https://github.com/Daddelgreis74/fnirsi-2c23t-studio/releases/download/v1.4.5/SHA256SUMS.txt)
+* **Windows-Installer (NSIS):** [`Open2C23T-Oscilloscope.Setup.1.5.0.exe`](https://github.com/Daddelgreis74/Open2C23T-Oscilloscope/releases/download/v1.5.0/Open2C23T-Oscilloscope.Setup.1.5.0.exe) (Desktop-Symbol & Startmenü-Eintrag)
+* **Windows Portable:** [`Open2C23T-Oscilloscope-Portable-1.5.0.exe`](https://github.com/Daddelgreis74/Open2C23T-Oscilloscope/releases/download/v1.5.0/Open2C23T-Oscilloscope-Portable-1.5.0.exe) (einzelne eigenständige `.exe`)
+* **Android Tablet App (`.apk`):** [`Open2C23T-Oscilloscope-Android-1.5.0.apk`](https://github.com/Daddelgreis74/Open2C23T-Oscilloscope/releases/download/v1.5.0/Open2C23T-Oscilloscope-Android-1.5.0.apk) (10-Zoll-USB-OTG-Companion)
+* **Open2C23T-Firmware (`HW4.0`, `0x08007000`):** [`F2C23T-v1.5.0-HW4.0-08007000.bin`](https://github.com/Daddelgreis74/Open2C23T-Oscilloscope/releases/download/v1.5.0/F2C23T-v1.5.0-HW4.0-08007000.bin)
+* **Open2C23T-Firmware (`<HW4.0`, `0x08008000`):** [`F2C23T-v1.5.0-08008000.bin`](https://github.com/Daddelgreis74/Open2C23T-Oscilloscope/releases/download/v1.5.0/F2C23T-v1.5.0-08008000.bin)
+* **Bedienungsanleitungen (PDF):** [`Open2C23T-Oscilloscope_Bedienungsanleitung.pdf`](https://github.com/Daddelgreis74/Open2C23T-Oscilloscope/releases/download/v1.5.0/Open2C23T-Oscilloscope_Bedienungsanleitung.pdf) · [`Open2C23T-Oscilloscope_User_Manual.pdf`](https://github.com/Daddelgreis74/Open2C23T-Oscilloscope/releases/download/v1.5.0/Open2C23T-Oscilloscope_User_Manual.pdf)
+* **Prüfsummen:** [`SHA256SUMS.txt`](https://github.com/Daddelgreis74/Open2C23T-Oscilloscope/releases/download/v1.5.0/SHA256SUMS.txt)
 
-> Alternativ kannst du **NeoScope** oder **OpenScope** auch direkt in **FNIRSI 2C23T Studio** über den Button **⚡ 2C23T Firmware** mit 1 Klick herunterladen und flashen.
+> Alternativ kannst du **Open2C23T** oder **OpenScope** auch direkt in **Open2C23T-Oscilloscope** über den Button **⚡ 2C23T Firmware** mit 1 Klick herunterladen und flashen.
 
 ---
 
@@ -104,8 +104,8 @@ Aktuelle Releases stehen direkt unter [GitHub Releases (`v1.4.5`)](https://githu
 
 ```bash
 # Repository klonen
-git clone https://github.com/Daddelgreis74/fnirsi-2c23t-studio.git
-cd fnirsi-2c23t-studio
+git clone https://github.com/Daddelgreis74/Open2C23T-Oscilloscope.git
+cd Open2C23T-Oscilloscope
 
 # Studio-Abhängigkeiten installieren
 npm install

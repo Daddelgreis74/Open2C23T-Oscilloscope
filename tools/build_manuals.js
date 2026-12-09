@@ -9,7 +9,7 @@ const SCREENSHOTS_DIR = path.join(ROOT, 'firmware', 'docs', 'screenshots');
 const DOCS_DIR = path.join(ROOT, 'docs');
 const IMAGES_DIR = path.join(DOCS_DIR, 'images');
 
-const VERSION = 'v1.4.5';
+const VERSION = 'v1.5.0';
 
 function findBrowser() {
   const candidates = [
@@ -284,10 +284,10 @@ tbody tr:nth-child(even) {
 
 const LOCALES = {
   de: {
-    outPdf: 'FNIRSI-2C23T_Bedienungsanleitung.pdf',
+    outPdf: 'Open2C23T-Oscilloscope_Bedienungsanleitung.pdf',
     outPng: 'manual_preview_de.png',
-    title: 'FNIRSI 2C23T — NeoScope',
-    subtitle: 'Bedienungsanleitung &amp; Tastenreferenz für OpenScope / NeoScope Custom Firmware',
+    title: 'Open2C23T-Oscilloscope',
+    subtitle: 'Bedienungsanleitung &amp; Tastenreferenz für Open2C23T / OpenScope Custom Firmware',
     badge: `Firmware ${VERSION}`,
     p1Shots: [
       { img: 'menu-1.png', cap: '1. Hauptmenü (2×2 Raster)' },
@@ -356,7 +356,7 @@ const LOCALES = {
     ],
     cdcTitle: 'USB-CDC &amp; Companion Studio:',
     cdcItems: [
-      'Live-Telemetrie (300-Punkt-Scope, DMM inkl. <code>HOLD</code>/<code>REL Δ</code> Sync, Gen) für <strong>FNIRSI 2C23T Studio</strong> (Windows &amp; Android).',
+      'Live-Telemetrie (300-Punkt-Scope, DMM inkl. <code>HOLD</code>/<code>REL Δ</code> Sync, Gen) für <strong>Open2C23T-Oscilloscope</strong> (Windows &amp; Android).',
       'Wichtige USB-Befehle: <code>VER?</code>, <code>UPD?</code>, <code>DMM:?</code>, <code>SCOPE:FREQ?</code>, <code>SHOT</code>, <code>KEY:&lt;NAME&gt;</code>.',
     ],
     hwTitle: 'Hardware-Revisionen (WICHTIG!):',
@@ -375,10 +375,10 @@ const LOCALES = {
     </ul>`,
   },
   en: {
-    outPdf: 'FNIRSI-2C23T_User_Manual.pdf',
+    outPdf: 'Open2C23T-Oscilloscope_User_Manual.pdf',
     outPng: 'manual_preview_en.png',
-    title: 'FNIRSI 2C23T — NeoScope',
-    subtitle: 'User Manual &amp; Button Reference for OpenScope / NeoScope Custom Firmware',
+    title: 'Open2C23T-Oscilloscope',
+    subtitle: 'User Manual &amp; Button Reference for Open2C23T / OpenScope Custom Firmware',
     badge: `Firmware ${VERSION}`,
     p1Shots: [
       { img: 'menu-1.png', cap: '1. Main Menu (2×2 Grid)' },
@@ -447,7 +447,7 @@ const LOCALES = {
     ],
     cdcTitle: 'USB-CDC &amp; Studio Companion:',
     cdcItems: [
-      'Live telemetry (300-pt scope, DMM incl. <code>HOLD</code>/<code>REL Δ</code> sync, Gen) for <strong>FNIRSI 2C23T Studio</strong> (Windows &amp; Android).',
+      'Live telemetry (300-pt scope, DMM incl. <code>HOLD</code>/<code>REL Δ</code> sync, Gen) for <strong>Open2C23T-Oscilloscope</strong> (Windows &amp; Android).',
       'Key USB commands: <code>VER?</code>, <code>UPD?</code>, <code>DMM:?</code>, <code>SCOPE:FREQ?</code>, <code>SHOT</code>, <code>KEY:&lt;NAME&gt;</code>.',
     ],
     hwTitle: 'Hardware Revisions (IMPORTANT!):',

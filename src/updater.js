@@ -4,7 +4,7 @@ const path = require('path');
 const os = require('os');
 const { spawn } = require('child_process');
 
-const GITHUB_API_URL = 'https://api.github.com/repos/Daddelgreis74/fnirsi-2c23t-studio/releases/latest';
+const GITHUB_API_URL = 'https://api.github.com/repos/Daddelgreis74/Open2C23T-Oscilloscope/releases/latest';
 
 function parseSemver(v) {
   const clean = String(v || '').replace(/^v/i, '').split('-')[0];
@@ -39,7 +39,7 @@ function fetchJson(url) {
       url,
       {
         headers: {
-          'User-Agent': 'fnirsi-2c23t-studio-updater',
+          'User-Agent': 'Open2C23T-Oscilloscope-updater',
           Accept: 'application/vnd.github+json'
         },
         timeout: 10000
@@ -77,7 +77,7 @@ function downloadFile(url, destPath, onProgress) {
     const req = https.get(
       url,
       {
-        headers: { 'User-Agent': 'fnirsi-2c23t-studio-updater' },
+        headers: { 'User-Agent': 'Open2C23T-Oscilloscope-updater' },
         timeout: 30000
       },
       (res) => {

@@ -83,12 +83,12 @@ void boot_splash_render(void *ctx) {
     gfx_text(46, 28, &font_small, "CH1", C_CH2, D_PLOT);
     gfx_text_right(274, 28, &font_small, "CH2", C_CH1, D_PLOT);
 
-    /* Two-tone wordmark: Neo (cyan) + Scope (bright white) */
-    uint16_t w_neo = gfx_text_width(&font_large, "Neo");
-    uint16_t w_scope = gfx_text_width(&font_large, "Scope");
-    int16_t x_word = (int16_t)(((int32_t)LCD_WIDTH - (int32_t)(w_neo + w_scope)) / 2);
-    gfx_text(x_word, 122, &font_large, "Neo", C_CH2, D_BG);
-    gfx_text((int16_t)(x_word + (int16_t)w_neo), 122, &font_large, "Scope", D_TEXT, D_BG);
+    /* Two-tone wordmark: Open (cyan) + 2C23T (bright white) */
+    uint16_t w_open = gfx_text_width(&font_large, "Open");
+    uint16_t w_id = gfx_text_width(&font_large, "2C23T");
+    int16_t x_word = (int16_t)(((int32_t)LCD_WIDTH - (int32_t)(w_open + w_id)) / 2);
+    gfx_text(x_word, 122, &font_large, "Open", C_CH2, D_BG);
+    gfx_text((int16_t)(x_word + (int16_t)w_open), 122, &font_large, "2C23T", D_TEXT, D_BG);
 
     /* Subtitle */
     gfx_text_center(0, 156, (uint16_t)LCD_WIDTH, &font_small,
@@ -101,7 +101,7 @@ void boot_splash_render(void *ctx) {
     if (version && version[0]) {
         append_str(badge, sizeof(badge), &pos, version, 18u);
     } else {
-        append_str(badge, sizeof(badge), &pos, "NeoScope", 18u);
+        append_str(badge, sizeof(badge), &pos, "Open2C23T", 18u);
     }
     append_str(badge, sizeof(badge), &pos, " \xC2\xB7 ", 4u);
 #if HW_TARGET_HW40

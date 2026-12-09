@@ -261,7 +261,7 @@
   "fw.upd_err_4": "2C23T error: TRANSFER INCOMPLETE.",
   "fw.upd_err_5": "2C23T error: Battery too low (< 20%) — please connect a charger.",
   "fw.channel_label": "Firmware Source",
-  "fw.channel_neoscope": "NeoScope (Stock-Safe)",
+  "fw.channel_neoscope": "Open2C23T (Stock-Safe)",
   "fw.channel_openscope": "OpenScope (Upstream)",
   "fw.fetch_latest": "☁ Fetch latest Firmware",
   "fw.fetching_latest": "Downloading latest firmware from GitHub...",

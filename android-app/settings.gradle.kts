@@ -17,5 +17,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "FNIRSI-2C23T-Studio-Android"
+rootProject.name = "Open2C23T-Oscilloscope-Android"
 include(":app")

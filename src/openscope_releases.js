@@ -4,7 +4,7 @@ const path = require('path');
 const fwFlasher = require('./fw_flasher');
 
 const OPENSCOPE_RELEASES_API = 'https://api.github.com/repos/rosenrot00/OpenScope-2C23T/releases/latest';
-const NEOSCOPE_RELEASES_API = 'https://api.github.com/repos/Daddelgreis74/fnirsi-2c23t-studio/releases/latest';
+const NEOSCOPE_RELEASES_API = 'https://api.github.com/repos/Daddelgreis74/Open2C23T-Oscilloscope/releases/latest';
 
 const FIRMWARE_CHANNELS = {
   neoscope: NEOSCOPE_RELEASES_API,
@@ -35,7 +35,7 @@ function fetchJson(url) {
       url,
       {
         headers: {
-          'User-Agent': 'fnirsi-2c23t-studio',
+          'User-Agent': 'Open2C23T-Oscilloscope',
           Accept: 'application/vnd.github+json'
         },
         timeout: 10000
@@ -73,7 +73,7 @@ function downloadFile(url, destPath) {
     const req = https.get(
       url,
       {
-        headers: { 'User-Agent': 'fnirsi-2c23t-studio' },
+        headers: { 'User-Agent': 'Open2C23T-Oscilloscope' },
         timeout: 30000
       },
       (res) => {
