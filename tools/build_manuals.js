@@ -324,7 +324,7 @@ const LOCALES = {
       ['Oszilloskop', `${keyBadge('SAVE', 'key-violet')} kurz · ${keyBadge('◀▶▲▼', 'key-gray')}`, '<strong>SAVE:</strong> Nachleuchten (Afterglow) ein/aus. <strong>Pfeile:</strong> Zeitbasis (◀▶), V/div bzw. Move/Trigger-Pegel (▲▼).'],
     ],
     p2Shots: [
-      { img: 'dmm-07-ac-high-voltage.png', cap: 'Hochspannungswarnung (&gt; 30 V AC)' },
+      { img: 'dmm-07-ac-high-voltage.png', cap: 'Hochspannung (&gt; 30 V AC)' },
       { img: 'scope-fft.png', cap: 'FFT-Spektrum (CH1 / CH2)' },
       { img: 'scope-bode.png', cap: 'Bode-Diagramm (Sweep)' },
       { img: 'settings-1.png', cap: 'Einstellungen &amp; Systeminfo' },

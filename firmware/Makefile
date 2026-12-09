@@ -297,7 +297,7 @@ $(BUILD_ROOT)/tests/w25q-old $(BUILD_ROOT)/tests/w25q-hw4: tests/w25q.c src/w25q
 # build/preview/*.ppm are the exact 320x240 framebuffers.
 preview: tools/screen_preview.c tools/host_display.h src/ui.c src/ui_status.c src/dmm.c src/display.c src/gfx.c src/ui_fonts.c
 	@mkdir -p $(BUILD_ROOT)/preview
-	$(CLANG) -std=c11 -O1 -Wall -Wextra -ffunction-sections -fdata-sections -DHW_TARGET_HW40=1 -DSCOPE_UI_SAFE_STUB=0 -DSCREEN_PREVIEW_DIR='"$(BUILD_ROOT)/preview"' $< $(HOST_TEST_LINK) -o $(BUILD_ROOT)/preview/run
+	$(CLANG) -std=c11 -O1 -Wall -Wextra -ffunction-sections -fdata-sections -DHW_TARGET_HW40=1 -DSCOPE_UI_SAFE_STUB=0 -DFIRMWARE_VERSION_TEXT='"$(VERSION)"' -DSCREEN_PREVIEW_DIR='"$(BUILD_ROOT)/preview"' $< $(HOST_TEST_LINK) -o $(BUILD_ROOT)/preview/run
 	$(BUILD_ROOT)/preview/run
 
 # README screenshots: the preview frames at 2x, pixel-exact (needs Pillow).
