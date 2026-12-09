@@ -47,11 +47,11 @@
       "allowToChangeInstallationDirectory": true,
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true,
-      "shortcutName": "FNIRSI 2C23T Studio",
-      "uninstallDisplayName": "FNIRSI 2C23T Studio"
+      "shortcutName": "Open2C23T-Oscilloscope",
+      "uninstallDisplayName": "Open2C23T-Oscilloscope"
     },
     "portable": {
-      "artifactName": "FNIRSI-2C23T-Studio-Portable-${version}.exe"
+      "artifactName": "Open2C23T-Oscilloscope-Portable-${version}.exe"
     }
   },
   "devDependencies": {
