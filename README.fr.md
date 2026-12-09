@@ -33,19 +33,16 @@
 * **📱 Application Android Tablette (10" USB-OTG, Kotlin / Jetpack Compose) :**
   * Station plein écran 10 pouces via USB-OTG : multimètre (`AUTO DC` / `AUTO AC`, `RANGE: AUTO/MAN`, sync `HOLD` & `REL Δ`), oscilloscope double voie avec zoom/déplacement, générateur de signaux et mise à jour intégrée depuis GitHub.
 * **📸 Archive de captures d'écran & Flasher Firmware :**
-  * Détection automatique des captures `.BMP` (`SAVE`), sélecteur **Open2C23T** / **OpenScope**, sauvegarde du bootloader en lecture seule (`boot_*.bin` + CRC32), transfert `O_SYNC` sécurisé et correctif de rafraîchissement USB-MSC sous Windows.
-  * Vue détaillée, zoom et export PNG en un clic.
-* **🚀 Flasher de firmware intégré & récupération Bootloader :**
-  * Sélecteur de canal **NeoScope (Monorepo)** (`Daddelgreis74/fnirsi-2c23t-studio`) / **OpenScope** (`rosenrot00/OpenScope-2C23T`) en un clic.
-  * Vérification automatique de la révision matérielle (`HW4.0` vs `<HW4.0`) via la table de vecteurs Cortex-M et transfert `O_SYNC` WriteThrough par blocs de `4 Kio` pour un flashage fiable en mode bootloader (`MENU + Power`).
+  * Détection automatique des captures `.BMP` (`SAVE`), vue détaillée, zoom et export PNG en un clic.
+  * Sélecteur de canal **Open2C23T** (`Daddelgreis74/Open2C23T-Oscilloscope`) / **OpenScope** (`rosenrot00/OpenScope-2C23T`), vérification automatique `HW4.0` vs `<HW4.0` (table de vecteurs Cortex-M), sauvegarde du bootloader en lecture seule (`boot_*.bin` + CRC32), transfert `O_SYNC` sécurisé (`MENU + Power`) et correctif de rafraîchissement USB-MSC sous Windows.
 * **🔌 Détection COM rapide via le Registre Windows :**
   * Détection instantanée (~50–100 ms) via `VID_2E3C` / `PID_5720`, sélecteur manuel `COM: Auto` / `COMx`, thèmes clair/sombre et raccourcis clavier.
 
 ---
 
-## 📜 Architecture Monorepo unifiée (App + Firmware NeoScope-2C23T)
+## 📜 Architecture Monorepo unifiée (App + Firmware Open2C23T)
 
-Ce dépôt regroupe l'application Windows et le firmware **NeoScope-2C23T** (`firmware/`, GPLv3, fork d'`OpenScope-2C23T v2026.12.5`) dans un workflow CI/CD commun ([.github/workflows/build-and-release.yml](.github/workflows/build-and-release.yml)) :
+Ce dépôt regroupe l'application Windows, l'application Android et le firmware **Open2C23T** (`firmware/`, GPLv3, fork d'`OpenScope-2C23T`) dans un workflow CI/CD commun ([.github/workflows/build-and-release.yml](.github/workflows/build-and-release.yml)) :
 
 * **`src/`, `assets/` (MIT) :** application desktop Electron (*Open2C23T-Oscilloscope*), alarme cible DMM, installateur NSIS & version portable Windows.
 * **`android-app/` (MIT) :** application tablette Android 10" USB-OTG (Kotlin / Jetpack Compose) avec mise à jour intégrée (`.apk` signée).
