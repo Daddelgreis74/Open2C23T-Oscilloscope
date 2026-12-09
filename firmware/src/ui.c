@@ -3326,7 +3326,6 @@ static void dmm_stats_update(void) {
 static void dmm_reset_statistics(void) {
     dmm_stats_reset();
     dmm_stats_update();
-    ui_render_local_change();
 }
 
 static uint8_t dmm_live_open_display(void) {
@@ -10971,6 +10970,7 @@ static void ui_dispatch_keys(uint32_t events, uint8_t from_panel) {
             ui_render_local_change();
         } else if (ui.mode == UI_MODE_DMM) {
             dmm_reset_statistics();
+            ui_render_local_change();
         }
         return;
     }
