@@ -3323,6 +3323,12 @@ static void dmm_stats_update(void) {
     dmm_running_add(&dmm_stats.run, sample);
 }
 
+static void dmm_reset_statistics(void) {
+    dmm_stats_reset();
+    dmm_stats_update();
+    ui_render_local_change();
+}
+
 static uint8_t dmm_live_open_display(void) {
     return dmm_has_reading() && ui_text_equal(dmm_value_text(), "OPEN");
 }
@@ -10964,9 +10970,7 @@ static void ui_dispatch_keys(uint32_t events, uint8_t from_panel) {
             scope_channel_key(1);
             ui_render_local_change();
         } else if (ui.mode == UI_MODE_DMM) {
-            dmm_stats_reset();
-            dmm_stats_update();
-            ui_render_local_change();
+            dmm_reset_statistics();
         }
         return;
     }

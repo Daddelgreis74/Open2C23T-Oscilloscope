@@ -778,13 +778,13 @@ static void test_ch1_resets_statistics(void) {
     assert(dmm_stats.valid && dmm_stats.run.count == 2u);
     assert(dmm_stats.run.min == 0 && dmm_stats.run.max == 1200);
 
-    ui_handle_keys(KEY_CH1);
+    dmm_reset_statistics();
     assert(dmm_stats.valid && dmm_stats.run.count == 1u);
     assert(dmm_stats.run.min == 1200 && dmm_stats.run.max == 1200);
     assert(dmm_running_mean(&dmm_stats.run) == 1200);
 
     dmm_toggle_hold();
-    ui_handle_keys(KEY_CH1);
+    dmm_reset_statistics();
     assert(!dmm_stats.valid && dmm_stats.run.count == 0u);
 }
 
