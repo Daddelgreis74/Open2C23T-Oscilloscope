@@ -1,8 +1,8 @@
 # Open2C23T-Oscilloscope ⚡🔬
 
-> **Unified Windows Desktop Studio, Android Tablet Companion & Open2C23T Custom Firmware Monorepo for the FNIRSI 2C23T Handheld 3-in-1 Digital Oscilloscope, Multimeter & DDS Function Generator.**
+> **Unified Windows and Linux Desktop Studio, Android Tablet Companion & Open2C23T Custom Firmware Monorepo for the FNIRSI 2C23T Handheld 3-in-1 Digital Oscilloscope, Multimeter & DDS Function Generator.**
 
-[![Platform](https://img.shields.io/badge/Platform-Windows%2010%20%7C%2011%20%7C%20Android-00f2fe.svg)](#)
+[![Platform](https://img.shields.io/badge/Platform-Windows%20%7C%20Linux%20%7C%20Android-00f2fe.svg)](#)
 [![License: MIT / GPLv3](https://img.shields.io/badge/License-MIT%20%2F%20GPLv3%20(firmware)-blue.svg)](LICENSE)
 [![Release](https://img.shields.io/badge/Release-v1.5.0-10b981.svg)](https://github.com/Daddelgreis74/Open2C23T-Oscilloscope/releases/tag/v1.5.0)
 
@@ -50,8 +50,8 @@
 * **🚀 Integrated Firmware Flasher, Bootloader Backup & Recovery:**
   * 1-click channel selector switching between **Open2C23T** (`Daddelgreis74/Open2C23T-Oscilloscope`) and upstream **OpenScope** (`rosenrot00/OpenScope-2C23T`).
   * Automatic hardware revision matching (`HW4.0` vs `<HW4.0`) with Cortex-M vector-table validation, throttled `O_SYNC` bootloader (`MENU + Power`) flashing, read-only bootloader backup (`boot_old.bin`/`boot_hw4.bin` + CRC32), and USB-MSC Windows drive refresh fix.
-* **🔌 Fast Registry COM Detection & Desktop Polish:**
-  * Instant (~50–100 ms) live Windows Registry detection (`VID_2E3C` / `PID_5720`), manual `COM: Auto` / `COMx` port selector, Light & Dark themes, and keyboard shortcuts.
+* **🔌 Cross-platform USB Detection & Desktop Polish:**
+  * Native USB serial detection on Windows and Linux (`VID_2E3C` / `PID_5720`), manual port selection, Light & Dark themes, and keyboard shortcuts.
 
 ---
 
@@ -61,11 +61,11 @@ This repository unifies both components in a single monorepo with a synchronized
 
 | Directory | Component | License | Key Highlights & Build Output |
 |---|---|---|---|
-| `src/`, `assets/` | **Open2C23T-Oscilloscope** (Electron Windows Desktop Suite) | MIT ([LICENSE](LICENSE)) | Live DMM/Scope/DDS lab, Target Alarm, Firmware Flasher (`Open2C23T`/`OpenScope`), Windows NSIS Setup & Portable `.exe` |
+| `src/`, `assets/` | **Open2C23T-Oscilloscope** (Electron Desktop Suite) | MIT ([LICENSE](LICENSE)) | Live DMM/Scope/DDS lab, Target Alarm, Firmware Flasher (`Open2C23T`/`OpenScope`), Windows installers, Linux AppImage and Debian package |
 | `android-app/` | **Open2C23T-Oscilloscope Android** (Kotlin / Jetpack Compose) | MIT ([LICENSE](LICENSE)) | 10" USB-OTG workstation (DMM `AUTO DC/AC`, `HOLD`/`REL Δ` sync, Scope zoom/pan, Gen) & signed `.apk` in-app updater |
 | `firmware/` | **Open2C23T** (GPLv3 fork of `OpenScope-2C23T`) | GPLv3 ([firmware/LICENSE.md](firmware/LICENSE.md)) | **Procedural Open2C23T boot splash** (~1.05 KiB Flash / `0 B` RAM), **`CH1` DMM stats reset**, natural low-current decimals, bidirectional `HOLD`/`REL Δ` sync, `AUTO` DC/AC display, faster **HW4.0 `PC9` continuity beep** (`#63`), **HW4.0 `0x080C0000` Bootlogo Protection** (`#61`), USB-MSC Windows refresh fix (`#67`), `HW4.0` & `<HW4.0` `.bin` + `SHA256SUMS.txt` |
 
-Every push or release tag (`v*`) automatically runs all Studio unit tests (`npm test`, `117` tests), all firmware sanitizer & layout tests (`make -C firmware test`), and bundles desktop installers, the Android APK, and firmware binaries into one unified GitHub Release.
+Every push or release tag (`v*`) automatically runs all Studio unit tests (`npm test`, `122` tests), all firmware sanitizer & layout tests (`make -C firmware test`), and bundles desktop packages, the Android APK, and firmware binaries into one unified GitHub Release.
 
 ---
 
@@ -87,6 +87,7 @@ Download the latest unified release from [GitHub Releases (`v1.5.0`)](https://gi
 
 * **Windows Installer (NSIS):** [`Open2C23T-Oscilloscope.Setup.1.5.0.exe`](https://github.com/Daddelgreis74/Open2C23T-Oscilloscope/releases/download/v1.5.0/Open2C23T-Oscilloscope.Setup.1.5.0.exe) (Desktop Icon & Start Menu integration)
 * **Windows Portable:** [`Open2C23T-Oscilloscope-Portable-1.5.0.exe`](https://github.com/Daddelgreis74/Open2C23T-Oscilloscope/releases/download/v1.5.0/Open2C23T-Oscilloscope-Portable-1.5.0.exe) (Single self-contained `.exe`)
+* **Linux AppImage and Debian package:** Build them with `npm run dist:linux` until the next release publishes the artifacts.
 * **Android Tablet App (`.apk`):** [`Open2C23T-Oscilloscope-Android-1.5.0.apk`](https://github.com/Daddelgreis74/Open2C23T-Oscilloscope/releases/download/v1.5.0/Open2C23T-Oscilloscope-Android-1.5.0.apk) (10-inch USB-OTG Companion)
 * **Open2C23T Firmware (`HW4.0`, `0x08007000`):** [`F2C23T-v1.5.0-HW4.0-08007000.bin`](https://github.com/Daddelgreis74/Open2C23T-Oscilloscope/releases/download/v1.5.0/F2C23T-v1.5.0-HW4.0-08007000.bin)
 * **Open2C23T Firmware (`<HW4.0`, `0x08008000`):** [`F2C23T-v1.5.0-08008000.bin`](https://github.com/Daddelgreis74/Open2C23T-Oscilloscope/releases/download/v1.5.0/F2C23T-v1.5.0-08008000.bin)
@@ -94,6 +95,21 @@ Download the latest unified release from [GitHub Releases (`v1.5.0`)](https://gi
 * **Firmware Checksums:** [`SHA256SUMS.txt`](https://github.com/Daddelgreis74/Open2C23T-Oscilloscope/releases/download/v1.5.0/SHA256SUMS.txt)
 
 > You can also download and flash **Open2C23T** or **OpenScope** firmware directly inside **Open2C23T-Oscilloscope** using the **⚡ 2C23T Firmware** modal.
+
+### Linux
+
+The desktop app detects `/dev/tty*` ports with USB vendor ID `2e3c` and product ID `5720`.
+It detects the mounted USB storage volume with `lsblk`.
+
+Run the app from the repository:
+
+```bash
+npm install
+npm start
+```
+
+The desktop session or the `dialout` group must have read and write access to the USB serial device.
+Connect the oscilloscope before you start the app.
 
 ---
 
@@ -107,7 +123,7 @@ cd Open2C23T-Oscilloscope
 # Install Studio dependencies
 npm install
 
-# Run Studio unit tests (117 tests)
+# Run Studio unit tests (122 tests)
 npm test
 
 # Start development preview
@@ -115,6 +131,9 @@ npm start
 
 # Build Windows Installer and Portable executable
 npm run dist
+
+# Build Linux AppImage and Debian package
+npm run dist:linux
 
 # Build & test NeoScope firmware (Linux / macOS / WSL with clang, rust-lld, python3)
 make -C firmware test
@@ -128,7 +147,7 @@ make -C firmware release
 Special thanks to **[@Renouveaux](https://github.com/Renouveaux)** for his outstanding contributions that turned *FNIRSI 2C23T Studio* from a telemetry viewer into a complete measurement and analysis lab:
 * **Precision Calibration:** Corrected 12-division horizontal scaling, vertical firmware formula (`754 / 20000`), and crisp waveform rendering without `shadowBlur`.
 * **Oscilloscope Tooling:** `UART`, `I2C`, and `SPI` bus decoders, measurement cursors, capture history with reference overlay & CSV export, `XY` mode, and `CH1 ± CH2` math traces.
-* **Localization & Quality:** Full i18n architecture (German, French, English) with automated unit tests (`117` tests total), Light theme, keyboard shortcuts, and acoustic DMM threshold alarm.
+* **Localization & Quality:** Full i18n architecture (German, French, English) with automated unit tests (`122` tests total), Light theme, keyboard shortcuts, and acoustic DMM threshold alarm.
 
 Special thanks as well to **[@rosenrot00](https://github.com/rosenrot00)** for creating the open-source **[OpenScope-2C23T](https://github.com/rosenrot00/OpenScope-2C23T)** firmware that **NeoScope-2C23T** builds upon.
 

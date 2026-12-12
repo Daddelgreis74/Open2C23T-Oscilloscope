@@ -1,9 +1,10 @@
 // FNIRSI 2C23T Studio - Serial Telemetry Manager
-// Automatic COM port detection and high-performance full-duplex C# worker for USB-CDC streaming
+// Cross-platform USB-CDC discovery and streaming
 
-const { spawn, exec } = require('child_process');
 const fs = require('fs');
 const path = require('path');
+const { StringDecoder } = require('string_decoder');
+const { SerialPort } = require('serialport');
 const { t } = require('./i18n/main');
 const { isStreamStalled, nextWatchdogMark } = require('./stream_watchdog');
 const serialPorts = require('./serial_ports');
@@ -11,7 +12,7 @@ const serialPorts = require('./serial_ports');
 const MAX_LOG_BYTES = 5 * 1024 * 1024;
 
 class SerialManager {
-  constructor() {
+  constructor({ SerialPortClass = SerialPort, listPorts = null } = {}) {
     this.currentPort = null;
     this.preferredPort = 'AUTO';
     this.detecting = false;
@@ -26,6 +27,10 @@ class SerialManager {
     this.maxLogBytes = MAX_LOG_BYTES;
     this.logWriteCount = 0;
     this.logFilePath = path.join(process.cwd(), 'dmm_telemetry.log');
+    this.SerialPortClass = SerialPortClass;
+    this.portLister = listPorts;
+    this.lineBuffer = '';
+    this.lineDecoder = new StringDecoder('utf8');
   }
 
   rotateLogIfNeeded(force = false) {
@@ -71,12 +76,11 @@ class SerialManager {
   }
 
   async listPorts() {
-    return serialPorts.listAllAvailablePorts();
+    return serialPorts.listAllAvailablePorts(this.portLister || undefined);
   }
 
-  // Scan Windows Registry first (~50 ms) with PowerShell PnP fallback for 2C23T COM Port (VID: 2E3C)
   detectPort() {
-    return serialPorts.detectTargetPort(this.preferredPort);
+    return serialPorts.detectTargetPort(this.preferredPort, this.portLister || undefined);
   }
 
   start(onLine, onStatus, onLog) {
@@ -149,191 +153,129 @@ class SerialManager {
     if (this.worker) return;
     this.lastLineAt = 0;
 
-    const psScript = `
-[Console]::OutputEncoding = [System.Text.UTF8Encoding]::new($false)
-[Console]::InputEncoding = [System.Text.UTF8Encoding]::new($false)
-$code = @'
-using System;
-using System.Collections.Generic;
-using System.IO.Ports;
-using System.Text;
-using System.Threading;
-
-public class DmmSerialWorker {
-    private static SerialPort port;
-    private static volatile bool running = true;
-    // Only the main loop is allowed to touch the port. Writing from the stdin
-    // thread while a read was pending aborted that read (ERROR_OPERATION_ABORTED)
-    // and the telemetry went silent for good, so commands are queued instead.
-    private static readonly Queue<string> txQueue = new Queue<string>();
-    private static readonly object txLock = new object();
-
-    public static void Run(string portName) {
-        try {
-            Console.OutputEncoding = new UTF8Encoding(false);
-            Console.InputEncoding = new UTF8Encoding(false);
-            port = new SerialPort(portName, 115200, Parity.None, 8, StopBits.One);
-            port.DtrEnable = true;
-            port.RtsEnable = true;
-            port.ReadTimeout = 400;
-            port.WriteTimeout = 1500;
-            port.Open();
-
-            Console.WriteLine("[CONNECTED]:" + portName);
-            Console.Out.Flush();
-
-            Thread readerThread = new Thread(() => {
-                while (running) {
-                    try {
-                        string cmd = Console.ReadLine();
-                        if (cmd == null) break;
-                        cmd = cmd.Trim();
-                        if (cmd.Length > 0) {
-                            lock (txLock) { txQueue.Enqueue(cmd); }
-                        }
-                    } catch (Exception ex) {
-                        Console.WriteLine("[ERR_TX]:" + ex.Message);
-                        Console.Out.Flush();
-                    }
-                }
-            });
-            readerThread.IsBackground = true;
-            readerThread.Start();
-
-            while (running && port != null && port.IsOpen) {
-                string pending = null;
-                lock (txLock) { if (txQueue.Count > 0) pending = txQueue.Dequeue(); }
-                if (pending != null) {
-                    try {
-                        port.WriteLine(pending);
-                        Console.WriteLine("[TX]:" + pending);
-                        Console.Out.Flush();
-                    } catch (Exception ex) {
-                        Console.WriteLine("[ERR_TX]:" + ex.Message);
-                        Console.Out.Flush();
-                    }
-                    continue;
-                }
-
-                try {
-                    string line = port.ReadLine();
-                    if (!string.IsNullOrEmpty(line)) {
-                        Console.WriteLine("[RX]:" + line.Trim());
-                        Console.Out.Flush();
-                    }
-                } catch (TimeoutException) {
-                } catch (Exception ex) {
-                    Console.WriteLine("[ERR_RX]:" + ex.Message);
-                    Console.Out.Flush();
-                    break;
-                }
-            }
-        } catch (Exception ex) {
-            Console.WriteLine("[ERR_OPEN]:" + ex.Message);
-            Console.Out.Flush();
-        } finally {
-            running = false;
-            if (port != null) {
-                try { if (port.IsOpen) port.Close(); } catch {}
-                try { port.Dispose(); } catch {}
-            }
-            Console.WriteLine("[DISCONNECTED]");
-            Console.Out.Flush();
-        }
-    }
-}
-'@
-Add-Type -TypeDefinition $code
-[DmmSerialWorker]::Run("${port}")
-`;
-
     try {
       this.emitLog('info', t('serial.init_port', { port }));
-
-      this.worker = spawn('powershell', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-Command', psScript], {
-        windowsHide: true,
-        stdio: ['pipe', 'pipe', 'pipe']
+      const connection = new this.SerialPortClass({
+        path: port,
+        baudRate: 115200,
+        autoOpen: false,
+        dataBits: 8,
+        parity: 'none',
+        stopBits: 1,
+        hupcl: true
       });
-      this.worker.stdout.setEncoding('utf8');
-      this.worker.stderr.setEncoding('utf8');
+      this.worker = connection;
+      this.lineBuffer = '';
+      this.lineDecoder = new StringDecoder('utf8');
 
-      let lineBuffer = '';
-
-      this.worker.stdout.on('data', (chunk) => {
-        lineBuffer += chunk;
-        const lines = lineBuffer.split(/\r?\n/);
-        lineBuffer = lines.pop();
-
-        for (const line of lines) {
-          const trimmed = line.trim();
-          if (!trimmed) continue;
-
-          if (trimmed.startsWith('[CONNECTED]:')) {
-            const connectedPort = trimmed.substring(12);
-            this.emitLog('info', t('serial.connected', { port: connectedPort }));
-            if (this.onStatusCallback) {
-              this.onStatusCallback({ connected: true, port: connectedPort });
-            }
-          } else if (trimmed.startsWith('[RX]:')) {
-            const rxLine = trimmed.substring(5);
-            this.lastLineAt = nextWatchdogMark(rxLine, this.lastLineAt, Date.now());
-            if (this.shouldLogRx(rxLine)) this.emitLog('rx', rxLine);
-            if (this.onLineCallback) {
-              this.onLineCallback(rxLine);
-            }
-          } else if (trimmed.startsWith('[TX]:')) {
-            const txCmd = trimmed.substring(5);
-            this.emitLog('tx', txCmd);
-          } else if (trimmed.startsWith('[ERR_OPEN]:')) {
-            this.emitLog('error', t('serial.open_error', { port, message: trimmed.substring(11) }));
-          } else if (trimmed.startsWith('[ERR_TX]:')) {
-            this.emitLog('error', t('serial.send_error', { message: trimmed.substring(9) }));
-          } else if (trimmed.startsWith('[ERR_RX]:')) {
-            this.emitLog('error', t('serial.receive_error', { message: trimmed.substring(9) }));
-          } else if (trimmed === '[DISCONNECTED]') {
-            this.emitLog('info', t('serial.disconnected'));
-            if (this.onStatusCallback) {
-              this.onStatusCallback({ connected: false, port: null });
-            }
-          } else {
-            this.emitLog('info', trimmed);
-          }
+      connection.on('open', () => {
+        if (this.worker !== connection) {
+          try {
+            connection.close();
+          } catch (e) {}
+          return;
         }
-      });
-
-      this.worker.stderr.on('data', (data) => {
-        const err = String(data).trim();
-        if (err) this.emitLog('error', `PS Error: ${err}`);
-      });
-
-      this.worker.on('exit', () => {
-        this.worker = null;
+        if (process.platform === 'win32' && typeof connection.set === 'function') {
+          connection.set({ dtr: true, rts: true }, (setError) => {
+            if (setError && this.worker === connection) {
+              this.emitLog('error', t('serial.worker_error', { message: setError.message }));
+            }
+          });
+        }
+        this.emitLog('info', t('serial.connected', { port }));
         if (this.onStatusCallback) {
-          this.onStatusCallback({ connected: false, port: null });
+          this.onStatusCallback({ connected: true, port });
         }
       });
+      connection.on('data', (chunk) => this.handleSerialData(connection, chunk));
+      connection.on('error', (error) => this.handleWorkerError(connection, port, error));
+      connection.on('close', () => this.handleWorkerClose(connection));
 
-      this.worker.on('error', (err) => {
-        this.emitLog('error', t('serial.worker_error', { message: err.message }));
-        this.worker = null;
-        if (this.onStatusCallback) {
-          this.onStatusCallback({ connected: false, port: null });
-        }
-      });
+      connection.open();
     } catch (err) {
       this.emitLog('error', t('serial.worker_start_failed', { message: err.message }));
       this.worker = null;
+      if (this.onStatusCallback) {
+        this.onStatusCallback({ connected: false, port: null });
+      }
     }
   }
 
-  // Kills the worker but leaves the manager running, so the 2500 ms poll
-  // timer reconnects on its own.
-  killWorker() {
-    if (this.worker && this.worker.pid) {
+  handleSerialData(connection, chunk) {
+    if (this.worker !== connection) return;
+    const text = Buffer.isBuffer(chunk) ? this.lineDecoder.write(chunk) : String(chunk || '');
+    this.lineBuffer += text;
+    const lines = this.lineBuffer.split(/\r\n|\n|\r/);
+    this.lineBuffer = lines.pop() || '';
+
+    for (const rawLine of lines) {
+      const line = rawLine.trim();
+      if (!line) continue;
+      this.lastLineAt = nextWatchdogMark(line, this.lastLineAt, Date.now());
+      if (this.shouldLogRx(line)) this.emitLog('rx', line);
+      if (this.onLineCallback) {
+        this.onLineCallback(line);
+      }
+    }
+  }
+
+  handleWorkerError(connection, port, error) {
+    if (this.worker !== connection) return;
+    const wasOpen = Boolean(connection.isOpen);
+    this.worker = null;
+    const message = error && error.message ? error.message : String(error);
+    this.emitLog(
+      'error',
+      wasOpen
+        ? t('serial.receive_error', { message })
+        : t('serial.open_error', { port, message })
+    );
+    if (wasOpen) {
       try {
-        exec(`taskkill /pid ${this.worker.pid} /f /t`);
+        connection.close();
       } catch (e) {}
-      this.worker = null;
+    }
+    if (this.onStatusCallback) {
+      this.onStatusCallback({ connected: false, port: null });
+    }
+  }
+
+  handleWorkerClose(connection) {
+    if (this.worker !== connection) return;
+    this.worker = null;
+    const remaining = this.lineDecoder.end();
+    if (remaining) {
+      this.lineBuffer += remaining;
+    }
+    this.emitLog('info', t('serial.disconnected'));
+    if (this.onStatusCallback) {
+      this.onStatusCallback({ connected: false, port: null });
+    }
+  }
+
+  killWorker() {
+    const connection = this.worker;
+    this.worker = null;
+    if (connection) {
+      if (connection.isOpen) {
+        try {
+          connection.close((error) => {
+            if (error) {
+              this.emitLog('error', t('serial.worker_error', { message: error.message }));
+            }
+          });
+        } catch (error) {
+          this.emitLog('error', t('serial.worker_error', { message: error.message }));
+        }
+      } else if (typeof connection.destroy === 'function') {
+        try {
+          connection.destroy();
+        } catch (error) {
+          if (error && error.code !== 'ERR_STREAM_DESTROYED') {
+            this.emitLog('error', t('serial.worker_error', { message: error.message }));
+          }
+        }
+      }
     }
     if (this.onStatusCallback) {
       this.onStatusCallback({ connected: false, port: null });
@@ -344,12 +286,17 @@ Add-Type -TypeDefinition $code
     const cleanCmd = String(cmd || '').trim();
     if (!cleanCmd) return { success: false, error: 'Empty command' };
 
-    if (this.worker && this.worker.stdin && this.worker.stdin.writable) {
+    if (this.worker && this.worker.isOpen && typeof this.worker.write === 'function') {
       try {
         if (/^(MODE:(DMM|GEN)|UPD\?)/i.test(cleanCmd)) {
           this.lastLineAt = 0;
         }
-        this.worker.stdin.write(cleanCmd + '\n');
+        this.worker.write(cleanCmd + '\n', (error) => {
+          if (error) {
+            this.emitLog('error', t('serial.send_error', { message: error.message }));
+          }
+        });
+        this.emitLog('tx', cleanCmd);
         return { success: true };
       } catch (e) {
         this.emitLog('error', t('serial.send_failed', { cmd, message: e.message }));
@@ -375,3 +322,4 @@ Add-Type -TypeDefinition $code
 }
 
 module.exports = new SerialManager();
+module.exports.SerialManager = SerialManager;

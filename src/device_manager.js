@@ -4,6 +4,68 @@ const { execFile } = require('child_process');
 const { t } = require('./i18n/main');
 const fwFlasher = require('./fw_flasher');
 
+function byteValue(raw) {
+  if (raw === null || raw === undefined || raw === '') return null;
+  const value = Number(raw);
+  return Number.isFinite(value) ? value : null;
+}
+
+function parseLinuxBlockDevices(raw) {
+  const parsed = typeof raw === 'string' ? JSON.parse(raw) : raw;
+  const drives = [];
+
+  function visit(node, parent = {}) {
+    if (!node || typeof node !== 'object') return;
+    const transport = node.tran || parent.transport || '';
+    const vendor = String(node.vendor || parent.vendor || '').trim();
+    const model = String(node.model || parent.model || '').trim();
+    const usbModel = `${vendor} ${model}`.trim();
+    const isScopeDevice = transport === 'usb' && /F2C23T|FNIRSI/i.test(usbModel);
+    const rawMountpoints = node.mountpoints !== undefined
+      ? node.mountpoints
+      : node.mountpoint !== undefined
+        ? node.mountpoint
+        : [];
+    const mountpoints = Array.isArray(rawMountpoints) ? rawMountpoints : [rawMountpoints];
+
+    if (isScopeDevice) {
+      for (const rawMountpoint of mountpoints) {
+        const mountpoint = String(rawMountpoint || '').trim();
+        if (!mountpoint) continue;
+        drives.push({
+          DeviceID: mountpoint,
+          Mountpoint: mountpoint,
+          VolumeName: String(node.label || '').trim(),
+          FileSystem: String(node.fstype || '').trim(),
+          FreeSpace: byteValue(node.fsavail),
+          Size: byteValue(node.size),
+          DriveType: 2,
+          UsbModel: usbModel,
+          DevicePath: `/dev/${node.kname || node.name}`
+        });
+      }
+    }
+
+    const inherited = {
+      transport,
+      vendor,
+      model
+    };
+    for (const child of node.children || []) {
+      visit(child, inherited);
+    }
+  }
+
+  for (const node of parsed && parsed.blockdevices || []) {
+    visit(node);
+  }
+  return drives.filter((drive, index, all) =>
+    all.findIndex((other) =>
+      other.DeviceID === drive.DeviceID && other.DevicePath === drive.DevicePath
+    ) === index
+  );
+}
+
 class DeviceManager {
   constructor() {
     this.currentStatus = {
@@ -24,10 +86,16 @@ class DeviceManager {
     this.usbModelSignature = null;
   }
 
+  driveRoot(d) {
+    const mountpoint = String(d && (d.Mountpoint || d.DeviceID) || '').trim();
+    if (!mountpoint) return '';
+    if (/^[A-Za-z]:$/.test(mountpoint)) return mountpoint + '\\';
+    return mountpoint;
+  }
+
   classifyDrive(d, dirFiles = [], readFileText = () => '') {
-    const letter = d && d.DeviceID ? d.DeviceID.toUpperCase() : '';
-    if (!letter) return null;
-    const root = letter.endsWith('\\') ? letter : letter + '\\';
+    const root = this.driveRoot(d);
+    if (!root) return null;
     const lowerFiles = new Set(dirFiles.map((f) => String(f).toLowerCase()));
     const hasFile = (name) => lowerFiles.has(name.toLowerCase());
     const volumeName = d.VolumeName || '';
@@ -114,15 +182,44 @@ class DeviceManager {
     });
   }
 
+  listLinuxDrives() {
+    return new Promise((resolve, reject) => {
+      execFile(
+        'lsblk',
+        [
+          '--json',
+          '--bytes',
+          '--output',
+          'NAME,KNAME,TYPE,TRAN,VENDOR,MODEL,MOUNTPOINT,FSTYPE,SIZE,FSAVAIL,LABEL'
+        ],
+        { timeout: 10000, encoding: 'utf8' },
+        (error, stdout) => {
+          if (error) return reject(error);
+          try {
+            resolve(parseLinuxBlockDevices(stdout));
+          } catch (parseError) {
+            reject(parseError);
+          }
+        }
+      );
+    });
+  }
+
   // The logical drives, as the operating system already knows them. This stays
   // on the host side, so it is safe to run on every poll.
   listLogicalDrives() {
-    return this.runPowerShell([
-      '[Console]::OutputEncoding = [System.Text.UTF8Encoding]::new($false)',
-      'Get-CimInstance Win32_LogicalDisk | ForEach-Object {',
-      '  [PSCustomObject]@{ DeviceID = $_.DeviceID; VolumeName = $_.VolumeName; FileSystem = $_.FileSystem; FreeSpace = $_.FreeSpace; Size = $_.Size; DriveType = $_.DriveType }',
-      '} | ConvertTo-Json -Compress'
-    ].join('; '));
+    if (process.platform === 'linux') {
+      return this.listLinuxDrives();
+    }
+    if (process.platform === 'win32') {
+      return this.runPowerShell([
+        '[Console]::OutputEncoding = [System.Text.UTF8Encoding]::new($false)',
+        'Get-CimInstance Win32_LogicalDisk | ForEach-Object {',
+        '  [PSCustomObject]@{ DeviceID = $_.DeviceID; VolumeName = $_.VolumeName; FileSystem = $_.FileSystem; FreeSpace = $_.FreeSpace; Size = $_.Size; DriveType = $_.DriveType }',
+        '} | ConvertTo-Json -Compress'
+      ].join('; '));
+    }
+    return Promise.resolve([]);
   }
 
   // Which drive letter sits behind which USB disk, so that a 2C23T drive with
@@ -173,7 +270,7 @@ class DeviceManager {
     return this.currentStatus;
   }
 
-  // Scan logical drives on Windows using PowerShell Get-CimInstance
+  // Scan mounted drives with the host platform's device APIs.
   async scanDrives() {
     if (this.scanning) {
       return this.currentStatus;
@@ -186,7 +283,7 @@ class DeviceManager {
       if (!Array.isArray(drives)) drives = [drives];
 
       const signature = this.removableSignature(drives);
-      if (signature !== this.usbModelSignature) {
+      if (process.platform === 'win32' && signature !== this.usbModelSignature) {
         const map = await this.readUsbModelMap();
         if (map) {
           this.usbModels = map;
@@ -200,9 +297,8 @@ class DeviceManager {
 
       let detected = null;
       for (const d of drives) {
-        const letter = d && d.DeviceID ? d.DeviceID.toUpperCase() : '';
-        if (!letter) continue;
-        const root = letter.endsWith('\\') ? letter : letter + '\\';
+        const root = this.driveRoot(d);
+        if (!root) continue;
 
         try {
           if (!fs.existsSync(root)) continue;
@@ -225,7 +321,8 @@ class DeviceManager {
       }
       return this.markDisconnected();
     } catch (e) {
-      return this.currentStatus;
+      console.error('Device scan failed:', e);
+      return this.markDisconnected();
     } finally {
       this.scanning = false;
     }
@@ -341,3 +438,4 @@ class DeviceManager {
 }
 
 module.exports = new DeviceManager();
+module.exports.parseLinuxBlockDevices = parseLinuxBlockDevices;

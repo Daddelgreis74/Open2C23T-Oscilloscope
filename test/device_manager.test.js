@@ -48,3 +48,64 @@ test('classifyDrive ignores ordinary non-F2C23T drives', () => {
   const result = deviceManager.classifyDrive(drive, ['Users', 'Windows']);
   assert.equal(result, null);
 });
+
+test('classifyDrive preserves a Linux mountpoint as the device path', () => {
+  const drive = {
+    DeviceID: '/media/paul/2C23T',
+    Mountpoint: '/media/paul/2C23T',
+    VolumeName: '2C23T',
+    UsbModel: 'F2C23T W25Q RAW FLASH'
+  };
+  const result = deviceManager.classifyDrive(drive, ['boot_hw4.txt']);
+  assert.equal(result.connected, true);
+  assert.equal(result.mode, 'OPENSCOPE');
+  assert.equal(result.driveLetter, '/media/paul/2C23T');
+});
+
+test('parseLinuxBlockDevices finds mounted scope storage through a partition', () => {
+  const result = deviceManager.parseLinuxBlockDevices({
+    blockdevices: [
+      {
+        name: 'sdb',
+        kname: 'sdb',
+        type: 'disk',
+        tran: 'usb',
+        vendor: 'F2C23T',
+        model: 'W25Q RAW FLASH',
+        children: [
+          {
+            name: 'sdb1',
+            kname: 'sdb1',
+            mountpoint: '/media/paul/FNIRSI',
+            fstype: 'vfat',
+            size: '8388608',
+            fsavail: '7340032',
+            label: 'FNIRSI'
+          }
+        ]
+      },
+      {
+        name: 'sdc',
+        kname: 'sdc',
+        tran: 'usb',
+        vendor: 'Other',
+        model: 'Disk',
+        mountpoint: '/media/paul/OTHER'
+      }
+    ]
+  });
+
+  assert.deepEqual(result, [
+    {
+      DeviceID: '/media/paul/FNIRSI',
+      Mountpoint: '/media/paul/FNIRSI',
+      VolumeName: 'FNIRSI',
+      FileSystem: 'vfat',
+      FreeSpace: 7340032,
+      Size: 8388608,
+      DriveType: 2,
+      UsbModel: 'F2C23T W25Q RAW FLASH',
+      DevicePath: '/dev/sdb1'
+    }
+  ]);
+});
