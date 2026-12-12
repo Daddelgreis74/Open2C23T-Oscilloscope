@@ -1,8 +1,8 @@
 # Open2C23T-Oscilloscope ⚡🔬
 
-> **Studio Windows unifié, application Android compagnon et monorepo du firmware Open2C23T pour l'oscilloscope, multimètre et générateur de fonctions DDS portable 3-en-1 FNIRSI 2C23T.**
+> **Studio de bureau Windows et Linux unifié, application Android compagnon et monorepo du firmware Open2C23T pour l'oscilloscope, multimètre et générateur de fonctions DDS portable 3-en-1 FNIRSI 2C23T.**
 
-[![Platform](https://img.shields.io/badge/Plateforme-Windows%2010%20%7C%2011%20%7C%20Android-00f2fe.svg)](#)
+[![Platform](https://img.shields.io/badge/Plateforme-Windows%20%7C%20Linux%20%7C%20Android-00f2fe.svg)](#)
 [![License: MIT / GPLv3](https://img.shields.io/badge/Licence-MIT%20%2F%20GPLv3%20(firmware)-blue.svg)](LICENSE)
 [![Release](https://img.shields.io/badge/Version-v1.5.0-10b981.svg)](https://github.com/Daddelgreis74/Open2C23T-Oscilloscope/releases/tag/v1.5.0)
 
@@ -35,16 +35,16 @@
 * **📸 Archive de captures d'écran & Flasher Firmware :**
   * Détection automatique des captures `.BMP` (`SAVE`), vue détaillée, zoom et export PNG en un clic.
   * Sélecteur de canal **Open2C23T** (`Daddelgreis74/Open2C23T-Oscilloscope`) / **OpenScope** (`rosenrot00/OpenScope-2C23T`), vérification automatique `HW4.0` vs `<HW4.0` (table de vecteurs Cortex-M), sauvegarde du bootloader en lecture seule (`boot_*.bin` + CRC32), transfert `O_SYNC` sécurisé (`MENU + Power`) et correctif de rafraîchissement USB-MSC sous Windows.
-* **🔌 Détection COM rapide via le Registre Windows :**
-  * Détection instantanée (~50–100 ms) via `VID_2E3C` / `PID_5720`, sélecteur manuel `COM: Auto` / `COMx`, thèmes clair/sombre et raccourcis clavier.
+* **🔌 Détection USB multiplateforme :**
+  * Détection série USB native sous Windows et Linux (`VID_2E3C` / `PID_5720`), sélection manuelle du port, thèmes clair/sombre et raccourcis clavier.
 
 ---
 
 ## 📜 Architecture Monorepo unifiée (App + Firmware Open2C23T)
 
-Ce dépôt regroupe l'application Windows, l'application Android et le firmware **Open2C23T** (`firmware/`, GPLv3, fork d'`OpenScope-2C23T`) dans un workflow CI/CD commun ([.github/workflows/build-and-release.yml](.github/workflows/build-and-release.yml)) :
+Ce dépôt regroupe les applications Windows et Linux, l'application Android et le firmware **Open2C23T** (`firmware/`, GPLv3, fork d'`OpenScope-2C23T`) dans un workflow CI/CD commun ([.github/workflows/build-and-release.yml](.github/workflows/build-and-release.yml)) :
 
-* **`src/`, `assets/` (MIT) :** application desktop Electron (*Open2C23T-Oscilloscope*), alarme cible DMM, installateur NSIS & version portable Windows.
+* **`src/`, `assets/` (MIT) :** application Electron multiplateforme (*Open2C23T-Oscilloscope*), installateurs Windows, AppImage Linux et paquet Debian.
 * **`android-app/` (MIT) :** application tablette Android 10" USB-OTG (Kotlin / Jetpack Compose) avec mise à jour intégrée (`.apk` signée).
 * **`firmware/` (GPLv3) :** firmware **Open2C23T** avec **écran de démarrage procédural Open2C23T** (~1,05 Kio Flash / `0 o` RAM), **reset `MIN`/`AVG`/`MAX` via `CH1`**, **décimales réelles en faible courant**, **sync `HOLD`/`REL Δ`**, **bip `PC9` rapide sur HW4.0** (`#63`), **protection du logo HW4.0 (`0x080C0000`)** (`#61`) et correctif USB-MSC Windows (`#67`), produisant `HW4.0` (`08007000`), `<HW4.0` (`08008000`) et `SHA256SUMS.txt`.
 
@@ -66,6 +66,7 @@ Téléchargez la dernière version unifiée depuis [GitHub Releases (`v1.5.0`)](
 
 * **Installateur Windows (NSIS) :** [`Open2C23T-Oscilloscope.Setup.1.5.0.exe`](https://github.com/Daddelgreis74/Open2C23T-Oscilloscope/releases/download/v1.5.0/Open2C23T-Oscilloscope.Setup.1.5.0.exe)
 * **Windows Portable :** [`Open2C23T-Oscilloscope-Portable-1.5.0.exe`](https://github.com/Daddelgreis74/Open2C23T-Oscilloscope/releases/download/v1.5.0/Open2C23T-Oscilloscope-Portable-1.5.0.exe)
+* **AppImage Linux et paquet Debian :** Générer les deux paquets avec `npm run dist:linux` jusqu'à leur publication dans la prochaine version.
 * **Application Android (`.apk`) :** [`Open2C23T-Oscilloscope-Android-1.5.0.apk`](https://github.com/Daddelgreis74/Open2C23T-Oscilloscope/releases/download/v1.5.0/Open2C23T-Oscilloscope-Android-1.5.0.apk)
 * **Firmware Open2C23T (`HW4.0`, `0x08007000`) :** [`F2C23T-v1.5.0-HW4.0-08007000.bin`](https://github.com/Daddelgreis74/Open2C23T-Oscilloscope/releases/download/v1.5.0/F2C23T-v1.5.0-HW4.0-08007000.bin)
 * **Firmware Open2C23T (`<HW4.0`, `0x08008000`) :** [`F2C23T-v1.5.0-08008000.bin`](https://github.com/Daddelgreis74/Open2C23T-Oscilloscope/releases/download/v1.5.0/F2C23T-v1.5.0-08008000.bin)
@@ -78,9 +79,10 @@ Téléchargez la dernière version unifiée depuis [GitHub Releases (`v1.5.0`)](
 
 ```bash
 npm install
-npm test                  # 117 tests unitaires Studio (dont i18n)
+npm test                  # 122 tests unitaires Studio (dont i18n)
 npm start                 # lancer l'application
 npm run dist              # installateur Windows + version portable
+npm run dist:linux        # AppImage Linux + paquet Debian
 make -C firmware test     # tests firmware & layout (Linux / macOS / WSL)
 make -C firmware release  # compilation HW4.0 + <HW4.0
 ```
@@ -92,7 +94,7 @@ make -C firmware release  # compilation HW4.0 + <HW4.0
 Un immense merci à **[@Renouveaux](https://github.com/Renouveaux)** pour ses contributions majeures qui ont transformé *FNIRSI 2C23T Studio* en un véritable laboratoire de mesure et d'analyse :
 * **Calibration de précision :** correction de l'échelle horizontale à 12 divisions, de la formule verticale du firmware (`754 / 20000`) et du tracé net sans flou (`shadowBlur`).
 * **Outils d'oscilloscope :** décodeurs de bus `UART`, `I2C` et `SPI`, curseurs de mesure, historique des captures avec superposition de référence & export CSV, mode `XY` et trace mathématique `CH1 ± CH2`.
-* **Multilinguisme & qualité :** architecture i18n complète (allemand, français, anglais) avec tests unitaires automatisés (`117` tests), thème clair, raccourcis clavier et alarme sonore DMM.
+* **Multilinguisme & qualité :** architecture i18n complète (allemand, français, anglais) avec tests unitaires automatisés (`122` tests), thème clair, raccourcis clavier et alarme sonore DMM.
 
 Merci également à **[@rosenrot00](https://github.com/rosenrot00)** pour le développement du firmware open-source **[OpenScope-2C23T](https://github.com/rosenrot00/OpenScope-2C23T)** sur lequel repose **NeoScope-2C23T**.
 

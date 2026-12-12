@@ -64,6 +64,8 @@ test('normalizePreferredPort validates AUTO vs COMx cleanly', () => {
   assert.strictEqual(serialPorts.normalizePreferredPort('auto'), 'AUTO');
   assert.strictEqual(serialPorts.normalizePreferredPort(' com4 '), 'COM4');
   assert.strictEqual(serialPorts.normalizePreferredPort('COM12'), 'COM12');
+  assert.strictEqual(serialPorts.normalizePreferredPort('/dev/ttyACM0'), '/dev/ttyACM0');
+  assert.strictEqual(serialPorts.normalizePreferredPort('/dev/ttyACM0\nbad'), 'AUTO');
   assert.strictEqual(serialPorts.normalizePreferredPort('LPT1'), 'AUTO');
 });
 
@@ -108,4 +110,36 @@ test('pickTargetPort handles AUTO matching, manual override, unplugged and regis
     }),
     'COM7'
   );
+});
+
+test('parseSerialPortList identifies 2C23T Linux and Windows ports by USB ID', () => {
+  const result = serialPorts.parseSerialPortList([
+    { path: '/dev/ttyS0' },
+    { path: '/dev/ttyACM2', vendorId: '2e3c', productId: '5720', manufacturer: 'F2C23T' },
+    { path: 'COM7', pnpId: 'USB\\VID_2E3C&PID_5720&MI_01\\0001' }
+  ]);
+
+  assert.deepStrictEqual(result.activePorts, [
+    'COM7',
+    '/dev/ttyACM2',
+    '/dev/ttyS0'
+  ]);
+  assert.deepStrictEqual(result.vidPorts, [
+    'COM7',
+    '/dev/ttyACM2'
+  ]);
+  assert.strictEqual(serialPorts.toAvailablePortResult([
+    { path: '/dev/ttyACM2', vendorId: '2e3c', productId: '5720' }
+  ]).autoPort, '/dev/ttyACM2');
+});
+
+test('detectTargetPort supports native serial-port discovery and Linux overrides', async () => {
+  const listPorts = async () => [
+    { path: '/dev/ttyUSB0' },
+    { path: '/dev/ttyACM0', vendorId: '2e3c', productId: '5720' }
+  ];
+
+  assert.strictEqual(await serialPorts.detectTargetPort('AUTO', listPorts), '/dev/ttyACM0');
+  assert.strictEqual(await serialPorts.detectTargetPort('/dev/ttyUSB0', listPorts), '/dev/ttyUSB0');
+  assert.strictEqual(await serialPorts.detectTargetPort('/dev/ttyACM9', listPorts), null);
 });
