@@ -2410,9 +2410,62 @@ static void cdc_send_gen_state(void) {
     usb_cdc_send_bytes((const uint8_t *)buf, pos);
 }
 
+static uint8_t cdc_parse_u32_field(const char **p, uint32_t *out, char delim) {
+    const char *text = *p;
+    uint32_t value = 0;
+    uint8_t digits = 0;
+
+    while (*text >= '0' && *text <= '9') {
+        uint32_t digit = (uint32_t)(*text - '0');
+        if (value > UINT32_MAX / 10u ||
+            (value == UINT32_MAX / 10u && digit > UINT32_MAX % 10u)) {
+            return 0;
+        }
+        value = value * 10u + digit;
+        ++text;
+        ++digits;
+    }
+    if (!digits) {
+        return 0;
+    }
+    if (delim) {
+        if (*text != delim) return 0;
+        ++text;
+    } else if (!cdc_command_end(text)) {
+        return 0;
+    }
+    *p = text;
+    *out = value;
+    return 1;
+}
+
 static void cdc_send_gen_duty(void) {
     char buf[12] = "$DUTY,";
     uint16_t pos = cdc_append_u32(buf, 6, ui_gen_duty());
+    buf[pos++] = '\r';
+    buf[pos++] = '\n';
+    usb_cdc_send_bytes((const uint8_t *)buf, pos);
+}
+
+static void cdc_send_gen_mod(void) {
+    char buf[80];
+    uint16_t pos = 0;
+    const char *prefix = "$GENMOD,";
+
+    while (*prefix) buf[pos++] = *prefix++;
+    pos = cdc_append_u32(buf, pos, ui_gen_sweep_mode());
+    buf[pos++] = ',';
+    pos = cdc_append_u32(buf, pos, ui_gen_sweep_ms());
+    buf[pos++] = ',';
+    pos = cdc_append_u32(buf, pos, ui_gen_sweep_start_hz());
+    buf[pos++] = ',';
+    pos = cdc_append_u32(buf, pos, ui_gen_sweep_stop_hz());
+    buf[pos++] = ',';
+    pos = cdc_append_u32(buf, pos, ui_gen_fm_mode());
+    buf[pos++] = ',';
+    pos = cdc_append_u32(buf, pos, ui_gen_fm_source());
+    buf[pos++] = ',';
+    pos = cdc_append_u32(buf, pos, ui_gen_fm_freq_hz());
     buf[pos++] = '\r';
     buf[pos++] = '\n';
     usb_cdc_send_bytes((const uint8_t *)buf, pos);
@@ -2473,6 +2526,33 @@ static uint8_t handle_cdc_gen_command(const char *cmd) {
         ui_gen_set_output(0);
     } else if ((arg = cdc_match_prefix(cmd, "GEN:?")) != 0 && cdc_command_end(arg)) {
         cdc_send_gen_state();
+        cdc_send_gen_mod();
+        return 1;
+    } else if ((arg = cdc_match_prefix(cmd, "GEN:MOD:?")) != 0 && cdc_command_end(arg)) {
+        cdc_send_gen_mod();
+        return 1;
+    } else if ((arg = cdc_match_prefix(cmd, "GEN:SWEEP:")) != 0) {
+        uint32_t mode = 0, ms = 0, start = 0, stop = 0;
+        if (cdc_parse_u32_field(&arg, &mode, ',') &&
+            cdc_parse_u32_field(&arg, &ms, ',') &&
+            cdc_parse_u32_field(&arg, &start, ',') &&
+            cdc_parse_u32_field(&arg, &stop, 0) &&
+            mode < 3u && ms >= 1u && ms <= 9999u &&
+            start >= 1u && start <= 2000000u &&
+            stop >= 1u && stop <= 2000000u) {
+            ui_gen_set_sweep((uint8_t)mode, (uint16_t)ms, start, stop);
+            cdc_send_gen_mod();
+        }
+        return 1;
+    } else if ((arg = cdc_match_prefix(cmd, "GEN:FM:")) != 0) {
+        uint32_t mode = 0, wave = 0, hz = 0;
+        if (cdc_parse_u32_field(&arg, &mode, ',') &&
+            cdc_parse_u32_field(&arg, &wave, ',') &&
+            cdc_parse_u32_field(&arg, &hz, 0) &&
+            mode < 2u && wave < 3u && hz >= 1u && hz <= 10u) {
+            ui_gen_set_fm((uint8_t)mode, (uint8_t)wave, hz);
+            cdc_send_gen_mod();
+        }
         return 1;
     } else if ((arg = cdc_match_prefix(cmd, "GEN:FREQ:")) != 0) {
         if (!cdc_parse_u32(arg, &value)) return 1;

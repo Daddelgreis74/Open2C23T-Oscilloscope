@@ -517,6 +517,53 @@
                           <input type="range" id="rngLiveGenDuty" min="1" max="99" step="1" value="50" style="width:100%;">
                         </div>
                       </div>
+                      <div class="dds-mod-grid">
+                        <div class="dds-mod-row">
+                          <label class="dds-mod-field">
+                            <span data-i18n="dds.sweep">Sweep:</span>
+                            <select id="selLiveGenSweepMode" class="dds-select">
+                              <option value="0" data-i18n="dds.sweep_off">Aus</option>
+                              <option value="1" data-i18n="dds.sweep_lin">Linear</option>
+                              <option value="2" data-i18n="dds.sweep_log">Log</option>
+                            </select>
+                          </label>
+                          <label class="dds-mod-field">
+                            <span data-i18n="dds.sweep_ms">Zeit (ms):</span>
+                            <input type="number" id="numLiveGenSweepMs" min="1" max="9999" value="1000" class="dds-freq-input">
+                          </label>
+                          <label class="dds-mod-field">
+                            <span data-i18n="dds.sweep_start">Start (Hz):</span>
+                            <input type="number" id="numLiveGenSweepStart" min="1" max="2000000" value="100" class="dds-freq-input">
+                          </label>
+                          <label class="dds-mod-field">
+                            <span data-i18n="dds.sweep_stop">Stop (Hz):</span>
+                            <input type="number" id="numLiveGenSweepStop" min="1" max="2000000" value="10000" class="dds-freq-input">
+                          </label>
+                          <button class="btn-pill" id="btnLiveGenSweepApply" data-i18n="dds.set">Setzen</button>
+                        </div>
+                        <div class="dds-mod-row">
+                          <label class="dds-mod-field">
+                            <span data-i18n="dds.fm">FM:</span>
+                            <select id="selLiveGenFmMode" class="dds-select">
+                              <option value="0" data-i18n="dds.fm_off">Aus</option>
+                              <option value="1" data-i18n="dds.fm_on">Ein</option>
+                            </select>
+                          </label>
+                          <label class="dds-mod-field">
+                            <span data-i18n="dds.waveform">Wellenform:</span>
+                            <select id="selLiveGenFmWave" class="dds-select">
+                              <option value="0" data-i18n="dds.fm_sine">Sinus</option>
+                              <option value="1" data-i18n="dds.fm_tri">Dreieck</option>
+                              <option value="2" data-i18n="dds.fm_sq">Rechteck</option>
+                            </select>
+                          </label>
+                          <label class="dds-mod-field">
+                            <span data-i18n="dds.fm_hz">FM (Hz):</span>
+                            <input type="number" id="numLiveGenFmFreq" min="1" max="10" value="5" class="dds-freq-input">
+                          </label>
+                          <button class="btn-pill" id="btnLiveGenFmApply" data-i18n="dds.set">Setzen</button>
+                        </div>
+                      </div>
                     </div>
                     <div class="dds-power-card" id="ddsPowerCard">
                       <span class="dds-power-label">OUTPUT</span>
@@ -590,7 +637,9 @@
                       <option value="2">CH2</option>
                     </select>
                   </label>
+                  <button class="btn-pill" id="btnCursorReset" data-i18n="scope.cursor_reset">Zurücksetzen</button>
                 </div>
+                <div class="cursor-hint" data-i18n="scope.cursor_hint">Linien im Oszilloskop ziehen oder Schieberegler nutzen</div>
                 <table class="scope-table">
                   <thead><tr><th></th><th>1</th><th>2</th><th>Δ</th></tr></thead>
                   <tbody>
@@ -599,6 +648,12 @@
                     <tr><th>1/ΔT</th><td colspan="3" id="curFreq">--</td></tr>
                   </tbody>
                 </table>
+                <div class="cursor-sliders">
+                  <label><span>X1</span><input type="range" id="rngCurX1" min="0" max="10" step="0.05" value="2"></label>
+                  <label><span>X2</span><input type="range" id="rngCurX2" min="0" max="10" step="0.05" value="7"></label>
+                  <label><span>Y1</span><input type="range" id="rngCurY1" min="-4" max="4" step="0.05" value="2"></label>
+                  <label><span>Y2</span><input type="range" id="rngCurY2" min="-4" max="4" step="0.05" value="-2"></label>
+                </div>
               </div>
             </div>
           </div>

@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { parseVerLine, parseUpdLine, parseBeepLine, parseDmmStateLine } = require('../src/renderer/cdc_meta');
+const { parseVerLine, parseUpdLine, parseBeepLine, parseDmmStateLine, parseGenModLine } = require('../src/renderer/cdc_meta');
 
 test('parseVerLine extracts firmware version and hardware revision', () => {
   assert.deepEqual(parseVerLine('$VER,v2026.11.7,HW4.0'), {
@@ -59,4 +59,29 @@ test('parseDmmStateLine parses hardware $DMMSTATE HOLD and REL telemetry', () =>
   assert.equal(parseDmmStateLine('$DMMSTATE,2,0,'), null);
   assert.equal(parseDmmStateLine('$DMMSTATE,1'), null);
   assert.equal(parseDmmStateLine('$DMM,AUTO,AUTO,,OK'), null);
+});
+
+test('parseGenModLine parses $GENMOD sweep and FM telemetry', () => {
+  assert.deepEqual(parseGenModLine('$GENMOD,1,1500,100,20000,0,0,5\r\n'), {
+    sweepMode: 1,
+    sweepMs: 1500,
+    startHz: 100,
+    stopHz: 20000,
+    fmMode: 0,
+    fmWave: 0,
+    fmHz: 5
+  });
+  assert.deepEqual(parseGenModLine('$GENMOD,0,1000,100,10000,1,2,8'), {
+    sweepMode: 0,
+    sweepMs: 1000,
+    startHz: 100,
+    stopHz: 10000,
+    fmMode: 1,
+    fmWave: 2,
+    fmHz: 8
+  });
+  assert.equal(parseGenModLine('$GENMOD,3,1000,100,10000,0,0,5'), null);
+  assert.equal(parseGenModLine('$GENMOD,1,1000,100,10000,0,0,11'), null);
+  assert.equal(parseGenModLine('$GENMOD,1,1000,100'), null);
+  assert.equal(parseGenModLine('$GEN,1,1000,0,33'), null);
 });

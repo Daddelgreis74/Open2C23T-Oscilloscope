@@ -64,5 +64,24 @@
     return { hold: holdRaw === '1', rel, ref };
   }
 
-  return { parseVerLine, parseUpdLine, parseBeepLine, parseDmmStateLine, UPD_STATES };
+  function parseGenModLine(line) {
+    if (!line || typeof line !== 'string') return null;
+    const trimmed = line.trim();
+    if (!trimmed.startsWith('$GENMOD,')) return null;
+    const parts = trimmed.split(',');
+    if (parts.length < 8) return null;
+    const nums = parts.slice(1, 8).map((p) => Number(p.trim()));
+    if (nums.some((n) => !Number.isInteger(n))) return null;
+    const [sweepMode, sweepMs, startHz, stopHz, fmMode, fmWave, fmHz] = nums;
+    if (sweepMode < 0 || sweepMode > 2) return null;
+    if (sweepMs < 1 || sweepMs > 9999) return null;
+    if (startHz < 1 || startHz > 2000000) return null;
+    if (stopHz < 1 || stopHz > 2000000) return null;
+    if (fmMode < 0 || fmMode > 1) return null;
+    if (fmWave < 0 || fmWave > 2) return null;
+    if (fmHz < 1 || fmHz > 10) return null;
+    return { sweepMode, sweepMs, startHz, stopHz, fmMode, fmWave, fmHz };
+  }
+
+  return { parseVerLine, parseUpdLine, parseBeepLine, parseDmmStateLine, parseGenModLine, UPD_STATES };
 });

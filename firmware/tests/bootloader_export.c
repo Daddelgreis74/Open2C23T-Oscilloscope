@@ -153,6 +153,32 @@ uint32_t ui_gen_frequency(void) { return remote_freq; }
 uint8_t ui_gen_wave(void) { return 0; }
 uint8_t ui_gen_amplitude(void) { return 33; }
 uint8_t ui_gen_duty(void) { return remote_duty; }
+static uint8_t remote_sweep_mode, remote_fm_mode, remote_fm_source;
+static uint16_t remote_sweep_ms = 1000;
+static uint32_t remote_sweep_start = 100, remote_sweep_stop = 10000, remote_fm_hz = 5;
+static unsigned remote_sweep_calls, remote_fm_calls;
+void ui_gen_set_sweep(uint8_t mode, uint16_t ms, uint32_t start_hz, uint32_t stop_hz) {
+    remote_sweep_mode = mode;
+    remote_sweep_ms = ms;
+    remote_sweep_start = start_hz;
+    remote_sweep_stop = stop_hz;
+    if (mode) remote_fm_mode = 0;
+    ++remote_sweep_calls;
+}
+void ui_gen_set_fm(uint8_t mode, uint8_t source, uint32_t freq_hz) {
+    remote_fm_mode = mode;
+    remote_fm_source = source;
+    remote_fm_hz = freq_hz;
+    if (mode) remote_sweep_mode = 0;
+    ++remote_fm_calls;
+}
+uint8_t ui_gen_sweep_mode(void) { return remote_sweep_mode; }
+uint16_t ui_gen_sweep_ms(void) { return remote_sweep_ms; }
+uint32_t ui_gen_sweep_start_hz(void) { return remote_sweep_start; }
+uint32_t ui_gen_sweep_stop_hz(void) { return remote_sweep_stop; }
+uint8_t ui_gen_fm_mode(void) { return remote_fm_mode; }
+uint8_t ui_gen_fm_source(void) { return remote_fm_source; }
+uint32_t ui_gen_fm_freq_hz(void) { return remote_fm_hz; }
 uint8_t screenshot_render_current(uint32_t offset, uint8_t *dst, uint16_t len) {
     for (uint16_t i = 0; i < len; ++i) dst[i] = (uint8_t)(offset + i);
     return 1;
@@ -587,6 +613,32 @@ static void test_cdc_mode_and_duty(void) {
     assert(dmm_rel_calls == 3u && dmm_rel_last == 2u);
     handle_cdc_rx_command("DMM:REL:9");
     assert(dmm_rel_calls == 3u);
+
+    remote_sweep_calls = remote_fm_calls = 0;
+    cdc_tx_head = cdc_tx_tail = 0;
+    cdc_tx_busy = 1;
+    handle_cdc_rx_command("GEN:SWEEP:1,1500,100,20000");
+    static const char sweep_reply[] = "$GENMOD,1,1500,100,20000,0,0,5\r\n";
+    assert(remote_sweep_calls == 1u && remote_sweep_mode == 1u && remote_sweep_ms == 1500u);
+    assert(remote_sweep_start == 100u && remote_sweep_stop == 20000u);
+    assert(cdc_tx_head == sizeof(sweep_reply) - 1u);
+    assert(!memcmp(cdc_tx_buf, sweep_reply, sizeof(sweep_reply) - 1u));
+    handle_cdc_rx_command("GEN:SWEEP:9,1000,100,1000");
+    assert(remote_sweep_calls == 1u);
+    cdc_tx_head = cdc_tx_tail = 0;
+    handle_cdc_rx_command("GEN:FM:1,2,8\r\n");
+    static const char fm_reply[] = "$GENMOD,0,1500,100,20000,1,2,8\r\n";
+    assert(remote_fm_calls == 1u && remote_fm_mode == 1u && remote_fm_source == 2u && remote_fm_hz == 8u);
+    assert(remote_sweep_mode == 0u);
+    assert(cdc_tx_head == sizeof(fm_reply) - 1u);
+    assert(!memcmp(cdc_tx_buf, fm_reply, sizeof(fm_reply) - 1u));
+    handle_cdc_rx_command("GEN:FM:1,0,99");
+    assert(remote_fm_calls == 1u);
+    cdc_tx_head = cdc_tx_tail = 0;
+    handle_cdc_rx_command("GEN:MOD:?\r\n");
+    assert(cdc_tx_head == sizeof(fm_reply) - 1u);
+    assert(!memcmp(cdc_tx_buf, fm_reply, sizeof(fm_reply) - 1u));
+    cdc_tx_head = cdc_tx_tail = cdc_tx_busy = 0;
 }
 
 static void msc_test_packet(const uint8_t *data, uint16_t len) {

@@ -11878,3 +11878,77 @@ uint8_t ui_gen_amplitude(void) {
 uint8_t ui_gen_duty(void) {
     return ui.gen_duty_percent;
 }
+
+void ui_gen_set_sweep(uint8_t mode, uint16_t ms, uint32_t start_hz, uint32_t stop_hz) {
+    if (mode >= SETTINGS_SIGGEN_SWEEP_MODE_COUNT) {
+        return;
+    }
+    if (ms < 1u) ms = 1u;
+    if (ms > 9999u) ms = 9999u;
+    if (start_hz < 1u) start_hz = 1u;
+    if (start_hz > GEN_MAX_FREQ_HZ) start_hz = GEN_MAX_FREQ_HZ;
+    if (stop_hz < 1u) stop_hz = 1u;
+    if (stop_hz > GEN_MAX_FREQ_HZ) stop_hz = GEN_MAX_FREQ_HZ;
+
+    gen_sweep_mode = mode;
+    gen_sweep_ms = ms;
+    siggen_sweep_start_hz = start_hz;
+    siggen_sweep_stop_hz = stop_hz;
+    gen_sweep_elapsed_ms = 0;
+    sweep_start_unit = 0;
+    sweep_stop_unit = 0;
+    freq_sync_display_unit(&sweep_start_unit, siggen_sweep_start_hz);
+    freq_sync_display_unit(&sweep_stop_unit, siggen_sweep_stop_hz);
+    if (gen_sweep_mode != 0u) {
+        gen_fm_mode = 0u;
+    }
+    gen_apply();
+    ui_gen_refresh();
+}
+
+void ui_gen_set_fm(uint8_t mode, uint8_t source, uint32_t freq_hz) {
+    if (mode >= SETTINGS_SIGGEN_FM_MODE_COUNT || source >= SETTINGS_SIGGEN_FM_SOURCE_COUNT) {
+        return;
+    }
+    if (freq_hz < 1u) freq_hz = 1u;
+    if (freq_hz > SETTINGS_SIGGEN_FM_MAX_HZ) freq_hz = SETTINGS_SIGGEN_FM_MAX_HZ;
+
+    gen_fm_mode = mode;
+    gen_fm_source = source;
+    gen_fm_freq_hz = freq_hz;
+    gen_fm_phase = 0;
+    fm_freq_unit = 0;
+    if (gen_fm_mode != 0u) {
+        gen_sweep_mode = 0u;
+    }
+    gen_apply();
+    ui_gen_refresh();
+}
+
+uint8_t ui_gen_sweep_mode(void) {
+    return gen_sweep_mode;
+}
+
+uint16_t ui_gen_sweep_ms(void) {
+    return gen_sweep_ms;
+}
+
+uint32_t ui_gen_sweep_start_hz(void) {
+    return siggen_sweep_start_hz;
+}
+
+uint32_t ui_gen_sweep_stop_hz(void) {
+    return siggen_sweep_stop_hz;
+}
+
+uint8_t ui_gen_fm_mode(void) {
+    return gen_fm_mode;
+}
+
+uint8_t ui_gen_fm_source(void) {
+    return gen_fm_source;
+}
+
+uint32_t ui_gen_fm_freq_hz(void) {
+    return gen_fm_freq_hz;
+}

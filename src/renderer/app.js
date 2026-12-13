@@ -1193,6 +1193,28 @@ function processLiveSerialLine(line) {
     return;
   }
 
+  // Generator Sweep & Modulation State: $GENMOD,<sweepMode>,<sweepMs>,<startHz>,<stopHz>,<fmMode>,<fmWave>,<fmHz>
+  if (line.startsWith('$GENMOD,')) {
+    const mod = CdcMeta.parseGenModLine(line);
+    if (mod) {
+      const selSweep = document.getElementById('selLiveGenSweepMode');
+      const numMs = document.getElementById('numLiveGenSweepMs');
+      const numStart = document.getElementById('numLiveGenSweepStart');
+      const numStop = document.getElementById('numLiveGenSweepStop');
+      const selFm = document.getElementById('selLiveGenFmMode');
+      const selFmWave = document.getElementById('selLiveGenFmWave');
+      const numFmHz = document.getElementById('numLiveGenFmFreq');
+      if (selSweep) selSweep.value = String(mod.sweepMode);
+      if (numMs) numMs.value = String(mod.sweepMs);
+      if (numStart) numStart.value = String(mod.startHz);
+      if (numStop) numStop.value = String(mod.stopHz);
+      if (selFm) selFm.value = String(mod.fmMode);
+      if (selFmWave) selFmWave.value = String(mod.fmWave);
+      if (numFmHz) numFmHz.value = String(mod.fmHz);
+    }
+    return;
+  }
+
   // Remote Screenshot response: $SHOT,OK or $SHOT,ERR
   if (line.startsWith('$SHOT,')) {
     const status = line.split(',')[1] ? line.split(',')[1].trim() : '';
@@ -1463,9 +1485,37 @@ document.getElementById('rngGenFreq').addEventListener('input', (e) => {
 // Cursors (positions in divisions: x from the left edge, y from the channel centre) and measurements
 const chkCursors = document.getElementById('chkCursors');
 const selCursorCh = document.getElementById('selCursorCh');
+const btnCursorReset = document.getElementById('btnCursorReset');
+const rngCurX1 = document.getElementById('rngCurX1');
+const rngCurX2 = document.getElementById('rngCurX2');
+const rngCurY1 = document.getElementById('rngCurY1');
+const rngCurY2 = document.getElementById('rngCurY2');
 const scopeCursors = { x1: 2, x2: 7, y1: 2, y2: -2 };
 const scopeGeometry = { divX: 80, divY: 60, centerY: 240 };
 let draggedCursor = null;
+
+function syncCursorSliders() {
+  if (rngCurX1) rngCurX1.value = scopeCursors.x1.toFixed(2);
+  if (rngCurX2) rngCurX2.value = scopeCursors.x2.toFixed(2);
+  if (rngCurY1) rngCurY1.value = scopeCursors.y1.toFixed(2);
+  if (rngCurY2) rngCurY2.value = scopeCursors.y2.toFixed(2);
+}
+
+for (const [key, el] of [['x1', rngCurX1], ['x2', rngCurX2], ['y1', rngCurY1], ['y2', rngCurY2]]) {
+  if (!el) continue;
+  el.addEventListener('input', () => {
+    scopeCursors[key] = parseFloat(el.value);
+    if (chkCursors && !chkCursors.checked) chkCursors.checked = true;
+  });
+}
+
+if (btnCursorReset) {
+  btnCursorReset.addEventListener('click', () => {
+    Object.assign(scopeCursors, { x1: 2, x2: 7, y1: 2, y2: -2 });
+    syncCursorSliders();
+    if (chkCursors && !chkCursors.checked) chkCursors.checked = true;
+  });
+}
 
 function setText(el, text) {
   if (el && el.textContent !== text) el.textContent = text;
@@ -1486,27 +1536,45 @@ function cursorAt(pos) {
     ['x2', Math.abs(pos.x - scopeCursors.x2 * divX)],
     ['y1', Math.abs(pos.y - (centerY - scopeCursors.y1 * divY))],
     ['y2', Math.abs(pos.y - (centerY - scopeCursors.y2 * divY))]
-  ].filter(([, d]) => d <= 10);
+  ].filter(([, d]) => d <= 16);
   hits.sort((a, b) => a[1] - b[1]);
   return hits.length ? hits[0][0] : null;
 }
 
-scopeCanvas.addEventListener('mousedown', (e) => {
-  if (chkCursors.checked) draggedCursor = cursorAt(scopeMouse(e));
-});
-scopeCanvas.addEventListener('mousemove', (e) => {
+scopeCanvas.addEventListener('pointerdown', (e) => {
   if (!chkCursors.checked) return;
+  const hit = cursorAt(scopeMouse(e));
+  if (hit) {
+    draggedCursor = hit;
+    scopeCanvas.setPointerCapture(e.pointerId);
+    e.preventDefault();
+  }
+});
+scopeCanvas.addEventListener('pointermove', (e) => {
+  if (!chkCursors.checked) {
+    scopeCanvas.style.cursor = '';
+    return;
+  }
   const pos = scopeMouse(e);
   if (draggedCursor) {
     const { divX, divY, centerY } = scopeGeometry;
     const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
     if (draggedCursor[0] === 'x') scopeCursors[draggedCursor] = clamp(pos.x / divX, 0, ScopeMath.X_DIVS);
     else scopeCursors[draggedCursor] = clamp((centerY - pos.y) / divY, -ScopeMath.Y_DIVS / 2, ScopeMath.Y_DIVS / 2);
+    syncCursorSliders();
   } else {
     const hit = cursorAt(pos);
     scopeCanvas.style.cursor = hit ? (hit[0] === 'x' ? 'ew-resize' : 'ns-resize') : '';
   }
 });
+function releaseCursorDrag(e) {
+  if (draggedCursor && scopeCanvas.hasPointerCapture && scopeCanvas.hasPointerCapture(e.pointerId)) {
+    scopeCanvas.releasePointerCapture(e.pointerId);
+  }
+  draggedCursor = null;
+}
+scopeCanvas.addEventListener('pointerup', releaseCursorDrag);
+scopeCanvas.addEventListener('pointercancel', releaseCursorDrag);
 window.addEventListener('mouseup', () => { draggedCursor = null; });
 
 function drawCursors(centerY, divX, divY, width, height) {
@@ -1516,23 +1584,36 @@ function drawCursors(centerY, divX, divY, width, height) {
   scopeCtx.save();
   scopeCtx.strokeStyle = '#f472b6';
   scopeCtx.fillStyle = '#f472b6';
-  scopeCtx.lineWidth = 1;
+  scopeCtx.lineWidth = 1.5;
   scopeCtx.setLineDash([6, 4]);
-  scopeCtx.font = '11px Cascadia Code, monospace';
+  scopeCtx.font = 'bold 11px Cascadia Code, monospace';
   scopeCtx.beginPath();
-  for (const [key, label] of [['x1', 'X1'], ['x2', 'X2']]) {
+  for (const [key] of [['x1'], ['x2']]) {
     const x = scopeCursors[key] * divX;
     scopeCtx.moveTo(x, 0);
     scopeCtx.lineTo(x, height);
-    scopeCtx.fillText(label, x + 4, 12);
   }
-  for (const [key, label] of [['y1', 'Y1'], ['y2', 'Y2']]) {
+  for (const [key] of [['y1'], ['y2']]) {
     const y = centerY - scopeCursors[key] * divY;
     scopeCtx.moveTo(0, y);
     scopeCtx.lineTo(width, y);
-    scopeCtx.fillText(label, width - 22, y - 4);
   }
   scopeCtx.stroke();
+  scopeCtx.setLineDash([]);
+  for (const [key, label] of [['x1', 'X1'], ['x2', 'X2']]) {
+    const x = Math.min(width - 26, Math.max(2, scopeCursors[key] * divX - 12));
+    scopeCtx.fillStyle = 'rgba(244, 114, 182, 0.9)';
+    scopeCtx.fillRect(x, 2, 24, 16);
+    scopeCtx.fillStyle = '#030610';
+    scopeCtx.fillText(label, x + 5, 14);
+  }
+  for (const [key, label] of [['y1', 'Y1'], ['y2', 'Y2']]) {
+    const y = Math.min(height - 18, Math.max(2, centerY - scopeCursors[key] * divY - 8));
+    scopeCtx.fillStyle = 'rgba(244, 114, 182, 0.9)';
+    scopeCtx.fillRect(width - 28, y, 26, 16);
+    scopeCtx.fillStyle = '#030610';
+    scopeCtx.fillText(label, width - 22, y + 12);
+  }
   scopeCtx.restore();
 }
 
@@ -1714,11 +1795,12 @@ function updateScopeReadouts(live) {
   const none = '--';
 
   // Cursor table: time from the left edge of the screen, voltage from the zero line of the chosen channel
-  const cursorVdiv = vdiv[selCursorCh.value];
-  if (chkCursors.checked && live && cursorVdiv && tbNs) {
-    const r = ScopeMath.cursorReadout(scopeCursors, cursorVdiv, tbNs);
+  const cursorVdiv = (live && vdiv[selCursorCh.value]) ? vdiv[selCursorCh.value] : (selCursorCh.value === '2' ? ch2Scale : ch1Scale) * 1000;
+  const cursorTbNs = (live && tbNs) ? tbNs : timebaseVal * 1e6;
+  if (chkCursors.checked && cursorVdiv && cursorTbNs) {
+    const r = ScopeMath.cursorReadout(scopeCursors, cursorVdiv, cursorTbNs);
     setCells('cur', {
-      X1: ScopeMath.formatTime(scopeCursors.x1 * tbNs), X2: ScopeMath.formatTime(scopeCursors.x2 * tbNs),
+      X1: ScopeMath.formatTime(scopeCursors.x1 * cursorTbNs), X2: ScopeMath.formatTime(scopeCursors.x2 * cursorTbNs),
       Dx: ScopeMath.formatTime(r.dtNs), Y1: ScopeMath.formatVoltage(r.v1Mv), Y2: ScopeMath.formatVoltage(r.v2Mv),
       Dy: ScopeMath.formatVoltage(r.dvMv), Freq: ScopeMath.formatFreq(r.freqHz)
     });
@@ -2994,6 +3076,46 @@ if (rngLiveGenDuty) {
 }
 
 drawDdsPreview(liveGenWave, liveGenDuty);
+
+function sendLiveGenSweep() {
+  const selSweep = document.getElementById('selLiveGenSweepMode');
+  const numMs = document.getElementById('numLiveGenSweepMs');
+  const numStart = document.getElementById('numLiveGenSweepStart');
+  const numStop = document.getElementById('numLiveGenSweepStop');
+  const selFm = document.getElementById('selLiveGenFmMode');
+  const mode = Math.max(0, Math.min(2, parseInt(selSweep?.value, 10) || 0));
+  const ms = Math.max(1, Math.min(9999, parseInt(numMs?.value, 10) || 1000));
+  const start = Math.max(1, Math.min(2000000, parseInt(numStart?.value, 10) || 100));
+  const stop = Math.max(1, Math.min(2000000, parseInt(numStop?.value, 10) || 10000));
+  if (numMs) numMs.value = ms;
+  if (numStart) numStart.value = start;
+  if (numStop) numStop.value = stop;
+  if (mode > 0 && selFm) selFm.value = '0';
+  if (window.api && window.api.sendDmmCommand) {
+    window.api.sendDmmCommand(`GEN:SWEEP:${mode},${ms},${start},${stop}\n`);
+  }
+}
+
+function sendLiveGenFm() {
+  const selFm = document.getElementById('selLiveGenFmMode');
+  const selWave = document.getElementById('selLiveGenFmWave');
+  const numHz = document.getElementById('numLiveGenFmFreq');
+  const selSweep = document.getElementById('selLiveGenSweepMode');
+  const mode = Math.max(0, Math.min(1, parseInt(selFm?.value, 10) || 0));
+  const wave = Math.max(0, Math.min(2, parseInt(selWave?.value, 10) || 0));
+  const hz = Math.max(1, Math.min(10, parseInt(numHz?.value, 10) || 5));
+  if (numHz) numHz.value = hz;
+  if (mode > 0 && selSweep) selSweep.value = '0';
+  if (window.api && window.api.sendDmmCommand) {
+    window.api.sendDmmCommand(`GEN:FM:${mode},${wave},${hz}\n`);
+  }
+}
+
+document.getElementById('selLiveGenSweepMode')?.addEventListener('change', sendLiveGenSweep);
+document.getElementById('btnLiveGenSweepApply')?.addEventListener('click', sendLiveGenSweep);
+document.getElementById('selLiveGenFmMode')?.addEventListener('change', sendLiveGenFm);
+document.getElementById('selLiveGenFmWave')?.addEventListener('change', sendLiveGenFm);
+document.getElementById('btnLiveGenFmApply')?.addEventListener('click', sendLiveGenFm);
 
 // Remote Keypad
 document.querySelectorAll('.btn-remote-key[data-key]').forEach(btn => {

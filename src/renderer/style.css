@@ -1775,6 +1775,66 @@ body.live-link [data-subpane="gen"] .slider-group { display: none; }
   color: #052e16;
 }
 
+.dds-mod-grid {
+  margin-top: 10px;
+  padding-top: 8px;
+  border-top: 1px solid rgba(148, 163, 184, 0.16);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.dds-mod-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: flex-end;
+}
+
+.dds-mod-field {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  font-size: 11px;
+  color: #94a3b8;
+  min-width: 82px;
+  flex: 1 1 82px;
+}
+
+.dds-mod-field .dds-freq-input,
+.dds-mod-field .dds-select {
+  width: 100%;
+  min-width: 0;
+}
+
+.cursor-hint {
+  font-size: 11px;
+  color: #94a3b8;
+  margin-bottom: 6px;
+}
+
+.cursor-sliders {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px 10px;
+  margin-top: 8px;
+}
+
+.cursor-sliders label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  font-family: var(--font-mono);
+  color: #f472b6;
+}
+
+.cursor-sliders input[type="range"] {
+  flex: 1;
+  min-width: 0;
+  accent-color: #f472b6;
+}
+
 /* ==========================================
    2C23T FIRMWARE FLASHER MODAL
    ========================================== */
