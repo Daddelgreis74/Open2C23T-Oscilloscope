@@ -4,7 +4,7 @@
 
 [![Platform](https://img.shields.io/badge/Platform-Windows%2010%20%7C%2011%20%7C%20Android-00f2fe.svg)](#)
 [![License: MIT / GPLv3](https://img.shields.io/badge/License-MIT%20%2F%20GPLv3%20(firmware)-blue.svg)](LICENSE)
-[![Release](https://img.shields.io/badge/Release-v1.5.0-10b981.svg)](https://github.com/Daddelgreis74/Open2C23T-Oscilloscope/releases/tag/v1.5.0)
+[![Release](https://img.shields.io/badge/Release-v1.6.0-10b981.svg)](https://github.com/Daddelgreis74/Open2C23T-Oscilloscope/releases/tag/v1.6.0)
 
 🇬🇧 **English** · 🇩🇪 [Deutsch](README.de.md) · 🇫🇷 [Français](README.fr.md)
 
@@ -39,10 +39,10 @@
   * Audible PC continuity buzzer, continuous real-time trend plot with auto-scaling, Min/Max/Avg statistics, 1-click CSV export, and automatic 5 MB telemetry log rotation (`dmm_telemetry.log` → `.old`).
 * **🔬 Dual-Channel 60 FPS Oscilloscope Lab:**
   * Live hardware telemetry over USB-CDC (`CH1` yellow, `CH2` cyan/blue) with hardware ground markers and precision calibration (`12 div` horizontal, `754 / 20000` vertical factor).
-  * Time/Div (`500 µs` – `10 ms`) and Volts/Div controls, `XY` mode, `CH1 ± CH2` math trace, plus on-device **`FREE` trigger**, **`AUTO` long-press baseline zero calibration**, and **`CH1` long-press Analytical/Math menu** (`FFT`, **Bode plot**).
+  * Time/Div (`500 µs` – `10 ms`) and Volts/Div controls, `XY` mode, `CH1 ± CH2` math trace, plus on-device **1 px traces**, **zoom in held / `SINGLE` captures (`◀▶`)**, **direct `▲▼` V/div**, **`FREE` trigger**, **`AUTO` long-press baseline zero calibration**, and **`CH1` long-press Analytical/Math menu** (`FFT`, **Bode plot**).
   * Live FFT spectrum analyzer, phosphor persistence glow, synchronized measurements ($V_{pp}$, $V_{rms}$, frequency), protocol bus decoders (`UART`, `I2C`, `SPI`), dual measurement cursors, and capture history with reference overlay & CSV export.
 * **⚡ Arbitrary Waveform Studio (ARBT Designer):**
-  * Interactive waveform editor (freehand drawing or Sine, Square, Triangle, Sawtooth, ECG pulse, Noise presets) with 1-click `.CSV` export straight to the 2C23T USB storage, plus on-device **`CH1` long-press Sweep & FM modulation**.
+  * Interactive waveform editor (freehand drawing or Sine, Square, Triangle, Sawtooth, ECG pulse, Noise presets) with 1-click `.CSV` export straight to the 2C23T USB storage, plus on-device **7-digit whole-Hz editor (`1 Hz`–`2,000,000 Hz`)**, saved amplitude, and **`CH1` long-press Sweep & FM modulation**.
 * **📱 Android Tablet Companion App (10" USB-OTG, Kotlin / Jetpack Compose):**
   * Full-screen 10-inch mobile workstation over USB-OTG: DMM (`AUTO DC` / `AUTO AC`, `RANGE: AUTO/MAN`, bidirectional `HOLD` & `REL Δ` sync), dual-channel oscilloscope with zoom & pan, signal generator, and built-in GitHub in-app `.apk` updater.
 * **📸 Live Screenshot & Capture Archive:**
@@ -63,7 +63,7 @@ This repository unifies both components in a single monorepo with a synchronized
 |---|---|---|---|
 | `src/`, `assets/` | **Open2C23T-Oscilloscope** (Electron Windows Desktop Suite) | MIT ([LICENSE](LICENSE)) | Live DMM/Scope/DDS lab, Target Alarm, Firmware Flasher (`Open2C23T`/`OpenScope`), Windows NSIS Setup & Portable `.exe` |
 | `android-app/` | **Open2C23T-Oscilloscope Android** (Kotlin / Jetpack Compose) | MIT ([LICENSE](LICENSE)) | 10" USB-OTG workstation (DMM `AUTO DC/AC`, `HOLD`/`REL Δ` sync, Scope zoom/pan, Gen) & signed `.apk` in-app updater |
-| `firmware/` | **Open2C23T** (GPLv3 fork of `OpenScope-2C23T`) | GPLv3 ([firmware/LICENSE.md](firmware/LICENSE.md)) | **Procedural Open2C23T boot splash** (~1.05 KiB Flash / `0 B` RAM), **`CH1` DMM stats reset**, natural low-current decimals, bidirectional `HOLD`/`REL Δ` sync, `AUTO` DC/AC display, faster **HW4.0 `PC9` continuity beep** (`#63`), **HW4.0 `0x080C0000` Bootlogo Protection** (`#61`), USB-MSC Windows refresh fix (`#67`), `HW4.0` & `<HW4.0` `.bin` + `SHA256SUMS.txt` |
+| `firmware/` | **Open2C23T** (GPLv3 fork of `OpenScope-2C23T`) | GPLv3 ([firmware/LICENSE.md](firmware/LICENSE.md)) | Based on **OpenScope `v2026.12.9`**: **Procedural Open2C23T boot splash** (~1.05 KiB Flash / `0 B` RAM), **held/SINGLE Y-T zoom**, **direct `▲▼` V/div**, **1 px traces**, **7-digit Hz editor**, **fail-safe settings writes**, **`CH1` DMM stats reset**, natural low-current decimals, bidirectional `HOLD`/`REL Δ` sync, `AUTO` DC/AC display, faster **HW4.0 `PC9` continuity beep**, and USB-MSC Windows refresh fix; `HW4.0` & `<HW4.0` `.bin` + `SHA256SUMS.txt` |
 
 Every push or release tag (`v*`) automatically runs all Studio unit tests (`npm test`, `117` tests), all firmware sanitizer & layout tests (`make -C firmware test`), and bundles desktop installers, the Android APK, and firmware binaries into one unified GitHub Release.
 
@@ -81,17 +81,17 @@ To add a language, copy `src/i18n/locales/en.js`, translate all values, register
 
 ---
 
-## 🚀 Installation & Downloads (`v1.5.0`)
+## 🚀 Installation & Downloads (`v1.6.0`)
 
-Download the latest unified release from [GitHub Releases (`v1.5.0`)](https://github.com/Daddelgreis74/Open2C23T-Oscilloscope/releases/tag/v1.5.0):
+Download the latest unified release from [GitHub Releases (`v1.6.0`)](https://github.com/Daddelgreis74/Open2C23T-Oscilloscope/releases/tag/v1.6.0):
 
-* **Windows Installer (NSIS):** [`Open2C23T-Oscilloscope.Setup.1.5.0.exe`](https://github.com/Daddelgreis74/Open2C23T-Oscilloscope/releases/download/v1.5.0/Open2C23T-Oscilloscope.Setup.1.5.0.exe) (Desktop Icon & Start Menu integration)
-* **Windows Portable:** [`Open2C23T-Oscilloscope-Portable-1.5.0.exe`](https://github.com/Daddelgreis74/Open2C23T-Oscilloscope/releases/download/v1.5.0/Open2C23T-Oscilloscope-Portable-1.5.0.exe) (Single self-contained `.exe`)
-* **Android Tablet App (`.apk`):** [`Open2C23T-Oscilloscope-Android-1.5.0.apk`](https://github.com/Daddelgreis74/Open2C23T-Oscilloscope/releases/download/v1.5.0/Open2C23T-Oscilloscope-Android-1.5.0.apk) (10-inch USB-OTG Companion)
-* **Open2C23T Firmware (`HW4.0`, `0x08007000`):** [`F2C23T-v1.5.0-HW4.0-08007000.bin`](https://github.com/Daddelgreis74/Open2C23T-Oscilloscope/releases/download/v1.5.0/F2C23T-v1.5.0-HW4.0-08007000.bin)
-* **Open2C23T Firmware (`<HW4.0`, `0x08008000`):** [`F2C23T-v1.5.0-08008000.bin`](https://github.com/Daddelgreis74/Open2C23T-Oscilloscope/releases/download/v1.5.0/F2C23T-v1.5.0-08008000.bin)
-* **User Manuals (PDF):** [`Open2C23T-Oscilloscope_User_Manual.pdf`](https://github.com/Daddelgreis74/Open2C23T-Oscilloscope/releases/download/v1.5.0/Open2C23T-Oscilloscope_User_Manual.pdf) · [`Open2C23T-Oscilloscope_Bedienungsanleitung.pdf`](https://github.com/Daddelgreis74/Open2C23T-Oscilloscope/releases/download/v1.5.0/Open2C23T-Oscilloscope_Bedienungsanleitung.pdf)
-* **Firmware Checksums:** [`SHA256SUMS.txt`](https://github.com/Daddelgreis74/Open2C23T-Oscilloscope/releases/download/v1.5.0/SHA256SUMS.txt)
+* **Windows Installer (NSIS):** [`Open2C23T-Oscilloscope.Setup.1.6.0.exe`](https://github.com/Daddelgreis74/Open2C23T-Oscilloscope/releases/download/v1.6.0/Open2C23T-Oscilloscope.Setup.1.6.0.exe) (Desktop Icon & Start Menu integration)
+* **Windows Portable:** [`Open2C23T-Oscilloscope-Portable-1.6.0.exe`](https://github.com/Daddelgreis74/Open2C23T-Oscilloscope/releases/download/v1.6.0/Open2C23T-Oscilloscope-Portable-1.6.0.exe) (Single self-contained `.exe`)
+* **Android Tablet App (`.apk`):** [`Open2C23T-Oscilloscope-Android-1.6.0.apk`](https://github.com/Daddelgreis74/Open2C23T-Oscilloscope/releases/download/v1.6.0/Open2C23T-Oscilloscope-Android-1.6.0.apk) (10-inch USB-OTG Companion)
+* **Open2C23T Firmware (`HW4.0`, `0x08007000`):** [`F2C23T-v1.6.0-HW4.0-08007000.bin`](https://github.com/Daddelgreis74/Open2C23T-Oscilloscope/releases/download/v1.6.0/F2C23T-v1.6.0-HW4.0-08007000.bin)
+* **Open2C23T Firmware (`<HW4.0`, `0x08008000`):** [`F2C23T-v1.6.0-08008000.bin`](https://github.com/Daddelgreis74/Open2C23T-Oscilloscope/releases/download/v1.6.0/F2C23T-v1.6.0-08008000.bin)
+* **User Manuals (PDF):** [`Open2C23T-Oscilloscope_User_Manual.pdf`](https://github.com/Daddelgreis74/Open2C23T-Oscilloscope/releases/download/v1.6.0/Open2C23T-Oscilloscope_User_Manual.pdf) · [`Open2C23T-Oscilloscope_Bedienungsanleitung.pdf`](https://github.com/Daddelgreis74/Open2C23T-Oscilloscope/releases/download/v1.6.0/Open2C23T-Oscilloscope_Bedienungsanleitung.pdf)
+* **Firmware Checksums:** [`SHA256SUMS.txt`](https://github.com/Daddelgreis74/Open2C23T-Oscilloscope/releases/download/v1.6.0/SHA256SUMS.txt)
 
 > You can also download and flash **Open2C23T** or **OpenScope** firmware directly inside **Open2C23T-Oscilloscope** using the **⚡ 2C23T Firmware** modal.
 

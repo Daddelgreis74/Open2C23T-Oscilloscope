@@ -290,8 +290,6 @@ static void default_value_for_mode(uint8_t mode, char out[10]) {
         text_copy(out, "L1UE", 10);
     } else if (mode == 8u) {
         text_copy(out, "0000", 10);
-    } else if (mode == 12u) {
-        text_copy(out, "0.0000", 10);
     } else {
         text_copy(out, "0.000", 10);
     }
@@ -608,7 +606,8 @@ static dmm_frame_result_t parse_frame(const uint8_t frame[DMM_FRAME_LEN]) {
         return 0;
     }
 
-    uint8_t new_ac = (uint8_t)(frame[2] & 0x01u);
+    uint8_t new_ac = dmm_current_mode == 0u && unit_is_voltage(new_unit) &&
+                     !text_equal(new_value, "AUTO") && (frame[2] & 0x01u);
     changed = (uint8_t)(!dmm_valid || dmm_synthetic_valid || !text_equal(new_value, dmm_value) ||
                         !text_equal(new_unit, dmm_unit) || new_fahrenheit != dmm_unit_fahrenheit ||
                         new_ac != dmm_reading_ac);

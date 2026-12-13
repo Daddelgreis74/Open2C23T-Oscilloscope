@@ -62,7 +62,8 @@ static void render(ui_render_job_t job) {
     current_render_job = job;
     full_scene_clear = 0;
     memcpy(previous_frame, frame_buffer, sizeof(previous_frame));
-    lcd_render(ui_render_dispatch, 0);
+    if (dmm_prepare_render(job)) lcd_render(ui_render_dispatch, 0);
+    else dirty_reset();
 
     for (uint16_t y = 0; y < LCD_HEIGHT; ++y) {
         for (uint16_t x = 0; x < LCD_WIDTH; ++x) {
@@ -115,6 +116,106 @@ static void test_low_current_bar(void) {
     render(UI_RENDER_FULL);
     assert(frame_buffer[y * LCD_WIDTH + DMM_IN_X + 100u] == D_TRACK);
     assert(frame_buffer[y * LCD_WIDTH + DMM_IN_X + 200u] == D_ACCENT);
+}
+
+static void test_gen_frequency_layout(void) {
+    uint16_t digit_w = gfx_text_width(&font_medium, "0");
+    uint16_t comma_w = gfx_text_width(&font_medium, ",");
+    assert(5u + GEN_FREQ_EDIT_DIGITS * digit_w + 2u * comma_w + 2u + gfx_text_width(&font_small, "Hz") <= GEN_FREQ_CHIP_W - 4u);
+    assert(12u + GEN_DUTY_EDIT_DIGITS * digit_w + 2u + gfx_text_width(&font_medium, "%") <= GEN_DUTY_CHIP_W - 3u);
+    assert(18u + GEN_AMP_EDIT_DIGITS * digit_w + 2u + gfx_text_width(&font_medium, ".V") <= GEN_AMP_CHIP_W - 3u);
+    assert(GEN_OUTPUT_X + GEN_OUTPUT_W == LCD_WIDTH - GEN_PARAM_ROW_X);
+
+    ui.mode = UI_MODE_GEN;
+    ui.overlay = UI_OVERLAY_NONE;
+    ui.gen_wave = SIGGEN_WAVE_SQUARE;
+    ui.gen_param = GEN_PARAM_FREQ;
+    ui.gen_freq_hz = GEN_MAX_FREQ_HZ;
+    gen_freq_edit_pos = GEN_FREQ_EDIT_DIGITS - 1u;
+    render(UI_RENDER_FULL);
+    uint16_t first_digit = GEN_PARAM_ROW_X + GEN_WAVE_CHIP_W + GEN_PARAM_CHIP_GAP + 5u;
+    uint16_t commas[] = {first_digit + digit_w, first_digit + 4u * digit_w + comma_w};
+    uint16_t fill = gfx_blend(D_GEN, D_BG, 3);
+    for (size_t i = 0; i < sizeof(commas) / sizeof(commas[0]); ++i) {
+        unsigned ink = 0;
+        for (uint16_t y = Y_SOFT + 26u; y < Y_SOFT + 33u; ++y) {
+            for (uint16_t x = commas[i]; x < commas[i] + comma_w; ++x) {
+                ink += frame_buffer[y * LCD_WIDTH + x] != fill;
+            }
+        }
+        assert(ink);
+    }
+    static const uint16_t gaps[] = {
+        GEN_PARAM_ROW_X + GEN_WAVE_CHIP_W,
+        GEN_PARAM_ROW_X + GEN_WAVE_CHIP_W + GEN_PARAM_CHIP_GAP + GEN_FREQ_CHIP_W,
+        GEN_OUTPUT_X - GEN_PARAM_CHIP_GAP,
+    };
+    for (uint16_t y = Y_SOFT + 4u; y < Y_SOFT + 36u; ++y) {
+        for (size_t i = 0; i < sizeof(gaps) / sizeof(gaps[0]); ++i) {
+            for (uint16_t x = gaps[i]; x < gaps[i] + GEN_PARAM_CHIP_GAP; ++x) {
+                assert(frame_buffer[y * LCD_WIDTH + x] == D_BG);
+            }
+        }
+    }
+}
+
+static void assert_dmm_matches_full(void) {
+    render(UI_RENDER_FULL);
+    assert(!memcmp(previous_frame, frame_buffer, sizeof(previous_frame)));
+}
+
+static void test_dmm_damage(void) {
+    low_current_reading("5000", 0);
+    dmm_stats_update();
+    dmm_running_add(&dmm_stats.run, 4000 * DMM_VALUE_SCALE);
+    dmm_running_add(&dmm_stats.run, 6000 * DMM_VALUE_SCALE);
+    render(UI_RENDER_FULL);
+    dmm_running_add(&dmm_stats.run, 5000 * DMM_VALUE_SCALE + 4);
+    render(UI_RENDER_DMM_READING);
+    assert(!dirty_count);
+    dmm_running_add(&dmm_stats.run, 5900 * DMM_VALUE_SCALE);
+    render(UI_RENDER_DMM_READING);
+    assert(dmm_damage == (DMM_DRAW_STAT << 1) && dirty_count == 1);
+    assert(dirty_rects[0].x0 == DMM_X + DMM_STAT_STEP && dirty_rects[0].y0 == DMM_STATS_Y);
+    assert_dmm_matches_full();
+
+    low_current_reading("5001", 0);
+    render(UI_RENDER_DMM_READING);
+    assert((dmm_damage & DMM_DRAW_CARD) == DMM_DRAW_VALUE);
+    assert_dmm_matches_full();
+    low_current_reading("1234", 2);
+    render(UI_RENDER_DMM_READING);
+    assert(dmm_damage & DMM_DRAW_BAR);
+    assert_dmm_matches_full();
+
+    dmm_wire_mode = ui.dmm_mode = DMM_MODE_DCV;
+    strcpy(dmm_unit, "V");
+    strcpy(dmm_value, "1.000");
+    assert(parse_fixed_units(dmm_value, &dmm_value_fixed));
+    dmm_toggle_hold();
+    assert(dmm_hold_active);
+    render(UI_RENDER_FULL);
+    strcpy(dmm_value, "2.000");
+    assert(parse_fixed_units(dmm_value, &dmm_value_fixed));
+    render(UI_RENDER_DMM_READING);
+    assert(!dirty_count);
+    strcpy(dmm_value, "65.00");
+    assert(parse_fixed_units(dmm_value, &dmm_value_fixed));
+    render(UI_RENDER_DMM_READING);
+    assert((dmm_damage & DMM_DRAW_CARD) == DMM_DRAW_CARD);
+    assert_dmm_matches_full();
+
+    ui.dmm_mode = DMM_MODE_LIVE;
+    dmm_live_wire_alert = 0;
+    render(UI_RENDER_FULL);
+    render(UI_RENDER_DMM_READING);
+    assert(!dirty_count);
+    dmm_live_wire_alert = 1;
+    render(UI_RENDER_DMM_READING);
+    assert(dirty_count > 0);
+    assert_dmm_matches_full();
+    dmm_live_wire_alert = 0;
+    dmm_toggle_hold();
 }
 
 static void test_bar_ratios(void) {
@@ -349,19 +450,51 @@ static void test_scope_trace_columns(void) {
     scope_column_t columns[sizeof(samples)];
     for (unsigned i=0; i<sizeof(samples); ++i)
         columns[i] = scope_column(samples[i], samples[i + (i+1u < sizeof(samples))]);
-    for (uint8_t extra = 0; extra <= 1; ++extra) {
-        memset(frame_buffer, 0, sizeof(frame_buffer));
-        host_display_begin_render();
-        scope_draw_columns(columns, sizeof(samples), 9, 29, 216, extra, C_CH1);
-        for (unsigned x = 0; x < LCD_WIDTH; ++x) {
-            for (unsigned y = 0; y < LCD_HEIGHT; ++y) {
-                int lit = 0;
-                if (x >= 9 && x < 311 && y >= 29 && y <= 216) {
-                    unsigned i = x - 9, a = samples[i];
-                    unsigned b = i + 1 < sizeof(samples) ? samples[i + 1] : a;
-                    lit = y >= (a < b ? a : b) && y <= (a > b ? a : b) + extra;
-                }
-                assert(frame_buffer[y * LCD_WIDTH + x] == (lit ? C_CH1 : 0));
+    memset(frame_buffer, 0, sizeof(frame_buffer));
+    host_display_begin_render();
+    scope_draw_columns(columns, sizeof(samples), 9, 29, 216, C_CH1);
+    for (unsigned x = 0; x < LCD_WIDTH; ++x) {
+        for (unsigned y = 0; y < LCD_HEIGHT; ++y) {
+            int lit = 0;
+            if (x >= 9 && x < 311 && y >= 29 && y <= 216) {
+                unsigned i = x - 9, a = samples[i];
+                unsigned b = i + 1 < sizeof(samples) ? samples[i + 1] : a;
+                lit = y >= (a < b ? a : b) && y <= (a > b ? a : b);
+            }
+            assert(frame_buffer[y * LCD_WIDTH + x] == (lit ? C_CH1 : 0));
+        }
+    }
+}
+
+static void test_single_pixel_traces(void) {
+    ui.mode = UI_MODE_SCOPE;
+    ui.overlay = UI_OVERLAY_NONE;
+    ui.chrome_visible = ui.softkeys_ms = 0;
+    ui.scope_display = SCOPE_DISPLAY_YT;
+    ui.scope_afterglow = 0;
+    ui.scope_cursor_mode = SCOPE_CURSOR_OFF;
+    ui.scope_trigger_mode = SCOPE_TRIGGER_FREE;
+    scope_clear_menus();
+    scope_math_mode = scope_hide_traces = scope_fft_src = scope_measure_visible = 0;
+    scope_ch_enabled[0] = scope_ch_enabled[1] = ui.running = scope_frame_valid = 1;
+    scope_ch_pos[0] = scope_ch_pos[1] = 0;
+    scope_h_pos = scope_roll_display_offset = 0;
+    memset(scope_samples, 128, sizeof(scope_samples));
+    memset(scope_slow_roll_raw, 128, sizeof(scope_slow_roll_raw));
+    scope_slow_roll_count = SCOPE_SLOW_ROLL_MAX_POINTS;
+
+    for (uint8_t roll = 0; roll < 2; ++roll) {
+        ui.scope_timebase = roll ? SCOPE_TIMEBASE_COUNT - 1u : SCOPE_TIMEBASE_DEFAULT;
+        assert(scope_slow_roll_active() == roll);
+        scope_trace_invalidate();
+        render(UI_RENDER_FULL);
+        for (uint8_t ch = 0; ch < 2; ++ch) {
+            int16_t y = scope_channel_base_center_for(ch);
+            uint16_t color = ch ? C_CH2 : C_CH1;
+            for (unsigned x = PLOT_X + 20u; x < PLOT_X + PLOT_W - 20u; ++x) {
+                assert(frame_buffer[y * LCD_WIDTH + x] == color);
+                assert(frame_buffer[(y - 1) * LCD_WIDTH + x] != color);
+                assert(frame_buffer[(y + 1) * LCD_WIDTH + x] != color);
             }
         }
     }
@@ -702,6 +835,8 @@ int main(void) {
     test_held_arrow_does_not_race_through_meter_modes();
     test_menu_back_to_same_tool_keeps_state();
     test_low_current_bar();
+    test_gen_frequency_layout();
+    test_dmm_damage();
     test_bar_ratios();
     test_status_snapshot();
     test_fw_update_error_overlay_times_out();
@@ -711,6 +846,7 @@ int main(void) {
     test_trigger_labels();
     test_trigger_line_position();
     test_scope_trace_columns();
+    test_single_pixel_traces();
     test_dense_trace();
     test_roll_damage();
     test_roll_trigger_tag_follows_pills();

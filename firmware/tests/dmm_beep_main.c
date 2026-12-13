@@ -34,10 +34,6 @@ void siggen_shutdown(void) {}
 void dmm_init(void) {}
 void lcd_init(void) {}
 void lcd_display_on(void) {}
-void lcd_defer_panel(uint8_t defer) { (void)defer; }
-void lcd_render(lcd_render_fn_t render, void *ctx) { (void)render; (void)ctx; }
-void lcd_flush_pending(void) {}
-void boot_splash_render(void *ctx) { (void)ctx; }
 void usb_msc_init(void) {}
 void usb_msc_poll(void) {}
 static uint8_t s_usb_cdc_ready = 1;
@@ -52,7 +48,7 @@ void usb_cdc_send_bytes(const uint8_t *data, uint16_t len) {
 }
 void ui_init(void) {}
 void ui_redraw(void) {}
-const char *ui_firmware_version(void) { return "v2026.12.5"; }
+const char *ui_firmware_version(void) { return "v2026.12.9"; }
 void ui_set_load_sample(uint32_t a, uint32_t b) { (void)a; (void)b; }
 dmm_frame_result_t dmm_poll(void) { return DMM_FRAME_NONE; }
 void ui_dmm_measurement_updated(uint8_t c) { (void)c; }

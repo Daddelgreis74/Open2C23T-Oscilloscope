@@ -9,7 +9,7 @@ const SCREENSHOTS_DIR = path.join(ROOT, 'firmware', 'docs', 'screenshots');
 const DOCS_DIR = path.join(ROOT, 'docs');
 const IMAGES_DIR = path.join(DOCS_DIR, 'images');
 
-const VERSION = 'v1.5.0';
+const VERSION = 'v1.6.0';
 
 function findBrowser() {
   const candidates = [
@@ -321,7 +321,7 @@ const LOCALES = {
       ['Oszilloskop', `${keyBadge('▶‖ OK', 'key-blue')} kurz`, 'Wechselt zwischen <strong>RUN</strong> und <strong>HOLD</strong>, ohne Trigger- oder Cursor-Einstellungen zu verändern.'],
       ['Oszilloskop', `${keyBadge('AUTO', 'key-amber')} kurz / lang`, '<strong>Kurz:</strong> Auto-Setup (bzw. Trigger auf 50 % im Trigger-Menü). <strong>Lang:</strong> Baseline-Nullabgleich (Tastspitzen an Masse legen!).'],
       ['Oszilloskop', `${keyBadge('F1', 'key-amber')} – ${keyBadge('F4', 'key-amber')} kurz`, '<strong>F1:</strong> Move (X/Y verschieben) · <strong>F2:</strong> Cursor · <strong>F3:</strong> Trigger (<code>AUTO</code>/<code>NORM</code>/<code>SINGLE</code>/<code>FREE</code>) · <strong>F4:</strong> Messwerte (True RMS).'],
-      ['Oszilloskop', `${keyBadge('SAVE', 'key-violet')} kurz · ${keyBadge('◀▶▲▼', 'key-gray')}`, '<strong>SAVE:</strong> Nachleuchten (Afterglow) ein/aus. <strong>Pfeile:</strong> Zeitbasis (◀▶), V/div bzw. Move/Trigger-Pegel (▲▼).'],
+      ['Oszilloskop', `${keyBadge('SAVE', 'key-violet')} kurz · ${keyBadge('◀▶▲▼', 'key-gray')}`, '<strong>SAVE:</strong> Nachleuchten ein/aus. <strong>◀▶:</strong> Zeitbasis (Live) bzw. <strong>Zoom in HOLD/SINGLE</strong> (▶‖ setzt Original-Zeitbasis). <strong>▲▼:</strong> Direktes <strong>V/div</strong> am aktiven Kanal bzw. Move/Trigger-Pegel im Menü.'],
     ],
     p2Shots: [
       { img: 'dmm-07-ac-high-voltage.png', cap: 'Hochspannung (&gt; 30 V AC)' },
@@ -333,7 +333,7 @@ const LOCALES = {
     genHeaders: ['Signalgenerator', 'Taste / Aktion', 'Beschreibung'],
     genRows: [
       ['Ausgang', `${keyBadge('▶‖ OK', 'key-blue')} kurz`, 'Schaltet den Signalgenerator-Ausgang ein oder aus (grüne Output-Karte).'],
-      ['Parameter', `${keyBadge('F1', 'key-amber')} – ${keyBadge('F4', 'key-amber')} · ${keyBadge('◀▶▲▼', 'key-gray')}`, '<strong>F1:</strong> Wellenform (16 Formen inkl. <code>ARBITRARY</code> CSV) · <strong>F2:</strong> Frequenz · <strong>F3:</strong> Duty-Cycle · <strong>F4:</strong> Amplitude. Ziffernweise mit ◀▶▲▼.'],
+      ['Parameter', `${keyBadge('F1', 'key-amber')} – ${keyBadge('F4', 'key-amber')} · ${keyBadge('◀▶▲▼', 'key-gray')}`, '<strong>F1:</strong> Wellenform (16 Formen inkl. <code>ARBITRARY</code> CSV) · <strong>F2:</strong> 7-stellige Frequenz (<code>1 Hz</code>–<code>2,000,000 Hz</code>) · <strong>F3:</strong> Duty-Cycle · <strong>F4:</strong> Amplitude (bleibt gespeichert).'],
       ['Sweep / FM', `${keyBadge('CH1', 'key-green')} lang`, 'Öffnet das Menü <strong>Sweep &amp; Modulation</strong> (linearer/logarithmischer Sweep sowie Sinus-/Dreieck-/Rechteck-FM).'],
       ['Arbitrary CSV', 'USB-Stammverzeichnis', 'CSV-Dateien (1–2048 Werte <code>0..255</code>, Dateiname ≤ 8 Zeichen + <code>.csv</code>, max. 8 Dateien) ins USB-Root kopieren und <code>ARBITRARY</code> wählen.'],
     ],
@@ -344,7 +344,7 @@ const LOCALES = {
       ['Startup Screen', 'Menü / DMM / Scope / Gen', 'Startbildschirm direkt nach dem Einschalten festlegen.'],
       ['Auto Sleep', 'OFF / Zeitintervall', 'Automatisches Abschalten bei längerer Inaktivität.'],
       ['Bootloader Export', '<code>boot_*.bin</code> + <code>.txt</code>', 'Schreibgeschütztes Backup des Bootloaders inkl. CRC32 ins USB-Root (vor Bestätigung USB sicher auswerfen!).'],
-      ['Factory Reset &amp; Info', 'Bestätigungsdialog', 'Werkseinstellungen zurücksetzen sowie Anzeige von Firmware-Version, Hardware-Revision &amp; freiem USB-Speicher.'],
+      ['Factory Reset &amp; Info', 'Bestätigungsdialog', 'Ausfallsicheres Speichern (Fallback auf letzte gültige Settings/Kalibrierung), Reset sowie Firmware-/HW-/USB-Info.'],
     ],
     sec4Title: '4. Sicherheitshinweise, Hardware-Revisionen &amp; Firmware-Update',
     safetyTitle: 'Sicherheit &amp; Multimeter-Hinweise:',
@@ -412,7 +412,7 @@ const LOCALES = {
       ['Oscilloscope', `${keyBadge('▶‖ OK', 'key-blue')} short`, 'Toggles <strong>RUN / HOLD</strong> without changing selected trigger or cursor settings.'],
       ['Oscilloscope', `${keyBadge('AUTO', 'key-amber')} short / long`, '<strong>Short:</strong> Auto-Setup (or 50 % trigger level in Trigger menu). <strong>Long:</strong> Baseline zero calibration (short probes to ground!).'],
       ['Oscilloscope', `${keyBadge('F1', 'key-amber')} – ${keyBadge('F4', 'key-amber')} short`, '<strong>F1:</strong> Move (X/Y offset) · <strong>F2:</strong> Cursors · <strong>F3:</strong> Trigger (<code>AUTO</code>/<code>NORM</code>/<code>SINGLE</code>/<code>FREE</code>) · <strong>F4:</strong> Measurements (True RMS).'],
-      ['Oscilloscope', `${keyBadge('SAVE', 'key-violet')} short · ${keyBadge('◀▶▲▼', 'key-gray')}`, '<strong>SAVE:</strong> Toggles persistence (Afterglow). <strong>Arrows:</strong> Timebase (◀▶), V/div or Move/Trigger level (▲▼).'],
+      ['Oscilloscope', `${keyBadge('SAVE', 'key-violet')} short · ${keyBadge('◀▶▲▼', 'key-gray')}`, '<strong>SAVE:</strong> Toggles persistence. <strong>◀▶:</strong> Timebase (Live) or <strong>Zoom in HOLD/SINGLE</strong> (▶‖ resumes original timebase). <strong>▲▼:</strong> Direct <strong>V/div</strong> for active channel, or Move/Trigger level in menus.'],
     ],
     p2Shots: [
       { img: 'dmm-07-ac-high-voltage.png', cap: 'High Voltage Alert (&gt; 30 V AC)' },
@@ -424,7 +424,7 @@ const LOCALES = {
     genHeaders: ['Generator', 'Button / Action', 'Description'],
     genRows: [
       ['Output', `${keyBadge('▶‖ OK', 'key-blue')} short`, 'Toggles signal generator output ON or OFF (green Output card).'],
-      ['Parameters', `${keyBadge('F1', 'key-amber')} – ${keyBadge('F4', 'key-amber')} · ${keyBadge('◀▶▲▼', 'key-gray')}`, '<strong>F1:</strong> Waveform (16 types incl. <code>ARBITRARY</code> CSV) · <strong>F2:</strong> Frequency · <strong>F3:</strong> Duty Cycle · <strong>F4:</strong> Amplitude. Edit digit-by-digit via ◀▶▲▼.'],
+      ['Parameters', `${keyBadge('F1', 'key-amber')} – ${keyBadge('F4', 'key-amber')} · ${keyBadge('◀▶▲▼', 'key-gray')}`, '<strong>F1:</strong> Waveform (16 types incl. <code>ARBITRARY</code> CSV) · <strong>F2:</strong> 7-digit Freq (<code>1 Hz</code>–<code>2,000,000 Hz</code>) · <strong>F3:</strong> Duty Cycle · <strong>F4:</strong> Amplitude (saved across restarts).'],
       ['Sweep / FM', `${keyBadge('CH1', 'key-green')} long`, 'Opens <strong>Sweep &amp; Modulation</strong> menu (linear/logarithmic sweep and sine/triangle/square FM).'],
       ['Arbitrary CSV', 'USB root folder', 'Copy CSV files (1–2048 integer samples <code>0..255</code>, filename ≤ 8 chars + <code>.csv</code>, max 8 files) to USB root and pick <code>ARBITRARY</code>.'],
     ],
@@ -435,7 +435,7 @@ const LOCALES = {
       ['Startup Screen', 'Menu / DMM / Scope / Gen', 'Selects which tool opens automatically on power-up.'],
       ['Auto Sleep', 'OFF / Timeout', 'Automatic power-saving sleep after idle period.'],
       ['Bootloader Export', '<code>boot_*.bin</code> + <code>.txt</code>', 'Read-only bootloader backup with CRC32 to USB root (safely eject USB before confirming!).'],
-      ['Factory Reset &amp; Info', 'Confirm dialog', 'Restores factory defaults and displays firmware version, hardware revision &amp; free USB space.'],
+      ['Factory Reset &amp; Info', 'Confirm dialog', 'Fail-safe flash writes (fallback to last verified settings/cal), factory reset, firmware/HW/USB info.'],
     ],
     sec4Title: '4. Safety Protections, Hardware Revisions &amp; Firmware Flashing',
     safetyTitle: 'Safety &amp; Multimeter Warnings:',

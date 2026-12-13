@@ -123,7 +123,9 @@ static void scope_shot(const char *name) {
 }
 
 static void shot(const char *name) {
-    draw_dmm();
+    dmm_readout_t readout;
+    dmm_make_readout(&readout);
+    draw_dmm(&readout);
     save(name);
 }
 
@@ -158,9 +160,12 @@ static void shoot_gen_amp_dc_mhz(void) {
     draw_generator_immersive(); save("gen-4");
     ui.gen_wave = SIGGEN_WAVE_DC;
     draw_generator_immersive(); save("gen-5-dc");
-    ui.gen_wave = SIGGEN_WAVE_SQUARE; ui.gen_freq_hz = 2000000u; gen_freq_sync_editor_unit();
+    ui.gen_wave = SIGGEN_WAVE_SQUARE; ui.gen_freq_hz = GEN_MAX_FREQ_HZ;
+    ui.gen_param = GEN_PARAM_FREQ; gen_freq_edit_pos = GEN_FREQ_EDIT_DIGITS - 1u;
     draw_generator_immersive(); save("gen-6-mhz");
-    ui.gen_wave = SIGGEN_WAVE_SINE; ui.gen_freq_hz = freq_hz; gen_freq_sync_editor_unit();
+    ui.gen_wave = SIGGEN_WAVE_SINE; ui.gen_freq_hz = GEN_MIN_FREQ_HZ;
+    draw_generator_immersive(); save("gen-7-hz");
+    ui.gen_freq_hz = freq_hz;
 }
 
 int main(void) {

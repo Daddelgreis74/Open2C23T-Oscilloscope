@@ -259,9 +259,11 @@ static void test_synthetic_readings(void) {
         assert(!dmm_diode_continuity_active() && !dmm_live_wire_active());
         assert(!dmm_baud_locked);
     }
-    setup(12);
-    dmm_apply_missing_uart_fallback();
-    assert(strcmp(dmm_live_display_value(), "0.0000") == 0);
+    for (uint8_t mode = DMM_MODE_AC_LO_CURR; mode <= DMM_MODE_DC_LO_CURR; ++mode) {
+        setup(mode);
+        dmm_apply_missing_uart_fallback();
+        assert(strcmp(dmm_live_display_value(), "0.000") == 0);
+    }
     setup(0);
     dmm_apply_missing_uart_fallback();
     assert(strcmp(dmm_live_display_value(), "AUTO") == 0);
@@ -718,16 +720,16 @@ static void test_hold_freezes_statistics(void) {
 // AUTO says what the meter detected, named from the unit in the frame.
 // Bit 0 of frame[2] distinguishes AC (1) from DC (0) for voltage readings.
 static void test_auto_title(void) {
-    static const char *const dc_voltage = "Auto \xC2\xB7 DC Voltage";
-    static const char *const ac_voltage = "Auto \xC2\xB7 AC Voltage";
+    static const char *const dc_voltage = "DC Voltage";
+    static const char *const ac_voltage = "AC Voltage";
     uint8_t frame[9];
 
     assert(!strcmp(dmm_auto_title("MV", "12.3", 0), dc_voltage));
     assert(!strcmp(dmm_auto_title("V", "230.4", 1), ac_voltage));
-    assert(!strcmp(dmm_auto_title("MOHM", "OPEN", 0), "Auto \xC2\xB7 Resistance"));
-    assert(!strcmp(dmm_auto_title("UF", "4.70", 0), "Auto \xC2\xB7 Capacitance"));
-    assert(!strcmp(dmm_auto_title("MA", "1.23", 0), "Auto \xC2\xB7 Current"));
-    assert(!strcmp(dmm_auto_title("DEG", "23", 0), "Auto \xC2\xB7 Temperature"));
+    assert(!strcmp(dmm_auto_title("MOHM", "OPEN", 0), "Resistance"));
+    assert(!strcmp(dmm_auto_title("UF", "4.70", 0), "Capacitance"));
+    assert(!strcmp(dmm_auto_title("MA", "1.23", 0), "Current"));
+    assert(!strcmp(dmm_auto_title("DEG", "23", 0), "Temperature"));
     assert(!strcmp(dmm_auto_title("V", "AUTO", 1), "Auto Detect"));
     assert(!strcmp(dmm_auto_title("", "12", 0), "Auto Detect"));
 
@@ -736,14 +738,27 @@ static void test_auto_title(void) {
     reading(0, "0507", 4, 0, 0, 2, "5.07", "V");
     assert(!dmm_reading_is_ac());
     assert(!strcmp(dmm_card_title(), dc_voltage));
+    dmm_stats_reset();
+    dmm_stats_update();
+    dmm_stats_update();
+    assert(dmm_stats.run.count == 2);
+    dmm_toggle_hold();
+    assert(dmm_hold_active);
     // Same numeric reading with frame[2] bit 0 set must report AC and mark changed.
     make_frame("0507", 4, 0, 0, 2, frame);
     frame[2] |= 0x01u;
     assert(parse_frame(frame) == DMM_FRAME_CHANGED);
     assert(dmm_reading_is_ac());
+    assert(!strcmp(dmm_card_title(), dc_voltage));
+    dmm_toggle_hold();
     assert(!strcmp(dmm_card_title(), ac_voltage));
+    dmm_stats_update();
+    assert(dmm_stats.run.count == 1);
     reading(0, "1204", 2, 0x40, 0x20, 0, "1.204", "KOHM");
-    assert(!strcmp(dmm_card_title(), "Auto \xC2\xB7 Resistance"));
+    assert(!strcmp(dmm_card_title(), "Resistance"));
+    make_frame("1204", 2, 0x40, 0x20, 0, frame);
+    frame[2] |= 0x01u;
+    assert(parse_frame(frame) == DMM_FRAME_REPEAT && !dmm_reading_is_ac());
     reading(1, "0507", 4, 0, 0, 2, "5.07", "V");
     assert(!strcmp(dmm_card_title(), "DC Voltage"));
 }
@@ -786,6 +801,19 @@ static void test_ch1_resets_statistics(void) {
     dmm_toggle_hold();
     dmm_reset_statistics();
     assert(!dmm_stats.valid && dmm_stats.run.count == 0u);
+
+    setup(DMM_MODE_DC_LO_CURR);
+    dmm_apply_missing_uart_fallback();
+    assert(dmm_value_is_numeric() && !dmm_reading_is_real());
+    dmm_reset_statistics();
+    assert(!dmm_stats.valid && dmm_stats.run.count == 0u);
+
+    make_frame("0590", 2, 0, 1, 1, high);
+    assert(parse_frame(high) == DMM_FRAME_CHANGED);
+    dmm_stats_update();
+    assert(dmm_stats.valid && dmm_stats.run.count == 1u);
+    assert(dmm_stats.run.min == 5900 && dmm_stats.run.max == 5900);
+    assert(dmm_running_mean(&dmm_stats.run) == 5900);
 }
 
 static void test_low_current_keeps_meter_decimals(void) {
@@ -796,6 +824,12 @@ static void test_low_current_keeps_meter_decimals(void) {
     reading(DMM_MODE_DC_LO_CURR, "0590", 2, 0, 1, 1, "0.590", "MA");
     assert(strcmp(dmm_display_value(), "0.590") == 0);
     assert(strcmp(dmm_live_display_unit(), "mA") == 0);
+
+    reading(DMM_MODE_DC_LO_CURR, "0123", 5, 0, 1, 1, "-1.23", "MA");
+    assert(strcmp(dmm_display_value(), "-1.23") == 0);
+
+    reading(DMM_MODE_AC_LO_CURR, "0590", 8, 0, 1, 1, "59.0", "MA");
+    assert(strcmp(dmm_display_value(), "59.0") == 0);
 }
 
 int main(void) {

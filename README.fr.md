@@ -4,7 +4,7 @@
 
 [![Platform](https://img.shields.io/badge/Plateforme-Windows%2010%20%7C%2011%20%7C%20Android-00f2fe.svg)](#)
 [![License: MIT / GPLv3](https://img.shields.io/badge/Licence-MIT%20%2F%20GPLv3%20(firmware)-blue.svg)](LICENSE)
-[![Release](https://img.shields.io/badge/Version-v1.5.0-10b981.svg)](https://github.com/Daddelgreis74/Open2C23T-Oscilloscope/releases/tag/v1.5.0)
+[![Release](https://img.shields.io/badge/Version-v1.6.0-10b981.svg)](https://github.com/Daddelgreis74/Open2C23T-Oscilloscope/releases/tag/v1.6.0)
 
 🇬🇧 [English](README.md) · 🇩🇪 [Deutsch](README.de.md) · 🇫🇷 **Français**
 
@@ -46,7 +46,7 @@ Ce dépôt regroupe l'application Windows, l'application Android et le firmware 
 
 * **`src/`, `assets/` (MIT) :** application desktop Electron (*Open2C23T-Oscilloscope*), alarme cible DMM, installateur NSIS & version portable Windows.
 * **`android-app/` (MIT) :** application tablette Android 10" USB-OTG (Kotlin / Jetpack Compose) avec mise à jour intégrée (`.apk` signée).
-* **`firmware/` (GPLv3) :** firmware **Open2C23T** avec **écran de démarrage procédural Open2C23T** (~1,05 Kio Flash / `0 o` RAM), **reset `MIN`/`AVG`/`MAX` via `CH1`**, **décimales réelles en faible courant**, **sync `HOLD`/`REL Δ`**, **bip `PC9` rapide sur HW4.0** (`#63`), **protection du logo HW4.0 (`0x080C0000`)** (`#61`) et correctif USB-MSC Windows (`#67`), produisant `HW4.0` (`08007000`), `<HW4.0` (`08008000`) et `SHA256SUMS.txt`.
+* **`firmware/` (GPLv3) :** firmware **Open2C23T** basé sur **OpenScope `v2026.12.9`** avec **écran de démarrage Open2C23T**, **zoom en capture `HOLD`/`SINGLE`**, **V/div direct via `▲▼`**, **tracés 1 px**, **éditeur 7 chiffres en Hz**, **sauvegarde tolérante aux pannes**, **reset `MIN`/`AVG`/`MAX` via `CH1`**, **décimales réelles en faible courant**, **sync `HOLD`/`REL Δ`**, **bip `PC9` rapide sur HW4.0** et correctif USB-MSC Windows (`HW4.0`, `<HW4.0` et `SHA256SUMS.txt`).
 
 ---
 
@@ -60,17 +60,17 @@ L'interface existe en **allemand, français et anglais** via le sélecteur de la
 
 ---
 
-## 🚀 Installation & Téléchargements (`v1.5.0`)
+## 🚀 Installation & Téléchargements (`v1.6.0`)
 
-Téléchargez la dernière version unifiée depuis [GitHub Releases (`v1.5.0`)](https://github.com/Daddelgreis74/Open2C23T-Oscilloscope/releases/tag/v1.5.0) :
+Téléchargez la dernière version unifiée depuis [GitHub Releases (`v1.6.0`)](https://github.com/Daddelgreis74/Open2C23T-Oscilloscope/releases/tag/v1.6.0) :
 
-* **Installateur Windows (NSIS) :** [`Open2C23T-Oscilloscope.Setup.1.5.0.exe`](https://github.com/Daddelgreis74/Open2C23T-Oscilloscope/releases/download/v1.5.0/Open2C23T-Oscilloscope.Setup.1.5.0.exe)
-* **Windows Portable :** [`Open2C23T-Oscilloscope-Portable-1.5.0.exe`](https://github.com/Daddelgreis74/Open2C23T-Oscilloscope/releases/download/v1.5.0/Open2C23T-Oscilloscope-Portable-1.5.0.exe)
-* **Application Android (`.apk`) :** [`Open2C23T-Oscilloscope-Android-1.5.0.apk`](https://github.com/Daddelgreis74/Open2C23T-Oscilloscope/releases/download/v1.5.0/Open2C23T-Oscilloscope-Android-1.5.0.apk)
-* **Firmware Open2C23T (`HW4.0`, `0x08007000`) :** [`F2C23T-v1.5.0-HW4.0-08007000.bin`](https://github.com/Daddelgreis74/Open2C23T-Oscilloscope/releases/download/v1.5.0/F2C23T-v1.5.0-HW4.0-08007000.bin)
-* **Firmware Open2C23T (`<HW4.0`, `0x08008000`) :** [`F2C23T-v1.5.0-08008000.bin`](https://github.com/Daddelgreis74/Open2C23T-Oscilloscope/releases/download/v1.5.0/F2C23T-v1.5.0-08008000.bin)
-* **Manuels PDF :** [`Open2C23T-Oscilloscope_User_Manual.pdf`](https://github.com/Daddelgreis74/Open2C23T-Oscilloscope/releases/download/v1.5.0/Open2C23T-Oscilloscope_User_Manual.pdf) · [`Open2C23T-Oscilloscope_Bedienungsanleitung.pdf`](https://github.com/Daddelgreis74/Open2C23T-Oscilloscope/releases/download/v1.5.0/Open2C23T-Oscilloscope_Bedienungsanleitung.pdf)
-* **Sommes de contrôle :** [`SHA256SUMS.txt`](https://github.com/Daddelgreis74/Open2C23T-Oscilloscope/releases/download/v1.5.0/SHA256SUMS.txt)
+* **Installateur Windows (NSIS) :** [`Open2C23T-Oscilloscope.Setup.1.6.0.exe`](https://github.com/Daddelgreis74/Open2C23T-Oscilloscope/releases/download/v1.6.0/Open2C23T-Oscilloscope.Setup.1.6.0.exe)
+* **Windows Portable :** [`Open2C23T-Oscilloscope-Portable-1.6.0.exe`](https://github.com/Daddelgreis74/Open2C23T-Oscilloscope/releases/download/v1.6.0/Open2C23T-Oscilloscope-Portable-1.6.0.exe)
+* **Application Android (`.apk`) :** [`Open2C23T-Oscilloscope-Android-1.6.0.apk`](https://github.com/Daddelgreis74/Open2C23T-Oscilloscope/releases/download/v1.6.0/Open2C23T-Oscilloscope-Android-1.6.0.apk)
+* **Firmware Open2C23T (`HW4.0`, `0x08007000`) :** [`F2C23T-v1.6.0-HW4.0-08007000.bin`](https://github.com/Daddelgreis74/Open2C23T-Oscilloscope/releases/download/v1.6.0/F2C23T-v1.6.0-HW4.0-08007000.bin)
+* **Firmware Open2C23T (`<HW4.0`, `0x08008000`) :** [`F2C23T-v1.6.0-08008000.bin`](https://github.com/Daddelgreis74/Open2C23T-Oscilloscope/releases/download/v1.6.0/F2C23T-v1.6.0-08008000.bin)
+* **Manuels PDF :** [`Open2C23T-Oscilloscope_User_Manual.pdf`](https://github.com/Daddelgreis74/Open2C23T-Oscilloscope/releases/download/v1.6.0/Open2C23T-Oscilloscope_User_Manual.pdf) · [`Open2C23T-Oscilloscope_Bedienungsanleitung.pdf`](https://github.com/Daddelgreis74/Open2C23T-Oscilloscope/releases/download/v1.6.0/Open2C23T-Oscilloscope_Bedienungsanleitung.pdf)
+* **Sommes de contrôle :** [`SHA256SUMS.txt`](https://github.com/Daddelgreis74/Open2C23T-Oscilloscope/releases/download/v1.6.0/SHA256SUMS.txt)
 
 ---
 

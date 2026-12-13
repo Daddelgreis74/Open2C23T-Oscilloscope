@@ -168,7 +168,6 @@ static void dmm_beep_service(uint32_t elapsed_ms) {
         if (board_dmm_beep_tone_active()) {
             ui_beep_ms = 0;
             irq_restore(mask);
-            usb_beep_notify(1u);
             return;
         }
     }
