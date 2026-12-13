@@ -7924,7 +7924,7 @@ static void ui_render(void) {
 
 void ui_redraw(void) {
     last_full_scene_key = 0xFF;
-    roll_painted.valid = 0;
+    scope_painted.valid = 0;
     ui_render();
 }
 
