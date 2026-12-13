@@ -20,7 +20,7 @@ function createWindow() {
     minHeight: 420,
     show: false,
     backgroundColor: '#0a0d14',
-    title: 'FNIRSI 2C23T Studio',
+    title: 'Open2C23T Studio',
     icon: path.join(__dirname, '../build/icon.png'),
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),

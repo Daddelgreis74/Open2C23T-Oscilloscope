@@ -90,6 +90,39 @@ jobs:
           path: dist/*.exe
           retention-days: 14
 
+  build-linux:
+    name: Build Linux App (AppImage & .deb)
+    runs-on: ubuntu-latest
+    env:
+      FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 'lts/*'
+
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
+
+      - name: Run syntax and integrity tests
+        run: npm test
+
+      - name: Build Linux AppImage and Debian package
+        run: npm run dist:linux -- --publish never
+
+      - name: Upload Linux artifacts (CI)
+        uses: actions/upload-artifact@v4
+        with:
+          name: open2c23t-oscilloscope-linux
+          path: |
+            dist/*.AppImage
+            dist/*.deb
+          retention-days: 14
+
   build-android:
     name: Build Android Tablet App (Kotlin)
     runs-on: ubuntu-latest
@@ -150,7 +183,7 @@ jobs:
 
   publish-release:
     name: Publish Unified Release
-    needs: [ build-firmware, build-app, build-android ]
+    needs: [ build-firmware, build-app, build-linux, build-android ]
     if: startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
 
