@@ -90,6 +90,15 @@ test('measureWave rejects unusable input', () => {
   assert.strictEqual(M.measureWave(new Uint8Array(180), null, 1e6), null);
 });
 
+test('measureWave never returns Infinity or NaN riseNs on plateau/noisy crossings', () => {
+  const s = Uint8Array.from({ length: 180 }, (_, i) => {
+    if (i < 100) return 128;
+    return 128 + ((i % 7) - 3) * 3;
+  });
+  const m = M.measureWave(s, 100, 2e6);
+  assert.ok(m.riseNs === null || (Number.isFinite(m.riseNs) && m.riseNs >= 0));
+});
+
 test('cursorReadout converts division positions into time and voltage', () => {
   const r = M.cursorReadout({ x1: 2, x2: 7, y1: 1, y2: -1.5 }, 500, 1e6);
   assert.strictEqual(r.dtNs, 5e6);

@@ -1491,8 +1491,10 @@ const rngCurX2 = document.getElementById('rngCurX2');
 const rngCurY1 = document.getElementById('rngCurY1');
 const rngCurY2 = document.getElementById('rngCurY2');
 const scopeCursors = { x1: 2, x2: 7, y1: 2, y2: -2 };
-const scopeGeometry = { divX: 80, divY: 60, centerY: 240 };
+const scopeOffsets = { ch1: 0, ch2: -2 };
+const scopeGeometry = { divX: 80, divY: 60, centerY: 240, ch1CenterY: 240, ch2CenterY: 360, ch1Visible: true, ch2Visible: true };
 let draggedCursor = null;
+let draggedChannel = null;
 
 function syncCursorSliders() {
   if (rngCurX1) rngCurX1.value = scopeCursors.x1.toFixed(2);
@@ -1541,9 +1543,27 @@ function cursorAt(pos) {
   return hits.length ? hits[0][0] : null;
 }
 
+function channelHandleAt(pos) {
+  if (pos.x > 28) return null;
+  const hits = [];
+  if (scopeGeometry.ch1Visible) hits.push(['ch1', Math.abs(pos.y - scopeGeometry.ch1CenterY)]);
+  if (scopeGeometry.ch2Visible) hits.push(['ch2', Math.abs(pos.y - scopeGeometry.ch2CenterY)]);
+  const filtered = hits.filter(([, d]) => d <= 14);
+  filtered.sort((a, b) => a[1] - b[1]);
+  return filtered.length ? filtered[0][0] : null;
+}
+
 scopeCanvas.addEventListener('pointerdown', (e) => {
+  const pos = scopeMouse(e);
+  const chHit = channelHandleAt(pos);
+  if (chHit) {
+    draggedChannel = chHit;
+    scopeCanvas.setPointerCapture(e.pointerId);
+    e.preventDefault();
+    return;
+  }
   if (!chkCursors.checked) return;
-  const hit = cursorAt(scopeMouse(e));
+  const hit = cursorAt(pos);
   if (hit) {
     draggedCursor = hit;
     scopeCanvas.setPointerCapture(e.pointerId);
@@ -1551,31 +1571,45 @@ scopeCanvas.addEventListener('pointerdown', (e) => {
   }
 });
 scopeCanvas.addEventListener('pointermove', (e) => {
-  if (!chkCursors.checked) {
-    scopeCanvas.style.cursor = '';
+  const pos = scopeMouse(e);
+  const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
+  if (draggedChannel) {
+    const midY = scopeCanvas.height / 2;
+    const divY = scopeGeometry.divY || 60;
+    scopeOffsets[draggedChannel] = clamp((midY - pos.y) / divY, -3.8, 3.8);
     return;
   }
-  const pos = scopeMouse(e);
-  if (draggedCursor) {
+  if (draggedCursor && chkCursors.checked) {
     const { divX, divY, centerY } = scopeGeometry;
-    const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
     if (draggedCursor[0] === 'x') scopeCursors[draggedCursor] = clamp(pos.x / divX, 0, ScopeMath.X_DIVS);
     else scopeCursors[draggedCursor] = clamp((centerY - pos.y) / divY, -ScopeMath.Y_DIVS / 2, ScopeMath.Y_DIVS / 2);
     syncCursorSliders();
-  } else {
+    return;
+  }
+  if (channelHandleAt(pos)) {
+    scopeCanvas.style.cursor = 'ns-resize';
+  } else if (chkCursors.checked) {
     const hit = cursorAt(pos);
     scopeCanvas.style.cursor = hit ? (hit[0] === 'x' ? 'ew-resize' : 'ns-resize') : '';
+  } else {
+    scopeCanvas.style.cursor = '';
   }
 });
+scopeCanvas.addEventListener('dblclick', (e) => {
+  const chHit = channelHandleAt(scopeMouse(e));
+  if (chHit === 'ch1') scopeOffsets.ch1 = 0;
+  else if (chHit === 'ch2') scopeOffsets.ch2 = -2;
+});
 function releaseCursorDrag(e) {
-  if (draggedCursor && scopeCanvas.hasPointerCapture && scopeCanvas.hasPointerCapture(e.pointerId)) {
+  if ((draggedCursor || draggedChannel) && scopeCanvas.hasPointerCapture && scopeCanvas.hasPointerCapture(e.pointerId)) {
     scopeCanvas.releasePointerCapture(e.pointerId);
   }
   draggedCursor = null;
+  draggedChannel = null;
 }
 scopeCanvas.addEventListener('pointerup', releaseCursorDrag);
 scopeCanvas.addEventListener('pointercancel', releaseCursorDrag);
-window.addEventListener('mouseup', () => { draggedCursor = null; });
+window.addEventListener('mouseup', () => { draggedCursor = null; draggedChannel = null; });
 
 function drawCursors(centerY, divX, divY, width, height) {
   scopeGeometry.divX = divX;
@@ -1603,9 +1637,9 @@ function drawCursors(centerY, divX, divY, width, height) {
   for (const [key, label] of [['x1', 'X1'], ['x2', 'X2']]) {
     const x = Math.min(width - 26, Math.max(2, scopeCursors[key] * divX - 12));
     scopeCtx.fillStyle = 'rgba(244, 114, 182, 0.9)';
-    scopeCtx.fillRect(x, 2, 24, 16);
+    scopeCtx.fillRect(x, 38, 24, 16);
     scopeCtx.fillStyle = '#030610';
-    scopeCtx.fillText(label, x + 5, 14);
+    scopeCtx.fillText(label, x + 5, 50);
   }
   for (const [key, label] of [['y1', 'Y1'], ['y2', 'Y2']]) {
     const y = Math.min(height - 18, Math.max(2, centerY - scopeCursors[key] * divY - 8));
@@ -1880,27 +1914,45 @@ function renderScope() {
   const showCh2 = document.getElementById('chkCh2').checked;
   const showFft = document.getElementById('chkFft').checked;
 
-  const dualChannel = showCh1 && showCh2;
-  const ch1CenterY = dualChannel ? centerY - divY * 1.5 : centerY;
-  const ch2CenterY = dualChannel ? centerY + divY * 1.5 : centerY;
+  const ch1CenterY = centerY - scopeOffsets.ch1 * divY;
+  const ch2CenterY = centerY - scopeOffsets.ch2 * divY;
+  scopeGeometry.divX = divX;
+  scopeGeometry.divY = divY;
+  scopeGeometry.ch1CenterY = ch1CenterY;
+  scopeGeometry.ch2CenterY = ch2CenterY;
+  scopeGeometry.ch1Visible = showCh1;
+  scopeGeometry.ch2Visible = showCh2;
 
-  // Ground Reference Markers (wie auf der echten Hardware)
+  // Draggable Ground Reference Markers (CH1/CH2)
+  scopeCtx.save();
+  scopeCtx.font = 'bold 10px Cascadia Code, monospace';
   if (showCh1) {
     scopeCtx.fillStyle = '#facc15';
     scopeCtx.beginPath();
-    scopeCtx.moveTo(0, ch1CenterY - 6);
-    scopeCtx.lineTo(9, ch1CenterY);
-    scopeCtx.lineTo(0, ch1CenterY + 6);
+    scopeCtx.moveTo(0, ch1CenterY - 8);
+    scopeCtx.lineTo(18, ch1CenterY - 8);
+    scopeCtx.lineTo(24, ch1CenterY);
+    scopeCtx.lineTo(18, ch1CenterY + 8);
+    scopeCtx.lineTo(0, ch1CenterY + 8);
+    scopeCtx.closePath();
     scopeCtx.fill();
+    scopeCtx.fillStyle = '#030610';
+    scopeCtx.fillText('1', 5, ch1CenterY + 3.5);
   }
   if (showCh2) {
     scopeCtx.fillStyle = '#00f2fe';
     scopeCtx.beginPath();
-    scopeCtx.moveTo(0, ch2CenterY - 6);
-    scopeCtx.lineTo(9, ch2CenterY);
-    scopeCtx.lineTo(0, ch2CenterY + 6);
+    scopeCtx.moveTo(0, ch2CenterY - 8);
+    scopeCtx.lineTo(18, ch2CenterY - 8);
+    scopeCtx.lineTo(24, ch2CenterY);
+    scopeCtx.lineTo(18, ch2CenterY + 8);
+    scopeCtx.lineTo(0, ch2CenterY + 8);
+    scopeCtx.closePath();
     scopeCtx.fill();
+    scopeCtx.fillStyle = '#030610';
+    scopeCtx.fillText('2', 5, ch2CenterY + 3.5);
   }
+  scopeCtx.restore();
 
   const xyPoints = chkXY.checked && hasHardwareWave && liveScopeMeta.ch1En && liveScopeMeta.ch2En
     ? ScopeMath.xyPoints(liveScopeWave1, liveScopeWave2, ScopeMath.parseVdivMv(liveScopeMeta.v1), ScopeMath.parseVdivMv(liveScopeMeta.v2))

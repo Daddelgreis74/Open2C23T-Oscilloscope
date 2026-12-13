@@ -53,7 +53,8 @@
       if (!high && v[i] >= level + h) {
         let k = i - 1;
         while (k > 0 && v[k] >= level) k--;
-        out.push(k + (level - v[k]) / (v[k + 1] - v[k]));
+        const denom = v[k + 1] - v[k];
+        out.push(denom !== 0 ? k + (level - v[k]) / denom : k);
         high = true;
       } else if (high && v[i] <= level - h) {
         high = false;
@@ -95,7 +96,10 @@
     const hi = risingCrossings(v, vmin + 0.9 * vpp, 0);
     if (lo.length) {
       const end = hi.find((x) => x > lo[0]);
-      if (end !== undefined) result.riseNs = (end - lo[0]) * samplePeriodNs;
+      if (end !== undefined) {
+        const rise = (end - lo[0]) * samplePeriodNs;
+        if (Number.isFinite(rise) && rise >= 0) result.riseNs = rise;
+      }
     }
     return result;
   }
