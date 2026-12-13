@@ -135,11 +135,15 @@ int main(void) {
     assert(ccen() && TMR_C2DT(TMR5_BASE) == 500u);
     overflow();
     svc(1);
+    unsigned on_before = s_usb_beep_on_count, off_before = s_usb_beep_off_count;
     edge();
+    svc(1);
     assert(ccen() && board_dmm_beep_tone_active());  // edges still do
+    assert(s_usb_beep_on_count == on_before + 1u);
     overflow();
     svc(1);
     assert(!ccen());
+    assert(s_usb_beep_off_count == off_before + 1u);
 
     // A pass while only the edge tone holds the buzzer must not rewrite C2DT.
     s_cont = 0;
