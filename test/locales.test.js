@@ -24,7 +24,7 @@ test('no empty translation and identical {params} in every language', () => {
 
 test('every key used in the HTML and in the code exists', () => {
   const html = fs.readFileSync(path.join(SRC, 'renderer/index.html'), 'utf8');
-  const code = ['renderer/app.js', 'main.js', 'serial_manager.js', 'device_manager.js']
+  const code = ['renderer/app.js', 'main.js', 'serial_manager.js', 'device_manager.js', 'csv_export.js']
     .map((f) => fs.readFileSync(path.join(SRC, f), 'utf8')).join('\n');
   const used = [
     ...[...html.matchAll(/data-i18n(?:-\w+)?="([^"]+)"/g)].map((m) => m[1]),
@@ -35,7 +35,7 @@ test('every key used in the HTML and in the code exists', () => {
 });
 
 test('every key is used somewhere (no dead translation)', () => {
-  const files = ['renderer/index.html', 'renderer/app.js', 'main.js', 'serial_manager.js', 'device_manager.js'];
+  const files = ['renderer/index.html', 'renderer/app.js', 'main.js', 'serial_manager.js', 'device_manager.js', 'csv_export.js'];
   const all = files.map((f) => fs.readFileSync(path.join(SRC, f), 'utf8')).join('\n');
   for (const key of Object.keys(locales.de)) assert.ok(all.includes(`'${key}'`) || all.includes(`"${key}"`), `unused key ${key}`);
 });
