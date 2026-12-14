@@ -1940,6 +1940,84 @@ static void bode_apply_step_freq(void) {
     bode_siggen_active = 1;
 }
 
+static uint16_t ui_bode_append_u32(char *buf, uint16_t pos, uint32_t value) {
+    char tmp[11];
+    uint8_t len = 0;
+
+    if (value == 0u) {
+        buf[pos++] = '0';
+        return pos;
+    }
+    while (value > 0u && len < (uint8_t)sizeof(tmp)) {
+        tmp[len++] = (char)('0' + (value % 10u));
+        value /= 10u;
+    }
+    while (len > 0u) {
+        buf[pos++] = tmp[--len];
+    }
+    return pos;
+}
+
+static uint16_t ui_bode_append_i32(char *buf, uint16_t pos, int32_t value) {
+    uint32_t mag;
+    if (value < 0) {
+        buf[pos++] = '-';
+        mag = (uint32_t)(-(value + 1)) + 1u;
+    } else {
+        mag = (uint32_t)value;
+    }
+    return ui_bode_append_u32(buf, pos, mag);
+}
+
+static void ui_bode_send_start(uint32_t start_hz, uint32_t stop_hz, uint8_t steps) {
+    char buf[48];
+    uint16_t pos = 0;
+    const char *prefix = "$BODE,START,";
+
+    if (!usb_cdc_is_configured()) return;
+    while (*prefix) buf[pos++] = *prefix++;
+    pos = ui_bode_append_u32(buf, pos, start_hz);
+    buf[pos++] = ',';
+    pos = ui_bode_append_u32(buf, pos, stop_hz);
+    buf[pos++] = ',';
+    pos = ui_bode_append_u32(buf, pos, steps);
+    buf[pos++] = '\r';
+    buf[pos++] = '\n';
+    usb_cdc_send_bytes((const uint8_t *)buf, pos);
+}
+
+static void ui_bode_send_point(uint8_t step, uint8_t total, uint32_t freq_hz, float gain_db, float phase_deg) {
+    char buf[64];
+    uint16_t pos = 0;
+    const char *prefix = "$BODE,";
+    float gs = gain_db * 10.0f;
+    float ps = phase_deg * 10.0f;
+    int32_t gain_tenths = (int32_t)(gs >= 0.0f ? gs + 0.5f : gs - 0.5f);
+    int32_t phase_tenths = (int32_t)(ps >= 0.0f ? ps + 0.5f : ps - 0.5f);
+
+    if (!usb_cdc_is_configured()) return;
+    while (*prefix) buf[pos++] = *prefix++;
+    pos = ui_bode_append_u32(buf, pos, step);
+    buf[pos++] = ',';
+    pos = ui_bode_append_u32(buf, pos, total);
+    buf[pos++] = ',';
+    pos = ui_bode_append_u32(buf, pos, freq_hz);
+    buf[pos++] = ',';
+    pos = ui_bode_append_i32(buf, pos, gain_tenths);
+    buf[pos++] = ',';
+    pos = ui_bode_append_i32(buf, pos, phase_tenths);
+    buf[pos++] = '\r';
+    buf[pos++] = '\n';
+    usb_cdc_send_bytes((const uint8_t *)buf, pos);
+}
+
+static void ui_bode_send_done(void) {
+    static const uint8_t msg[12] = {'$', 'B', 'O', 'D', 'E', ',', 'D', 'O', 'N', 'E', '\r', '\n'};
+    if (usb_cdc_is_configured()) {
+        usb_cdc_send_bytes(msg, (uint16_t)sizeof(msg));
+    }
+}
+
 static void bode_begin_sweep(void) {
     uint16_t i;
 
@@ -1963,6 +2041,7 @@ static void bode_begin_sweep(void) {
         bode_phase_deg[i] = 0.0f;
     }
     bode_apply_step_freq();
+    ui_bode_send_start(bode_start_hz, bode_stop_hz, bode_steps);
 }
 
 static void scope_fft_src_apply_from(uint8_t old_src, uint8_t new_src) {
@@ -2121,11 +2200,14 @@ static void bode_sweep_service(void) {
     if (!bode_measure_step(bode_current_step)) {
         return;
     }
+    ui_bode_send_point(bode_current_step, bode_steps, bode_step_freq_hz,
+                       bode_gain_db[bode_current_step], bode_phase_deg[bode_current_step]);
 
     ++bode_current_step;
     if (bode_current_step >= bode_steps) {
         bode_is_sweeping = 0;
         bode_restore_generator();
+        ui_bode_send_done();
         ui_render_scope_frame();
         return;
     }
@@ -11951,4 +12033,33 @@ uint8_t ui_gen_fm_source(void) {
 
 uint32_t ui_gen_fm_freq_hz(void) {
     return gen_fm_freq_hz;
+}
+
+void ui_bode_start(uint32_t start_hz, uint32_t stop_hz, uint8_t steps) {
+    if (start_hz < 1u) start_hz = 1u;
+    if (start_hz > GEN_MAX_FREQ_HZ) start_hz = GEN_MAX_FREQ_HZ;
+    if (stop_hz < 1u) stop_hz = 1u;
+    if (stop_hz > GEN_MAX_FREQ_HZ) stop_hz = GEN_MAX_FREQ_HZ;
+    if (ui.mode != UI_MODE_SCOPE) {
+        ui_set_main_mode(UI_MODE_SCOPE);
+    }
+    bode_start_hz = start_hz;
+    bode_stop_hz = stop_hz;
+    bode_steps = bode_clamp_steps(steps);
+    bode_start_unit = 0;
+    bode_stop_unit = 0;
+    freq_sync_display_unit(&bode_start_unit, bode_start_hz);
+    freq_sync_display_unit(&bode_stop_unit, bode_stop_hz);
+    scope_fft_src = 4u;
+    ui.scope_display = SCOPE_DISPLAY_YT;
+    bode_begin_sweep();
+    ui_render_mode_content();
+}
+
+void ui_bode_stop(void) {
+    bode_shutdown(1);
+    scope_fft_src = 0u;
+    scope_trace_invalidate();
+    ui_bode_send_done();
+    ui_render_mode_content();
 }

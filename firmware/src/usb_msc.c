@@ -2689,6 +2689,18 @@ static void handle_cdc_rx_command(const char *cmd) {
         // Saves the current screen as IMG_NN.BMP on the USB drive. The reply
         // ($SHOT,OK or $SHOT,ERR) is sent once the file has been written.
         ui_request_screenshot();
+    } else if ((arg = cdc_match_prefix(cmd, "BODE:START:")) != 0) {
+        uint32_t start_hz = 0, stop_hz = 0, steps = 0;
+        if (cdc_parse_u32_field(&arg, &start_hz, ',') &&
+            cdc_parse_u32_field(&arg, &stop_hz, ',') &&
+            cdc_parse_u32_field(&arg, &steps, 0) &&
+            start_hz >= 1u && start_hz <= 2000000u &&
+            stop_hz >= 1u && stop_hz <= 2000000u &&
+            steps >= 2u && steps <= 128u) {
+            ui_bode_start(start_hz, stop_hz, (uint8_t)steps);
+        }
+    } else if ((arg = cdc_match_prefix(cmd, "BODE:STOP")) != 0 && cdc_command_end(arg)) {
+        ui_bode_stop();
     } else if ((arg = cdc_match_prefix(cmd, "DMM:")) != 0) {
         if (cdc_match_prefix(arg, "?") != 0 && cdc_command_end(arg + 1)) {
             ui_dmm_send_usb_state();

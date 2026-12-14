@@ -83,5 +83,32 @@
     return { sweepMode, sweepMs, startHz, stopHz, fmMode, fmWave, fmHz };
   }
 
-  return { parseVerLine, parseUpdLine, parseBeepLine, parseDmmStateLine, parseGenModLine, UPD_STATES };
+  function parseBodeLine(line) {
+    if (!line || typeof line !== 'string') return null;
+    const trimmed = line.trim();
+    if (!trimmed.startsWith('$BODE,')) return null;
+    const parts = trimmed.split(',');
+    const tag = parts[1] ? parts[1].trim().toUpperCase() : '';
+    if (tag === 'DONE') return { type: 'done' };
+    if (tag === 'START') {
+      if (parts.length < 5) return null;
+      const startHz = Number(parts[2].trim());
+      const stopHz = Number(parts[3].trim());
+      const steps = Number(parts[4].trim());
+      if (![startHz, stopHz, steps].every(Number.isInteger)) return null;
+      if (startHz < 1 || startHz > 2000000 || stopHz < 1 || stopHz > 2000000 || steps < 2 || steps > 128) return null;
+      return { type: 'start', startHz, stopHz, steps };
+    }
+    if (parts.length < 6) return null;
+    const step = Number(parts[1].trim());
+    const total = Number(parts[2].trim());
+    const freqHz = Number(parts[3].trim());
+    const gainTenths = Number(parts[4].trim());
+    const phaseTenths = Number(parts[5].trim());
+    if (![step, total, freqHz, gainTenths, phaseTenths].every(Number.isInteger)) return null;
+    if (step < 0 || total < 2 || step >= total || freqHz < 1) return null;
+    return { type: 'point', step, total, freqHz, gainDb: gainTenths / 10, phaseDeg: phaseTenths / 10 };
+  }
+
+  return { parseVerLine, parseUpdLine, parseBeepLine, parseDmmStateLine, parseGenModLine, parseBodeLine, UPD_STATES };
 });

@@ -48,4 +48,6 @@ uint32_t ui_gen_sweep_stop_hz(void);
 uint8_t ui_gen_fm_mode(void);
 uint8_t ui_gen_fm_source(void);
 uint32_t ui_gen_fm_freq_hz(void);
+void ui_bode_start(uint32_t start_hz, uint32_t stop_hz, uint8_t steps);
+void ui_bode_stop(void);
 const char *ui_firmware_version(void);

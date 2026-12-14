@@ -13,7 +13,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -54,6 +56,8 @@ fun GeneratorTabletScreen(
     onSetFrequency: (Int) -> Unit,
     onSetAmplitude: (Float) -> Unit,
     onSetDuty: (Int) -> Unit,
+    onSetSweep: (Int, Int, Int, Int) -> Unit,
+    onSetFm: (Int, Int, Int) -> Unit,
 ) {
     Row(
         modifier = Modifier
@@ -142,8 +146,9 @@ fun GeneratorTabletScreen(
             Column(
                 modifier = Modifier
                     .fillMaxSize()
+                    .verticalScroll(rememberScrollState())
                     .padding(20.dp),
-                verticalArrangement = Arrangement.spacedBy(18.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -216,6 +221,75 @@ fun GeneratorTabletScreen(
                         onValueChange = { onSetDuty(it.toInt()) },
                         valueRange = 1f..99f,
                         colors = SliderDefaults.colors(thumbColor = LabColors.Amber, activeTrackColor = LabColors.Amber),
+                    )
+                }
+
+                // Sweep & FM Modulation
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text(strings.genSweepModTitle, color = LabColors.TextMuted, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        listOf(0 to strings.genSweepOff, 1 to strings.genSweepLin, 2 to strings.genSweepLog).forEach { (mode, label) ->
+                            val active = state.sweepMode == mode
+                            OutlinedButton(
+                                onClick = { onSetSweep(mode, state.sweepMs, state.sweepStartHz, state.sweepStopHz) },
+                                modifier = Modifier.weight(1f).height(40.dp),
+                                shape = RoundedCornerShape(10.dp),
+                                border = BorderStroke(if (active) 2.dp else 1.dp, if (active) LabColors.Cyan else LabColors.Border),
+                            ) {
+                                Text(label, fontSize = 12.sp, color = if (active) LabColors.Cyan else LabColors.TextPrimary, maxLines = 1)
+                            }
+                        }
+                    }
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        listOf(
+                            Triple(500, 100, 10_000) to "100–10k / 0.5s",
+                            Triple(1000, 100, 100_000) to "100–100k / 1s",
+                            Triple(2000, 20, 20_000) to "20–20k / 2s",
+                        ).forEach { (cfg, label) ->
+                            OutlinedButton(
+                                onClick = { onSetSweep(if (state.sweepMode == 0) 1 else state.sweepMode, cfg.first, cfg.second, cfg.third) },
+                                modifier = Modifier.weight(1f).height(38.dp),
+                                shape = RoundedCornerShape(10.dp),
+                                border = BorderStroke(1.dp, LabColors.Border),
+                            ) {
+                                Text(label, fontSize = 11.sp, color = LabColors.TextPrimary, maxLines = 1)
+                            }
+                        }
+                    }
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        listOf(0 to strings.genFmOff, 1 to strings.genFmOn).forEach { (mode, label) ->
+                            val active = state.fmMode == mode
+                            OutlinedButton(
+                                onClick = { onSetFm(mode, state.fmWave, state.fmHz) },
+                                modifier = Modifier.weight(1f).height(40.dp),
+                                shape = RoundedCornerShape(10.dp),
+                                border = BorderStroke(if (active) 2.dp else 1.dp, if (active) LabColors.Green else LabColors.Border),
+                            ) {
+                                Text(label, fontSize = 12.sp, color = if (active) LabColors.Green else LabColors.TextPrimary, maxLines = 1)
+                            }
+                        }
+                        listOf(0 to strings.genFmSine, 1 to strings.genFmTri, 2 to strings.genFmSq).forEach { (w, label) ->
+                            val active = state.fmWave == w
+                            OutlinedButton(
+                                onClick = { onSetFm(state.fmMode, w, state.fmHz) },
+                                modifier = Modifier.weight(1f).height(40.dp),
+                                shape = RoundedCornerShape(10.dp),
+                                border = BorderStroke(if (active) 2.dp else 1.dp, if (active) LabColors.Amber else LabColors.Border),
+                            ) {
+                                Text(label, fontSize = 11.sp, color = if (active) LabColors.Amber else LabColors.TextPrimary, maxLines = 1)
+                            }
+                        }
+                    }
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                        Text("FM Hz", color = LabColors.TextMuted, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                        Text("${state.fmHz} Hz", color = LabColors.Cyan, fontSize = 14.sp, fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold)
+                    }
+                    Slider(
+                        value = state.fmHz.toFloat(),
+                        onValueChange = { onSetFm(state.fmMode, state.fmWave, it.toInt()) },
+                        valueRange = 1f..10f,
+                        steps = 8,
+                        colors = SliderDefaults.colors(thumbColor = LabColors.Cyan, activeTrackColor = LabColors.Cyan),
                     )
                 }
             }

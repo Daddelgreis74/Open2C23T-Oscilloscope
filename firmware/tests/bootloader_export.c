@@ -179,6 +179,16 @@ uint32_t ui_gen_sweep_stop_hz(void) { return remote_sweep_stop; }
 uint8_t ui_gen_fm_mode(void) { return remote_fm_mode; }
 uint8_t ui_gen_fm_source(void) { return remote_fm_source; }
 uint32_t ui_gen_fm_freq_hz(void) { return remote_fm_hz; }
+static uint32_t remote_bode_start, remote_bode_stop;
+static uint8_t remote_bode_steps;
+static unsigned remote_bode_start_calls, remote_bode_stop_calls;
+void ui_bode_start(uint32_t start_hz, uint32_t stop_hz, uint8_t steps) {
+    remote_bode_start = start_hz;
+    remote_bode_stop = stop_hz;
+    remote_bode_steps = steps;
+    ++remote_bode_start_calls;
+}
+void ui_bode_stop(void) { ++remote_bode_stop_calls; }
 uint8_t screenshot_render_current(uint32_t offset, uint8_t *dst, uint16_t len) {
     for (uint16_t i = 0; i < len; ++i) dst[i] = (uint8_t)(offset + i);
     return 1;
@@ -593,6 +603,14 @@ static void test_cdc_mode_and_duty(void) {
     assert(!memcmp(cdc_tx_buf, duty_reply, sizeof(duty_reply) - 1u));
     cdc_tx_head = cdc_tx_tail = cdc_tx_busy = 0;
 
+    remote_bode_start_calls = remote_bode_stop_calls = 0;
+    handle_cdc_rx_command("BODE:START:100,100000,40\r\n");
+    assert(remote_bode_start_calls == 1u && remote_bode_start == 100u && remote_bode_stop == 100000u && remote_bode_steps == 40u);
+    handle_cdc_rx_command("BODE:START:0,100,40");
+    assert(remote_bode_start_calls == 1u);
+    handle_cdc_rx_command("BODE:STOP\r\n");
+    assert(remote_bode_stop_calls == 1u);
+
     dmm_state_queries = dmm_hold_calls = dmm_rel_calls = 0;
     dmm_hold_last = dmm_rel_last = 255;
     handle_cdc_rx_command("DMM:?\r\n");
@@ -639,6 +657,14 @@ static void test_cdc_mode_and_duty(void) {
     assert(cdc_tx_head == sizeof(fm_reply) - 1u);
     assert(!memcmp(cdc_tx_buf, fm_reply, sizeof(fm_reply) - 1u));
     cdc_tx_head = cdc_tx_tail = cdc_tx_busy = 0;
+
+    remote_bode_start_calls = remote_bode_stop_calls = 0;
+    handle_cdc_rx_command("BODE:START:100,100000,40\r\n");
+    assert(remote_bode_start_calls == 1u && remote_bode_start == 100u && remote_bode_stop == 100000u && remote_bode_steps == 40u);
+    handle_cdc_rx_command("BODE:START:0,100,40");
+    assert(remote_bode_start_calls == 1u);
+    handle_cdc_rx_command("BODE:STOP\r\n");
+    assert(remote_bode_stop_calls == 1u);
 }
 
 static void msc_test_packet(const uint8_t *data, uint16_t len) {

@@ -72,6 +72,13 @@ data class GeneratorUiState(
     val wave: GeneratorWave = GeneratorWave.SINE,
     val amplitudeV: Float = 3.0f,
     val dutyPercent: Int = 50,
+    val sweepMode: Int = 0,
+    val sweepMs: Int = 1000,
+    val sweepStartHz: Int = 100,
+    val sweepStopHz: Int = 10000,
+    val fmMode: Int = 0,
+    val fmWave: Int = 0,
+    val fmHz: Int = 5,
 )
 
 data class UpdateUiState(
@@ -419,6 +426,42 @@ class StudioViewModel(application: Application) : AndroidViewModel(application) 
         usbClient.sendCommand("GEN:AMP:$tenths")
     }
 
+    fun setGeneratorSweep(mode: Int, ms: Int, startHz: Int, stopHz: Int) {
+        val m = mode.coerceIn(0, 2)
+        val t = ms.coerceIn(1, 9999)
+        val s1 = startHz.coerceIn(1, 2_000_000)
+        val s2 = stopHz.coerceIn(1, 2_000_000)
+        _uiState.update {
+            it.copy(
+                generator = it.generator.copy(
+                    sweepMode = m,
+                    sweepMs = t,
+                    sweepStartHz = s1,
+                    sweepStopHz = s2,
+                    fmMode = if (m > 0) 0 else it.generator.fmMode,
+                )
+            )
+        }
+        usbClient.sendCommand("GEN:SWEEP:$m,$t,$s1,$s2")
+    }
+
+    fun setGeneratorFm(mode: Int, wave: Int, hz: Int) {
+        val m = mode.coerceIn(0, 1)
+        val w = wave.coerceIn(0, 2)
+        val f = hz.coerceIn(1, 10)
+        _uiState.update {
+            it.copy(
+                generator = it.generator.copy(
+                    fmMode = m,
+                    fmWave = w,
+                    fmHz = f,
+                    sweepMode = if (m > 0) 0 else it.generator.sweepMode,
+                )
+            )
+        }
+        usbClient.sendCommand("GEN:FM:$m,$w,$f")
+    }
+
     fun setGeneratorDuty(dutyPct: Int) {
         val clamped = dutyPct.coerceIn(1, 99)
         _uiState.update { it.copy(generator = it.generator.copy(dutyPercent = clamped)) }
@@ -603,6 +646,22 @@ class StudioViewModel(application: Application) : AndroidViewModel(application) 
                 _uiState.update { state ->
                     state.copy(
                         generator = state.generator.copy(dutyPercent = event.dutyPercent)
+                    )
+                }
+            }
+
+            is TelemetryEvent.GeneratorMod -> {
+                _uiState.update { state ->
+                    state.copy(
+                        generator = state.generator.copy(
+                            sweepMode = event.sweepMode,
+                            sweepMs = event.sweepMs,
+                            sweepStartHz = event.startHz,
+                            sweepStopHz = event.stopHz,
+                            fmMode = event.fmMode,
+                            fmWave = event.fmWave,
+                            fmHz = event.fmHz,
+                        )
                     )
                 }
             }

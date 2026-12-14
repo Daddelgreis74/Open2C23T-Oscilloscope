@@ -222,6 +222,8 @@ private fun StudioTabletShell(
                         onSetFrequency = viewModel::setGeneratorFrequency,
                         onSetAmplitude = viewModel::setGeneratorAmplitude,
                         onSetDuty = viewModel::setGeneratorDuty,
+                        onSetSweep = viewModel::setGeneratorSweep,
+                        onSetFm = viewModel::setGeneratorFm,
                     )
                 }
             }

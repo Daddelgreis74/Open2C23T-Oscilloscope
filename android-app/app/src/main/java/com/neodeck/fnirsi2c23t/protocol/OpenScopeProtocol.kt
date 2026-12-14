@@ -87,6 +87,15 @@ sealed interface TelemetryEvent {
     ) : TelemetryEvent
 
     data class GeneratorDuty(val dutyPercent: Int) : TelemetryEvent
+    data class GeneratorMod(
+        val sweepMode: Int,
+        val sweepMs: Int,
+        val startHz: Int,
+        val stopHz: Int,
+        val fmMode: Int,
+        val fmWave: Int,
+        val fmHz: Int,
+    ) : TelemetryEvent
     data class DmmState(
         val hold: Boolean,
         val relEnabled: Boolean,
@@ -114,6 +123,7 @@ object OpenScopeProtocol {
             "\$WAVE" -> parseScopeWave(parts)
             "\$GEN" -> parseGenerator(parts)
             "\$DUTY" -> parseGeneratorDuty(parts)
+            "\$GENMOD" -> parseGeneratorMod(parts)
             else -> null
         }
     }
@@ -131,7 +141,8 @@ object OpenScopeProtocol {
         is TelemetryEvent.Beep,
         is TelemetryEvent.DmmState,
         is TelemetryEvent.GeneratorState,
-        is TelemetryEvent.GeneratorDuty -> null
+        is TelemetryEvent.GeneratorDuty,
+        is TelemetryEvent.GeneratorMod -> null
     }
 
     fun parseModeCommand(rawCommand: String): Pair<InstrumentTab, DmmFunction?>? {
@@ -320,6 +331,26 @@ object OpenScopeProtocol {
         if (parts.size < 2) return null
         val pct = parts[1].trim().toIntOrNull()?.coerceIn(1, 99) ?: return null
         return TelemetryEvent.GeneratorDuty(pct)
+    }
+
+    private fun parseGeneratorMod(parts: List<String>): TelemetryEvent.GeneratorMod? {
+        if (parts.size < 8) return null
+        val sweepMode = parts[1].trim().toIntOrNull()?.takeIf { it in 0..2 } ?: return null
+        val sweepMs = parts[2].trim().toIntOrNull()?.takeIf { it in 1..9999 } ?: return null
+        val startHz = parts[3].trim().toIntOrNull()?.takeIf { it in 1..2_000_000 } ?: return null
+        val stopHz = parts[4].trim().toIntOrNull()?.takeIf { it in 1..2_000_000 } ?: return null
+        val fmMode = parts[5].trim().toIntOrNull()?.takeIf { it in 0..1 } ?: return null
+        val fmWave = parts[6].trim().toIntOrNull()?.takeIf { it in 0..2 } ?: return null
+        val fmHz = parts[7].trim().toIntOrNull()?.takeIf { it in 1..10 } ?: return null
+        return TelemetryEvent.GeneratorMod(
+            sweepMode = sweepMode,
+            sweepMs = sweepMs,
+            startHz = startHz,
+            stopHz = stopHz,
+            fmMode = fmMode,
+            fmWave = fmWave,
+            fmHz = fmHz,
+        )
     }
 
     private fun formatAutoUnit(rawVal: String, rawUnit: String): String {

@@ -106,8 +106,12 @@
 
   // Maths trace in millivolts from both channels (each converted with its own V/div), or null.
   function mathTrace(op, wave1, wave2, vdiv1Mv, vdiv2Mv) {
+    if (!wave1 || !wave2 || wave1.length !== wave2.length || !vdiv1Mv || !vdiv2Mv) return null;
+    if (op === 'mul') {
+      return Array.from(wave1, (r, i) => (rawToMv(r, vdiv1Mv) * rawToMv(wave2[i], vdiv2Mv)) / 1000);
+    }
     const sign = { add: 1, sub: -1 }[op];
-    if (!sign || !wave1 || !wave2 || wave1.length !== wave2.length || !vdiv1Mv || !vdiv2Mv) return null;
+    if (!sign) return null;
     return Array.from(wave1, (r, i) => rawToMv(r, vdiv1Mv) + sign * rawToMv(wave2[i], vdiv2Mv));
   }
 

@@ -1215,6 +1215,13 @@ function processLiveSerialLine(line) {
     return;
   }
 
+  // Bode Plot telemetry ($BODE,START,... / $BODE,step,total,freq,gainTenths,phaseTenths / $BODE,DONE)
+  if (line.startsWith('$BODE,')) {
+    const b = CdcMeta.parseBodeLine(line);
+    if (b) handleBodeTelemetry(b);
+    return;
+  }
+
   // Remote Screenshot response: $SHOT,OK or $SHOT,ERR
   if (line.startsWith('$SHOT,')) {
     const status = line.split(',')[1] ? line.split(',')[1].trim() : '';
@@ -1771,7 +1778,8 @@ function drawMath(op, centerY, width, divY, height) {
   scopeCtx.stroke();
   scopeCtx.fillStyle = '#c084fc';
   scopeCtx.font = '11px Cascadia Code, monospace';
-  scopeCtx.fillText(t('scope.math_label', { op: op === 'add' ? 'CH1+CH2' : 'CH1-CH2', vdiv: liveScopeMeta.v1 }), 14, height - 28);
+  const opLabel = op === 'add' ? 'CH1+CH2' : op === 'mul' ? 'CH1×CH2' : 'CH1-CH2';
+  scopeCtx.fillText(t('scope.math_label', { op: opLabel, vdiv: liveScopeMeta.v1 }), 14, height - 28);
   scopeCtx.restore();
 }
 
@@ -3168,6 +3176,143 @@ document.getElementById('btnLiveGenSweepApply')?.addEventListener('click', sendL
 document.getElementById('selLiveGenFmMode')?.addEventListener('change', sendLiveGenFm);
 document.getElementById('selLiveGenFmWave')?.addEventListener('change', sendLiveGenFm);
 document.getElementById('btnLiveGenFmApply')?.addEventListener('click', sendLiveGenFm);
+
+// Live Bode Plot
+const bodeCanvas = document.getElementById('bodeCanvas');
+const bodeCtx = bodeCanvas ? bodeCanvas.getContext('2d') : null;
+const bodeState = { running: false, startHz: 100, stopHz: 100000, steps: 40, points: [] };
+
+function renderBodePlot() {
+  if (!bodeCanvas || !bodeCtx) return;
+  const w = bodeCanvas.width;
+  const h = bodeCanvas.height;
+  bodeCtx.fillStyle = '#030610';
+  bodeCtx.fillRect(0, 0, w, h);
+
+  const padL = 48;
+  const padR = 14;
+  const padT = 14;
+  const padB = 22;
+  const pw = w - padL - padR;
+  const gap = 14;
+  const gainH = Math.floor((h - padT - padB - gap) / 2);
+  const phaseTop = padT + gainH + gap;
+  const phaseH = h - padB - phaseTop;
+
+  // Grids
+  bodeCtx.strokeStyle = 'rgba(0, 242, 254, 0.14)';
+  bodeCtx.lineWidth = 1;
+  bodeCtx.strokeRect(padL, padT, pw, gainH);
+  bodeCtx.strokeRect(padL, phaseTop, pw, phaseH);
+
+  // 0 dB & 0 deg reference lines
+  const y0Db = padT + ((20 - 0) / 80) * gainH;
+  const y0Deg = phaseTop + phaseH / 2;
+  bodeCtx.strokeStyle = 'rgba(148, 163, 184, 0.35)';
+  bodeCtx.beginPath();
+  bodeCtx.moveTo(padL, y0Db);
+  bodeCtx.lineTo(padL + pw, y0Db);
+  bodeCtx.moveTo(padL, y0Deg);
+  bodeCtx.lineTo(padL + pw, y0Deg);
+  bodeCtx.stroke();
+
+  // Axis labels
+  bodeCtx.fillStyle = '#94a3b8';
+  bodeCtx.font = '10px Cascadia Code, monospace';
+  bodeCtx.fillText('+20dB', 4, padT + 9);
+  bodeCtx.fillText('  0dB', 4, y0Db + 3);
+  bodeCtx.fillText('-60dB', 4, padT + gainH - 2);
+  bodeCtx.fillText('+180°', 4, phaseTop + 9);
+  bodeCtx.fillText('  0°', 4, y0Deg + 3);
+  bodeCtx.fillText('-180°', 4, phaseTop + phaseH - 2);
+  bodeCtx.fillText(`${bodeState.startHz} Hz`, padL, h - 6);
+  const stopLabel = `${bodeState.stopHz} Hz`;
+  bodeCtx.fillText(stopLabel, padL + pw - stopLabel.length * 6, h - 6);
+
+  if (!bodeState.points.length) return;
+  const loLog = Math.log10(Math.max(1, bodeState.startHz));
+  const hiLog = Math.log10(Math.max(bodeState.startHz + 1, bodeState.stopHz));
+  const spanLog = Math.max(0.001, hiLog - loLog);
+  const xFor = (hz) => padL + (Math.max(0, Math.min(1, (Math.log10(Math.max(1, hz)) - loLog) / spanLog))) * pw;
+  const yGain = (db) => padT + ((20 - Math.max(-60, Math.min(20, db))) / 80) * gainH;
+  const yPhase = (deg) => phaseTop + ((180 - Math.max(-180, Math.min(180, deg))) / 360) * phaseH;
+
+  // Gain curve (cyan)
+  bodeCtx.strokeStyle = '#38bdf8';
+  bodeCtx.lineWidth = 2;
+  bodeCtx.beginPath();
+  bodeState.points.forEach((pt, idx) => {
+    const x = xFor(pt.freqHz);
+    const y = yGain(pt.gainDb);
+    if (idx === 0) bodeCtx.moveTo(x, y);
+    else bodeCtx.lineTo(x, y);
+  });
+  bodeCtx.stroke();
+
+  // Phase curve (amber)
+  bodeCtx.strokeStyle = '#fbbf24';
+  bodeCtx.lineWidth = 2;
+  bodeCtx.beginPath();
+  bodeState.points.forEach((pt, idx) => {
+    const x = xFor(pt.freqHz);
+    const y = yPhase(pt.phaseDeg);
+    if (idx === 0) bodeCtx.moveTo(x, y);
+    else bodeCtx.lineTo(x, y);
+  });
+  bodeCtx.stroke();
+}
+
+function handleBodeTelemetry(b) {
+  const lbl = document.getElementById('lblBodeStatus');
+  if (b.type === 'start') {
+    bodeState.running = true;
+    bodeState.startHz = b.startHz;
+    bodeState.stopHz = b.stopHz;
+    bodeState.steps = b.steps;
+    bodeState.points = [];
+    if (lbl) lbl.textContent = t('scope.bode_running', { done: 0, total: b.steps });
+    renderBodePlot();
+  } else if (b.type === 'point') {
+    bodeState.running = true;
+    bodeState.points.push(b);
+    if (lbl) lbl.textContent = t('scope.bode_running', { done: b.step + 1, total: b.total });
+    renderBodePlot();
+  } else if (b.type === 'done') {
+    bodeState.running = false;
+    if (lbl) lbl.textContent = bodeState.points.length ? t('scope.bode_done', { count: bodeState.points.length }) : t('scope.bode_idle');
+    renderBodePlot();
+  }
+}
+
+document.getElementById('btnBodeStart')?.addEventListener('click', () => {
+  const startHz = Math.max(1, Math.min(2000000, parseInt(document.getElementById('numBodeStart')?.value, 10) || 100));
+  const stopHz = Math.max(1, Math.min(2000000, parseInt(document.getElementById('numBodeStop')?.value, 10) || 100000));
+  const steps = Math.max(2, Math.min(128, parseInt(document.getElementById('numBodeSteps')?.value, 10) || 40));
+  bodeState.startHz = startHz;
+  bodeState.stopHz = stopHz;
+  bodeState.steps = steps;
+  bodeState.points = [];
+  renderBodePlot();
+  if (window.api && window.api.sendDmmCommand) {
+    window.api.sendDmmCommand(`BODE:START:${startHz},${stopHz},${steps}\n`);
+  }
+});
+
+document.getElementById('btnBodeStop')?.addEventListener('click', () => {
+  if (window.api && window.api.sendDmmCommand) {
+    window.api.sendDmmCommand('BODE:STOP\n');
+  }
+});
+
+document.getElementById('btnBodeCsv')?.addEventListener('click', async () => {
+  if (!bodeState.points.length) return;
+  const rows = ['step,freq_hz,gain_db,phase_deg'];
+  bodeState.points.forEach((p) => rows.push(`${p.step},${p.freqHz},${p.gainDb.toFixed(1)},${p.phaseDeg.toFixed(1)}`));
+  const res = await window.api.saveCsv('Bode_Plot.csv', rows.join('\n') + '\n');
+  if (res && res.success) showToast(t('toast.csv_saved', { path: res.filePath }));
+});
+
+renderBodePlot();
 
 // Remote Keypad
 document.querySelectorAll('.btn-remote-key[data-key]').forEach(btn => {

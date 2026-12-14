@@ -140,8 +140,10 @@ test('mathTrace adds or subtracts both channels in millivolts', () => {
   const b = Uint8Array.from([128, 144, 128]);
   const sum = M.mathTrace('add', a, b, 1000, 500);
   const diff = M.mathTrace('sub', a, b, 1000, 500);
+  const mul = M.mathTrace('mul', a, b, 1000, 500);
   near(sum[1], M.rawToMv(160, 1000) + M.rawToMv(144, 500), 1e-9);
   near(diff[2], M.rawToMv(96, 1000) - M.rawToMv(128, 500), 1e-9);
+  near(mul[1], (M.rawToMv(160, 1000) * M.rawToMv(144, 500)) / 1000, 1e-9);
   assert.strictEqual(sum.length, 3);
 });
 

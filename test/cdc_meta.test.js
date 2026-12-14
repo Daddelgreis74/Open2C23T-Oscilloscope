@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { parseVerLine, parseUpdLine, parseBeepLine, parseDmmStateLine, parseGenModLine } = require('../src/renderer/cdc_meta');
+const { parseVerLine, parseUpdLine, parseBeepLine, parseDmmStateLine, parseGenModLine, parseBodeLine } = require('../src/renderer/cdc_meta');
 
 test('parseVerLine extracts firmware version and hardware revision', () => {
   assert.deepEqual(parseVerLine('$VER,v2026.11.7,HW4.0'), {
@@ -84,4 +84,25 @@ test('parseGenModLine parses $GENMOD sweep and FM telemetry', () => {
   assert.equal(parseGenModLine('$GENMOD,1,1000,100,10000,0,0,11'), null);
   assert.equal(parseGenModLine('$GENMOD,1,1000,100'), null);
   assert.equal(parseGenModLine('$GEN,1,1000,0,33'), null);
+});
+
+test('parseBodeLine parses $BODE START, point, and DONE telemetry', () => {
+  assert.deepEqual(parseBodeLine('$BODE,START,100,100000,40\r\n'), {
+    type: 'start',
+    startHz: 100,
+    stopHz: 100000,
+    steps: 40
+  });
+  assert.deepEqual(parseBodeLine('$BODE,5,40,1250,-32,-451'), {
+    type: 'point',
+    step: 5,
+    total: 40,
+    freqHz: 1250,
+    gainDb: -3.2,
+    phaseDeg: -45.1
+  });
+  assert.deepEqual(parseBodeLine('$BODE,DONE\r\n'), { type: 'done' });
+  assert.equal(parseBodeLine('$BODE,START,0,1000,40'), null);
+  assert.equal(parseBodeLine('$BODE,40,40,1000,0,0'), null);
+  assert.equal(parseBodeLine('$SCOPE,1ms,1V,1V'), null);
 });

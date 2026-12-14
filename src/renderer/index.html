@@ -116,7 +116,7 @@
 
         <div class="sidebar-footer">
           <div class="creator-badge">
-            <small id="metaAppVersion">v1.6.0 • Open2C23T</small>
+            <small id="metaAppVersion">v1.7.0 • Open2C23T</small>
             <small class="hw-info" id="metaHw" data-i18n="header.hw_checking">HW: Prüfe...</small>
             <button class="btn-pill fw-flash-trigger" id="btnOpenFwModal" data-short-icon="⚡" data-i18n="fw.open_btn" data-i18n-title="fw.open_btn" style="margin-top:6px; width:100%; font-size:11px;">⚡ 2C23T Firmware</button>
             <button class="btn-pill" id="btnCheckUpdates" data-short-icon="🔄" data-i18n="updater.check" data-i18n-title="updater.check" style="margin-top:6px; width:100%; font-size:11px;">🔄 Update prüfen</button>
@@ -393,11 +393,13 @@
                       <option value="" data-i18n="scope.math_off">Math: aus</option>
                       <option value="add">CH1 + CH2</option>
                       <option value="sub">CH1 − CH2</option>
+                      <option value="mul">CH1 × CH2</option>
                     </select>
                   </label>
                   <span class="scope-tabs">
                     <button class="btn-pill" data-subtab="captures" data-i18n="scope.captures_title">Aufnahmen</button>
                     <button class="btn-pill" data-subtab="bus" data-i18n="scope.bus_title">Bus-Dekodierung</button>
+                    <button class="btn-pill" data-subtab="bode" data-i18n="scope.bode_tab">Bode</button>
                     <button class="btn-pill" data-subtab="dds" data-i18n="scope.dds_title">DDS Hardware</button>
                     <button class="btn-pill" data-subtab="remote" data-i18n="scope.remote_title">Fernbedienung</button>
                     <button class="btn-pill" data-subtab="gen" data-i18n="scope.gentest_short">Generator-Test</button>
@@ -439,6 +441,32 @@
                 </div>
                 <div class="bus-output" id="busOutput"></div>
               </div>
+                </div>
+                <div class="scope-subpane" data-subpane="bode" hidden>
+                  <div class="control-box scope-pane-body">
+                    <div class="bode-toolbar">
+                      <h3 style="margin:0;" data-i18n="scope.bode_title">Bode-Diagramm (Frequenzgang & Phase)</h3>
+                      <span id="lblBodeStatus" class="bode-status" data-i18n="scope.bode_idle">Bereit (CH1 = Eingang, CH2 = Ausgang)</span>
+                    </div>
+                    <div class="bode-controls">
+                      <label class="dds-mod-field">
+                        <span data-i18n="scope.bode_start_hz">Start (Hz):</span>
+                        <input type="number" id="numBodeStart" min="1" max="2000000" value="100" class="dds-freq-input">
+                      </label>
+                      <label class="dds-mod-field">
+                        <span data-i18n="scope.bode_stop_hz">Stop (Hz):</span>
+                        <input type="number" id="numBodeStop" min="1" max="2000000" value="100000" class="dds-freq-input">
+                      </label>
+                      <label class="dds-mod-field">
+                        <span data-i18n="scope.bode_steps">Schritte:</span>
+                        <input type="number" id="numBodeSteps" min="2" max="128" value="40" class="dds-freq-input">
+                      </label>
+                      <button class="btn-action" id="btnBodeStart" data-i18n="scope.bode_start">Sweep starten</button>
+                      <button class="btn-action secondary" id="btnBodeStop" data-i18n="scope.bode_stop">Stopp</button>
+                      <button class="btn-action secondary" id="btnBodeCsv" data-i18n="scope.bode_csv">CSV</button>
+                    </div>
+                    <canvas id="bodeCanvas" width="760" height="240" class="bode-canvas"></canvas>
+                  </div>
                 </div>
                 <div class="scope-subpane" data-subpane="gen" hidden>
               <div class="control-box scope-pane-body">
