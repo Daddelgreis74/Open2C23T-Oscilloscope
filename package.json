@@ -36,14 +36,14 @@
           "arch": ["arm64"]
         }
       ],
-      "category": "public.app-category.utilities"
+      "category": "public.app-category.utilities",
+      "extraResources": [
+        {
+          "from": "build/macos/fnirsi-discovery",
+          "to": "fnirsi-discovery"
+        }
+      ]
     },
-    "extraResources": [
-      {
-        "from": "build/macos/fnirsi-discovery",
-        "to": "fnirsi-discovery"
-      }
-    ],
     "win": {
       "target": [
         {
