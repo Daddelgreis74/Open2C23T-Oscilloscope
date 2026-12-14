@@ -380,6 +380,9 @@ class DeviceManager {
 
   // Save custom CSV waveform to 2C23T root directory (for OpenScope Arbitrary Gen)
   saveWaveformCsv(filename, pointsArray, maxMv = 2500) {
+    if (process.platform === 'darwin') {
+        throw new Error('Writing waveform files to FNIRSI storage is not supported on macOS.');
+    }
     if (!this.currentStatus.connected || !this.currentStatus.driveLetter) {
       throw new Error(t('device.no_drive'));
     }
@@ -409,6 +412,12 @@ class DeviceManager {
   }
 
   async flashFirmware(sourcePath, targetHw) {
+      if (process.platform === 'darwin') {
+        return {
+          success: false,
+          error: 'Firmware flashing is not supported on macOS.'
+        };
+      }
     if (!this.currentStatus.connected || !this.currentStatus.driveLetter) {
       throw new Error(t('device.no_drive'));
     }

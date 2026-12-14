@@ -7,6 +7,7 @@ const i18n = require('./i18n/main');
 const updater = require('./updater');
 const fwFlasher = require('./fw_flasher');
 const openscopeReleases = require('./openscope_releases');
+const { StorageSafety, classifyStoragePath } = require('./storage_safety');
 
 let mainWindow = null;
 let pollTimer = null;
@@ -208,6 +209,13 @@ ipcMain.handle('device:validate-firmware-file', async (_event, { filePath, targe
 });
 
 ipcMain.handle('device:flash-firmware', async (_event, { filePath, targetHw }) => {
+  if (process.platform === 'darwin') {
+    return {
+      success: false,
+      error: 'Firmware flashing is not supported on macOS.'
+    };
+  }
+
   return await deviceManager.flashFirmware(filePath, targetHw);
 });
 
@@ -250,10 +258,29 @@ ipcMain.handle('system:save-csv', async (_event, { defaultName, content }) => {
     defaultPath: defaultName || 'dmm_measurements.csv',
     filters: [{ name: i18n.t('main.csv_filter'), extensions: ['csv'] }]
   });
+
   if (!res.canceled && res.filePath) {
+    if (process.platform === 'darwin') {
+      const status = await deviceManager.scanDrives();
+
+      const mountPoint = status.connected
+        ? status.driveLetter
+        : null;
+
+      const safety = classifyStoragePath(res.filePath, mountPoint);
+
+      if (safety !== StorageSafety.SAFE) {
+        return {
+          success: false,
+          error: `CSV export blocked: destination is ${safety}.`
+        };
+      }
+    }
+
     fs.writeFileSync(res.filePath, content, 'utf8');
     return { success: true, filePath: res.filePath };
   }
+
   return { success: false };
 });
 

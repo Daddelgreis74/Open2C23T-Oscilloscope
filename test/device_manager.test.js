@@ -147,6 +147,29 @@ test('getScreenshots ignores macOS AppleDouble metadata files', () => {
       }
 });
 
+test('flashFirmware rejects firmware writing on macOS', async () => {
+      if (process.platform !== 'darwin') return;
+
+      const result = await deviceManager.flashFirmware(
+        '/nonexistent/test.bin',
+        'HW4.0'
+      );
+
+      assert.deepEqual(result, {
+        success: false,
+        error: 'Firmware flashing is not supported on macOS.'
+      });
+});
+test('saveWaveformCsv rejects device writes on macOS', () => {
+      if (process.platform !== 'darwin') return;
+
+      assert.throws(
+        () => deviceManager.saveWaveformCsv('TEST', [0, 128, 255]),
+        /Writing waveform files to FNIRSI storage is not supported on macOS/
+      );
+});
+
+
   assert.deepEqual(result, [
     {
       DeviceID: '/media/paul/FNIRSI',
