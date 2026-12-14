@@ -87,7 +87,16 @@ function resolveMountPoint(disk) {
   }
 }
 
-function listMacDrives(helperPath = '/tmp/fnirsi-discovery') {
+function defaultHelperPath() {
+  if (process.resourcesPath &&
+      process.resourcesPath.includes('.app/Contents/Resources')) {
+    return path.join(process.resourcesPath, 'fnirsi-discovery');
+  }
+
+  return path.resolve(__dirname, '../build/macos/fnirsi-discovery');
+}
+
+function listMacDrives(helperPath = defaultHelperPath()) {
   let disks;
 
   try {

@@ -5,3 +5,5 @@ firmware/dist/
 .DS_Store
 Thumbs.db
 dmm_telemetry.log
+
+/build/macos/fnirsi-discovery
