@@ -299,19 +299,19 @@ const LOCALES = {
     btnBoxes: [
       { title: 'MENU &amp; ▶‖ OK', sub: 'Hauptmenü / Ausführen, HOLD (DMM), Run/Stop (Scope), Output (Gen)' },
       { title: 'CH1 &amp; CH2', sub: 'Kanal-Menüs, CH1 lang: Math/FFT/Bode bzw. Sweep/FM, CH1 (DMM): Stats-Reset' },
-      { title: 'F1 (MOVE) – F4', sub: 'Kontext-Softkeys am unteren Rand; lang gedrückt: direkter Moduswechsel' },
+      { title: 'MOVE · CURSOR · TRIGGER · PRM', sub: '4 Kontext-Tasten unter dem Display; lang gedrückt: direkter Moduswechsel' },
       { title: 'AUTO, SAVE, ◀▶▲▼', sub: 'Auto-Setup / Nullabgleich, REL Δ / Afterglow / Screenshot, Navigation' },
     ],
     globalHtml: `<strong>Globale Langdruck-Shortcuts (jederzeit):</strong>
-      ${keyBadge('F1 (MOVE)', 'key-amber')} lang → <strong>Multimeter</strong> &nbsp;|&nbsp;
-      ${keyBadge('F2', 'key-amber')} lang → <strong>Oszilloskop</strong> &nbsp;|&nbsp;
-      ${keyBadge('F3', 'key-amber')} lang → <strong>Generator</strong> &nbsp;|&nbsp;
-      ${keyBadge('F4', 'key-amber')} lang → <strong>Einstellungen</strong> &nbsp;|&nbsp;
+      ${keyBadge('MOVE', 'key-amber')} lang → <strong>Multimeter</strong> &nbsp;|&nbsp;
+      ${keyBadge('CURSOR', 'key-amber')} lang → <strong>Oszilloskop</strong> &nbsp;|&nbsp;
+      ${keyBadge('TRIGGER', 'key-amber')} lang → <strong>Generator</strong> &nbsp;|&nbsp;
+      ${keyBadge('PRM', 'key-amber')} lang → <strong>Einstellungen</strong> &nbsp;|&nbsp;
       ${keyBadge('SAVE', 'key-violet')} lang → Screenshot (<code>IMG_NN.BMP</code> auf USB)`,
     sec2Title: '2. Multimeter (DMM) &amp; Oszilloskop — Tastenbelegung',
     dmmScopeHeaders: ['Modus', 'Taste / Aktion', 'Funktion'],
     dmmScopeRows: [
-      ['Multimeter', `${keyBadge('F1', 'key-amber')} / ${keyBadge('F2', 'key-amber')} / ${keyBadge('F3', 'key-amber')} / ${keyBadge('F4', 'key-amber')} kurz`, 'Wechselt in der Gruppe: <strong>F1</strong> Spannung (DC/AC V) · <strong>F2</strong> Ω / Durchgang / Diode / Kapazität · <strong>F3</strong> °C / °F / LIVE · <strong>F4</strong> Strom (HI A / LO mA·µA).'],
+      ['Multimeter', `${keyBadge('MOVE', 'key-amber')} / ${keyBadge('CURSOR', 'key-amber')} / ${keyBadge('TRIGGER', 'key-amber')} / ${keyBadge('PRM', 'key-amber')} kurz`, 'Wechselt in der Gruppe: <strong>MOVE</strong> (V/Ω) Spannung · <strong>CURSOR</strong> Ω/Durchgang/Diode/Cap · <strong>TRIGGER</strong> (°C°F/LIVE) · <strong>PRM</strong> (A/mA) Strom.'],
       ['Multimeter', `${keyBadge('AUTO', 'key-amber')} kurz`, 'Schaltet zurück in den Modus <strong>AUTO Detect</strong> (erkennt DC/AC V, Ω, Kapazität, Strom, °C).'],
       ['Multimeter', `${keyBadge('▶‖ OK', 'key-blue')} kurz`, 'Schaltet <strong>HOLD</strong> ein/aus (friert Messwert und Statistik ein; bidirektionaler Sync mit Studio).'],
       ['Multimeter', `${keyBadge('SAVE', 'key-violet')} kurz`, 'Schaltet <strong>REL Δ</strong> ein/aus (Relativmessung mit zentrierter Balkenskala; Sync mit Studio).'],
@@ -320,7 +320,7 @@ const LOCALES = {
       ['Oszilloskop', `${keyBadge('CH1', 'key-green')} lang`, 'Öffnet das Menü <strong>Analytical / Math</strong>: Kanal-Mathematik, XY-Modus, Spur ausblenden, <strong>FFT-Spektrum</strong> &amp; <strong>Bode-Plot</strong>.'],
       ['Oszilloskop', `${keyBadge('▶‖ OK', 'key-blue')} kurz`, 'Wechselt zwischen <strong>RUN</strong> und <strong>HOLD</strong>, ohne Trigger- oder Cursor-Einstellungen zu verändern.'],
       ['Oszilloskop', `${keyBadge('AUTO', 'key-amber')} kurz / lang`, '<strong>Kurz:</strong> Auto-Setup (bzw. Trigger auf 50 % im Trigger-Menü). <strong>Lang:</strong> Baseline-Nullabgleich (Tastspitzen an Masse legen!).'],
-      ['Oszilloskop', `${keyBadge('F1', 'key-amber')} – ${keyBadge('F4', 'key-amber')} kurz`, '<strong>F1:</strong> Move (X/Y verschieben) · <strong>F2:</strong> Cursor · <strong>F3:</strong> Trigger (<code>AUTO</code>/<code>NORM</code>/<code>SINGLE</code>/<code>FREE</code>) · <strong>F4:</strong> Messwerte (True RMS).'],
+      ['Oszilloskop', `${keyBadge('MOVE', 'key-amber')} – ${keyBadge('PRM', 'key-amber')} kurz`, '<strong>MOVE:</strong> X/Y verschieben · <strong>CURSOR:</strong> Cursor · <strong>TRIGGER:</strong> Trigger (<code>AUTO</code>/<code>NORM</code>/<code>SINGLE</code>/<code>FREE</code>) · <strong>PRM:</strong> Messwerte (True RMS).'],
       ['Oszilloskop', `${keyBadge('SAVE', 'key-violet')} kurz · ${keyBadge('◀▶▲▼', 'key-gray')}`, '<strong>SAVE:</strong> Nachleuchten ein/aus. <strong>◀▶:</strong> Zeitbasis (Live) bzw. <strong>Zoom in HOLD/SINGLE</strong> (▶‖ setzt Original-Zeitbasis). <strong>▲▼:</strong> Direktes <strong>V/div</strong> am aktiven Kanal bzw. Move/Trigger-Pegel im Menü.'],
     ],
     p2Shots: [
@@ -333,7 +333,7 @@ const LOCALES = {
     genHeaders: ['Signalgenerator', 'Taste / Aktion', 'Beschreibung'],
     genRows: [
       ['Ausgang', `${keyBadge('▶‖ OK', 'key-blue')} kurz`, 'Schaltet den Signalgenerator-Ausgang ein oder aus (grüne Output-Karte).'],
-      ['Parameter', `${keyBadge('F1', 'key-amber')} – ${keyBadge('F4', 'key-amber')} · ${keyBadge('◀▶▲▼', 'key-gray')}`, '<strong>F1:</strong> Wellenform (16 Formen inkl. <code>ARBITRARY</code> CSV) · <strong>F2:</strong> 7-stellige Frequenz (<code>1 Hz</code>–<code>2,000,000 Hz</code>) · <strong>F3:</strong> Duty-Cycle · <strong>F4:</strong> Amplitude (bleibt gespeichert).'],
+      ['Parameter', `${keyBadge('MOVE', 'key-amber')} – ${keyBadge('PRM', 'key-amber')} · ${keyBadge('◀▶▲▼', 'key-gray')}`, '<strong>MOVE:</strong> Wellenform (16 Formen inkl. <code>ARBITRARY</code> CSV) · <strong>CURSOR:</strong> 7-stellige Frequenz (<code>1 Hz</code>–<code>2,000,000 Hz</code>) · <strong>TRIGGER:</strong> Duty-Cycle · <strong>PRM:</strong> Amplitude (bleibt gespeichert).'],
       ['Sweep / FM', `${keyBadge('CH1', 'key-green')} lang`, 'Öffnet das Menü <strong>Sweep &amp; Modulation</strong> (linearer/logarithmischer Sweep sowie Sinus-/Dreieck-/Rechteck-FM).'],
       ['Arbitrary CSV', 'USB-Stammverzeichnis', 'CSV-Dateien (1–2048 Werte <code>0..255</code>, Dateiname ≤ 8 Zeichen + <code>.csv</code>, max. 8 Dateien) ins USB-Root kopieren und <code>ARBITRARY</code> wählen.'],
     ],
@@ -390,19 +390,19 @@ const LOCALES = {
     btnBoxes: [
       { title: 'MENU &amp; ▶‖ OK', sub: 'Main menu / Confirm, HOLD (DMM), Run/Stop (Scope), Output (Gen)' },
       { title: 'CH1 &amp; CH2', sub: 'Channel menus, CH1 long: Math/FFT/Bode or Sweep/FM, CH1 (DMM): Stats reset' },
-      { title: 'F1 (MOVE) – F4', sub: 'Bottom context softkeys; long-press jumps directly to any instrument' },
+      { title: 'MOVE · CURSOR · TRIGGER · PRM', sub: '4 context keys below the display; long-press jumps directly to any instrument' },
       { title: 'AUTO, SAVE, ◀▶▲▼', sub: 'Auto-Setup / Zero-Cal, REL Δ / Afterglow / Screenshot, Navigation' },
     ],
     globalHtml: `<strong>Global Long-Press Shortcuts (Anywhere):</strong>
-      ${keyBadge('F1 (MOVE)', 'key-amber')} long → <strong>Multimeter</strong> &nbsp;|&nbsp;
-      ${keyBadge('F2', 'key-amber')} long → <strong>Oscilloscope</strong> &nbsp;|&nbsp;
-      ${keyBadge('F3', 'key-amber')} long → <strong>Generator</strong> &nbsp;|&nbsp;
-      ${keyBadge('F4', 'key-amber')} long → <strong>Settings</strong> &nbsp;|&nbsp;
+      ${keyBadge('MOVE', 'key-amber')} long → <strong>Multimeter</strong> &nbsp;|&nbsp;
+      ${keyBadge('CURSOR', 'key-amber')} long → <strong>Oscilloscope</strong> &nbsp;|&nbsp;
+      ${keyBadge('TRIGGER', 'key-amber')} long → <strong>Generator</strong> &nbsp;|&nbsp;
+      ${keyBadge('PRM', 'key-amber')} long → <strong>Settings</strong> &nbsp;|&nbsp;
       ${keyBadge('SAVE', 'key-violet')} long → Screenshot (<code>IMG_NN.BMP</code> on USB)`,
     sec2Title: '2. Multimeter (DMM) &amp; Oscilloscope — Button Controls',
     dmmScopeHeaders: ['Mode', 'Button / Action', 'Function'],
     dmmScopeRows: [
-      ['Multimeter', `${keyBadge('F1', 'key-amber')} / ${keyBadge('F2', 'key-amber')} / ${keyBadge('F3', 'key-amber')} / ${keyBadge('F4', 'key-amber')} short`, 'Cycles within each group: <strong>F1</strong> Voltage (DC/AC V) · <strong>F2</strong> Ω / Continuity / Diode / Cap · <strong>F3</strong> °C / °F / LIVE · <strong>F4</strong> Current (HI A / LO mA·µA).'],
+      ['Multimeter', `${keyBadge('MOVE', 'key-amber')} / ${keyBadge('CURSOR', 'key-amber')} / ${keyBadge('TRIGGER', 'key-amber')} / ${keyBadge('PRM', 'key-amber')} short`, 'Cycles within each group: <strong>MOVE</strong> (V/Ω) Voltage · <strong>CURSOR</strong> Ω/Cont/Diode/Cap · <strong>TRIGGER</strong> (°C°F/LIVE) · <strong>PRM</strong> (A/mA) Current.'],
       ['Multimeter', `${keyBadge('AUTO', 'key-amber')} short`, 'Switches back to <strong>AUTO Detect</strong> mode (auto-detects DC/AC V, Ω, Cap, Current, °C).'],
       ['Multimeter', `${keyBadge('▶‖ OK', 'key-blue')} short`, 'Toggles <strong>HOLD</strong> (freezes reading &amp; statistics; bidirectional sync with Studio).'],
       ['Multimeter', `${keyBadge('SAVE', 'key-violet')} short`, 'Toggles <strong>REL Δ</strong> (relative measurement with zero-centered bar graph; syncs with Studio).'],
@@ -411,7 +411,7 @@ const LOCALES = {
       ['Oscilloscope', `${keyBadge('CH1', 'key-green')} long`, 'Opens <strong>Analytical / Math</strong> menu: Channel Math, XY mode, Hide trace, <strong>FFT Spectrum</strong> &amp; <strong>Bode Plot</strong>.'],
       ['Oscilloscope', `${keyBadge('▶‖ OK', 'key-blue')} short`, 'Toggles <strong>RUN / HOLD</strong> without changing selected trigger or cursor settings.'],
       ['Oscilloscope', `${keyBadge('AUTO', 'key-amber')} short / long`, '<strong>Short:</strong> Auto-Setup (or 50 % trigger level in Trigger menu). <strong>Long:</strong> Baseline zero calibration (short probes to ground!).'],
-      ['Oscilloscope', `${keyBadge('F1', 'key-amber')} – ${keyBadge('F4', 'key-amber')} short`, '<strong>F1:</strong> Move (X/Y offset) · <strong>F2:</strong> Cursors · <strong>F3:</strong> Trigger (<code>AUTO</code>/<code>NORM</code>/<code>SINGLE</code>/<code>FREE</code>) · <strong>F4:</strong> Measurements (True RMS).'],
+      ['Oscilloscope', `${keyBadge('MOVE', 'key-amber')} – ${keyBadge('PRM', 'key-amber')} short`, '<strong>MOVE:</strong> X/Y offset · <strong>CURSOR:</strong> Cursors · <strong>TRIGGER:</strong> Trigger (<code>AUTO</code>/<code>NORM</code>/<code>SINGLE</code>/<code>FREE</code>) · <strong>PRM:</strong> Measurements (True RMS).'],
       ['Oscilloscope', `${keyBadge('SAVE', 'key-violet')} short · ${keyBadge('◀▶▲▼', 'key-gray')}`, '<strong>SAVE:</strong> Toggles persistence. <strong>◀▶:</strong> Timebase (Live) or <strong>Zoom in HOLD/SINGLE</strong> (▶‖ resumes original timebase). <strong>▲▼:</strong> Direct <strong>V/div</strong> for active channel, or Move/Trigger level in menus.'],
     ],
     p2Shots: [
@@ -424,7 +424,7 @@ const LOCALES = {
     genHeaders: ['Generator', 'Button / Action', 'Description'],
     genRows: [
       ['Output', `${keyBadge('▶‖ OK', 'key-blue')} short`, 'Toggles signal generator output ON or OFF (green Output card).'],
-      ['Parameters', `${keyBadge('F1', 'key-amber')} – ${keyBadge('F4', 'key-amber')} · ${keyBadge('◀▶▲▼', 'key-gray')}`, '<strong>F1:</strong> Waveform (16 types incl. <code>ARBITRARY</code> CSV) · <strong>F2:</strong> 7-digit Freq (<code>1 Hz</code>–<code>2,000,000 Hz</code>) · <strong>F3:</strong> Duty Cycle · <strong>F4:</strong> Amplitude (saved across restarts).'],
+      ['Parameters', `${keyBadge('MOVE', 'key-amber')} – ${keyBadge('PRM', 'key-amber')} · ${keyBadge('◀▶▲▼', 'key-gray')}`, '<strong>MOVE:</strong> Waveform (16 types incl. <code>ARBITRARY</code> CSV) · <strong>CURSOR:</strong> 7-digit Freq (<code>1 Hz</code>–<code>2,000,000 Hz</code>) · <strong>TRIGGER:</strong> Duty Cycle · <strong>PRM:</strong> Amplitude (saved across restarts).'],
       ['Sweep / FM', `${keyBadge('CH1', 'key-green')} long`, 'Opens <strong>Sweep &amp; Modulation</strong> menu (linear/logarithmic sweep and sine/triangle/square FM).'],
       ['Arbitrary CSV', 'USB root folder', 'Copy CSV files (1–2048 integer samples <code>0..255</code>, filename ≤ 8 chars + <code>.csv</code>, max 8 files) to USB root and pick <code>ARBITRARY</code>.'],
     ],
