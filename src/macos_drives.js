@@ -45,42 +45,73 @@ function findFnirsiDisks(registry) {
   return [...disks];
 }
 
-const { execFileSync, spawnSync } = require('node:child_process');
+const { execFile, spawn } = require('node:child_process');
+const { promisify } = require('node:util');
 
-function resolveMountPoint(disk) {
+const execFileAsync = promisify(execFile);
+
+async function resolveMountPoint(disk) {
   if (!/^disk\d+(s\d+)?$/.test(disk)) {
     return null;
   }
 
   try {
-    const plist = execFileSync(
-      'diskutil',
-      ['info', '-plist', disk],
-      {
-        encoding: 'buffer',
-        timeout: 10000
-      }
+    const { stdout: plist } = await execFileAsync(
+        'diskutil',
+        ['info', '-plist', disk],
+        {
+          encoding: 'buffer',
+          timeout: 10000,
+          maxBuffer: 64 * 1024
+        }
     );
 
-    const result = spawnSync(
-      'plutil',
-      ['-extract', 'MountPoint', 'raw', '-'],
-      {
-        input: plist,
-        encoding: 'utf8',
-        timeout: 10000
-      }
-    );
+    return await new Promise((resolve) => {
+      const child = spawn(
+          'plutil',
+          ['-extract', 'MountPoint', 'raw', '-'],
+          {
+            stdio: ['pipe', 'pipe', 'pipe'],
+            timeout: 10000
+          }
+      );
 
-    if (result.error || result.status !== 0) {
-      return null;
-    }
+      let output = '';
+      let settled = false;
 
-    const mountPoint = result.stdout.trim();
+      const finish = (value) => {
+        if (settled) return;
+        settled = true;
+        resolve(value);
+      };
 
-    return mountPoint.startsWith('/Volumes/')
-      ? mountPoint
-      : null;
+      child.stdout.setEncoding('utf8');
+      child.stdout.on('data', chunk => {
+          output += chunk;
+
+          if (output.length > 64 * 1024) {
+            child.kill();
+            finish(null);
+          }
+      });
+
+      child.on('error', () => finish(null));
+
+      child.on('close', code => {
+        if (code !== 0) return finish(null);
+
+        const mountPoint = output.trim();
+
+        finish(
+          mountPoint.startsWith('/Volumes/')
+            ? mountPoint
+            : null
+        );
+      });
+
+      child.stdin.on('error', () => finish(null));
+      child.stdin.end(plist);
+    });
 
   } catch (error) {
     return null;
@@ -96,13 +127,17 @@ function defaultHelperPath() {
   return path.resolve(__dirname, '../build/macos/fnirsi-discovery');
 }
 
-function listMacDrives(helperPath = defaultHelperPath()) {
+async function listMacDrives(
+  helperPath = defaultHelperPath(),
+  timeoutMs = 10000
+) {
   let disks;
 
   try {
-    const output = execFileSync(helperPath, {
-      encoding: 'utf8',
-      timeout: 10000
+    const { stdout: output } = await execFileAsync(helperPath, [], {
+        encoding: 'utf8',
+        timeout: timeoutMs,
+        maxBuffer: 64 * 1024
     });
 
     const parsed = JSON.parse(output);
@@ -119,7 +154,7 @@ function listMacDrives(helperPath = defaultHelperPath()) {
   const drives = [];
 
   for (const disk of disks) {
-    const mountPoint = resolveMountPoint(disk);
+    const mountPoint = await resolveMountPoint(disk);
     if (!mountPoint) continue;
 
     drives.push({

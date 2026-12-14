@@ -217,7 +217,7 @@ class DeviceManager {
   // on the host side, so it is safe to run on every poll.
   listLogicalDrives() {
     if (process.platform === 'darwin') {
-      return Promise.resolve(listMacDrives());
+      return listMacDrives();
     }
     if (process.platform === 'linux') {
       return this.listLinuxDrives();
