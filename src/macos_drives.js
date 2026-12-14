@@ -9,42 +9,6 @@
 'use strict';
 
 const path = require('node:path');
-const FNIRSI_VID = 0x2E3C;
-const FNIRSI_PID = 0x5720;
-
-function findFnirsiDisks(registry) {
-  const disks = new Set();
-
-  function walk(node, matchingDevice = false) {
-    if (Array.isArray(node)) {
-      for (const child of node) {
-        walk(child, matchingDevice);
-      }
-      return;
-    }
-
-    if (!node || typeof node !== 'object') return;
-
-    const isFnirsi =
-      node.idVendor === FNIRSI_VID &&
-      node.idProduct === FNIRSI_PID;
-
-    const matching = matchingDevice || isFnirsi;
-
-    if (matching && typeof node['BSD Name'] === 'string') {
-      disks.add(node['BSD Name']);
-    }
-
-    for (const child of node.IORegistryEntryChildren || []) {
-      walk(child, matching);
-    }
-  }
-
-  walk(registry);
-
-  return [...disks];
-}
-
 const { execFile, spawn } = require('node:child_process');
 const { promisify } = require('node:util');
 
@@ -171,7 +135,6 @@ async function listMacDrives(
 }
 
 module.exports = {
-  findFnirsiDisks,
   resolveMountPoint,
   listMacDrives
 };
