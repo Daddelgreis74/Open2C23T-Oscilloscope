@@ -513,7 +513,9 @@ body {
 .strip-group .btn-pill { min-width: 28px; font-size: 14px; line-height: 1; }
 .scope-tabs { margin-left: auto; display: flex; gap: 6px; }
 
-.scope-subpane .control-box { max-height: 190px; overflow-y: auto; }
+.scope-subpane .control-box { max-height: 340px; overflow-y: auto; }
+
+#tab-scope .panel-header { margin-bottom: 10px; }
 
 .scope-screen-wrapper {
   background-color: #030610;
@@ -527,7 +529,7 @@ body {
 #scopeCanvas {
   display: block;
   width: 100%;
-  height: auto;
+  height: clamp(280px, 44vh, 450px);
 }
 
 .scope-overlay-stats {
@@ -1859,7 +1861,7 @@ body.live-link [data-subpane="gen"] .slider-group { display: none; }
 
 .bode-canvas {
   width: 100%;
-  height: auto;
+  height: clamp(150px, 21vh, 200px);
   display: block;
   background: #030610;
   border: 1px solid rgba(56, 189, 248, 0.25);
