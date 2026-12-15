@@ -96,6 +96,27 @@ Download the latest unified release from [GitHub Releases (`v1.7.0`)](https://gi
 
 > You can also download and flash **Open2C23T** or **OpenScope** firmware directly inside **Open2C23T-Oscilloscope** using the **⚡ 2C23T Firmware** modal.
 
+### macOS (Apple Silicon, experimental)
+
+Native macOS ARM64 support is available on the
+`feature/macos-apple-silicon` development branch.
+
+Verified functionality:
+- FNIRSI 2C23T USB device detection using Swift and IOKit.
+- Automatic connection and disconnection detection.
+- USB mass-storage access with stock firmware.
+- Screenshot browsing and viewing.
+- Asynchronous device discovery.
+
+Current limitations:
+- Firmware flashing is disabled on macOS.
+- Waveform CSV writing to the device is disabled.
+- USB CDC live communication has not yet been hardware-validated.
+- macOS builds are currently unsigned development builds.
+
+For installation, building, testing and technical details,
+see [macOS build and support documentation](docs/macOS.md).
+
 ### Linux
 
 The desktop app detects `/dev/tty*` ports with USB vendor ID `2e3c` and product ID `5720`.
@@ -123,7 +144,7 @@ cd Open2C23T-Oscilloscope
 # Install Studio dependencies
 npm install
 
-# Run Studio unit tests (122 tests)
+# Run Studio unit tests
 npm test
 
 # Start development preview
@@ -134,6 +155,9 @@ npm run dist
 
 # Build Linux AppImage and Debian package
 npm run dist:linux
+
+# Build macOS Apple Silicon application (requires Xcode/Swift)
+npm run dist:mac
 
 # Build & test NeoScope firmware (Linux / macOS / WSL with clang, rust-lld, python3)
 make -C firmware test
