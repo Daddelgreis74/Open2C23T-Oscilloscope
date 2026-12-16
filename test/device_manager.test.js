@@ -18,6 +18,27 @@ test('classifyDrive detects empty OpenScope drive by USB disk descriptor', () =>
   assert.equal(result.firmwareVersion, 'OpenScope 2C23T');
 });
 
+test('classifyDrive recognises stock FNIRSI USB storage without assuming OpenScope', () => {
+  const drive = {
+    DeviceID: '/Volumes/NO NAME',
+    Mountpoint: '/Volumes/NO NAME',
+    VolumeName: 'NO NAME',
+    DriveType: 2,
+    UsbModel: 'FNIRSI 2C23T',
+    DevicePath: '/dev/disk4'
+  };
+
+  const result = deviceManager.classifyDrive(
+    drive,
+    ['img_01.bmp', 'img_02.bmp']
+  );
+
+  assert.equal(result.connected, true);
+  assert.equal(result.mode, 'UNKNOWN');
+  assert.equal(result.driveLetter, '/Volumes/NO NAME');
+  assert.equal(result.firmwareVersion, 'FNIRSI 2C23T (firmware unknown)');
+});
+
 test('classifyDrive detects Bootloader drive via Ready.TXT', () => {
   const drive = { DeviceID: 'F:', VolumeName: '', FreeSpace: 1000, Size: 2000 };
   const result = deviceManager.classifyDrive(drive, ['Ready.TXT']);
@@ -94,6 +115,60 @@ test('parseLinuxBlockDevices finds mounted scope storage through a partition', (
       }
     ]
   });
+
+test('getScreenshots ignores macOS AppleDouble metadata files', () => {
+    const fs = require('node:fs');
+    const os = require('node:os');
+    const path = require('node:path');
+
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'fnirsi-test-'));
+
+    try {
+        fs.writeFileSync(path.join(dir, 'img_01.bmp'), Buffer.from('BM'));
+        fs.writeFileSync(path.join(dir, '._img_01.bmp'), Buffer.from('metadata'));
+
+        const previousStatus = deviceManager.currentStatus;
+
+        try {
+          deviceManager.currentStatus = {
+            connected: true,
+            driveLetter: dir
+          };
+
+          const screenshots = deviceManager.getScreenshots();
+
+          assert.equal(screenshots.length, 1);
+          assert.equal(screenshots[0].filename, 'img_01.bmp');
+        } finally {
+          deviceManager.currentStatus = previousStatus;
+        }
+      } finally {
+        fs.rmSync(dir, { recursive: true, force: true });
+      }
+});
+
+test('flashFirmware rejects firmware writing on macOS', async () => {
+      if (process.platform !== 'darwin') return;
+
+      const result = await deviceManager.flashFirmware(
+        '/nonexistent/test.bin',
+        'HW4.0'
+      );
+
+      assert.deepEqual(result, {
+        success: false,
+        error: 'Firmware flashing is not supported on macOS.'
+      });
+});
+test('saveWaveformCsv rejects device writes on macOS', () => {
+      if (process.platform !== 'darwin') return;
+
+      assert.throws(
+        () => deviceManager.saveWaveformCsv('TEST', [0, 128, 255]),
+        /Writing waveform files to FNIRSI storage is not supported on macOS/
+      );
+});
+
 
   assert.deepEqual(result, [
     {

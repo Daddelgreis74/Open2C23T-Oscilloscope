@@ -7,6 +7,7 @@ const i18n = require('./i18n/main');
 const updater = require('./updater');
 const fwFlasher = require('./fw_flasher');
 const openscopeReleases = require('./openscope_releases');
+const { createCsvSaveHandler } = require('./csv_export');
 
 let mainWindow = null;
 let pollTimer = null;
@@ -208,6 +209,13 @@ ipcMain.handle('device:validate-firmware-file', async (_event, { filePath, targe
 });
 
 ipcMain.handle('device:flash-firmware', async (_event, { filePath, targetHw }) => {
+  if (process.platform === 'darwin') {
+    return {
+      success: false,
+      error: 'Firmware flashing is not supported on macOS.'
+    };
+  }
+
   return await deviceManager.flashFirmware(filePath, targetHw);
 });
 
@@ -244,18 +252,17 @@ ipcMain.handle('system:open-file', async (_event, filePath) => {
 
 ipcMain.handle('i18n:set-language', (_event, lang) => i18n.setLang(lang));
 
-ipcMain.handle('system:save-csv', async (_event, { defaultName, content }) => {
-  const res = await dialog.showSaveDialog(mainWindow, {
-    title: i18n.t('main.save_csv_title'),
-    defaultPath: defaultName || 'dmm_measurements.csv',
-    filters: [{ name: i18n.t('main.csv_filter'), extensions: ['csv'] }]
-  });
-  if (!res.canceled && res.filePath) {
-    fs.writeFileSync(res.filePath, content, 'utf8');
-    return { success: true, filePath: res.filePath };
-  }
-  return { success: false };
-});
+ipcMain.handle(
+  'system:save-csv',
+  createCsvSaveHandler({
+    showSaveDialog: (options) =>
+      dialog.showSaveDialog(mainWindow, options),
+
+    scanDrives: () => deviceManager.scanDrives(),
+
+    translate: (key) => i18n.t(key)
+  })
+);
 
 ipcMain.handle('system:select-directory', async () => {
   const res = await dialog.showOpenDialog(mainWindow, {

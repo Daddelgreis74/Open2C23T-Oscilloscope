@@ -3,6 +3,7 @@ const path = require('path');
 const { execFile } = require('child_process');
 const { t } = require('./i18n/main');
 const fwFlasher = require('./fw_flasher');
+const { listMacDrives } = require('./macos_drives');
 
 function byteValue(raw) {
   if (raw === null || raw === undefined || raw === '') return null;
@@ -140,8 +141,15 @@ class DeviceManager {
       } else if (hasBootOld) {
         hw = 'HW: <= V0.3 (AGM AG1KLP FPGA)';
       } else if (isF2c23tUsb) {
-        fw = 'OpenScope 2C23T';
         hw = 'HW: F2C23T (USB)';
+
+        if (/F2C23T.*W25Q RAW FLASH/i.test(d.UsbModel)) {
+          mode = 'OPENSCOPE';
+          fw = 'OpenScope 2C23T';
+        } else {
+          mode = 'UNKNOWN';
+          fw = 'FNIRSI 2C23T (firmware unknown)';
+        }
       } else {
         mode = 'STOCK';
         fw = 'FNIRSI Stock Firmware';
@@ -208,6 +216,9 @@ class DeviceManager {
   // The logical drives, as the operating system already knows them. This stays
   // on the host side, so it is safe to run on every poll.
   listLogicalDrives() {
+    if (process.platform === 'darwin') {
+      return listMacDrives();
+    }
     if (process.platform === 'linux') {
       return this.listLinuxDrives();
     }
@@ -346,7 +357,7 @@ class DeviceManager {
         if (!fs.existsSync(dir)) continue;
         const files = fs.readdirSync(dir);
         for (const f of files) {
-          if (f.toLowerCase().endsWith('.bmp')) {
+            if (!f.startsWith('._') && f.toLowerCase().endsWith('.bmp')) {
             const fullPath = path.join(dir, f);
             const stats = fs.statSync(fullPath);
             const data = fs.readFileSync(fullPath);
@@ -369,6 +380,9 @@ class DeviceManager {
 
   // Save custom CSV waveform to 2C23T root directory (for OpenScope Arbitrary Gen)
   saveWaveformCsv(filename, pointsArray, maxMv = 2500) {
+    if (process.platform === 'darwin') {
+        throw new Error('Writing waveform files to FNIRSI storage is not supported on macOS.');
+    }
     if (!this.currentStatus.connected || !this.currentStatus.driveLetter) {
       throw new Error(t('device.no_drive'));
     }
@@ -398,6 +412,12 @@ class DeviceManager {
   }
 
   async flashFirmware(sourcePath, targetHw) {
+      if (process.platform === 'darwin') {
+        return {
+          success: false,
+          error: 'Firmware flashing is not supported on macOS.'
+        };
+      }
     if (!this.currentStatus.connected || !this.currentStatus.driveLetter) {
       throw new Error(t('device.no_drive'));
     }

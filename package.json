@@ -12,6 +12,8 @@
     "test": "node --test",
     "dist": "electron-builder --win",
     "dist:linux": "electron-builder --linux AppImage deb",
+    "dist:mac": "npm run build:mac-helper && electron-builder --mac dir --arm64",
+    "build:mac-helper": "mkdir -p build/macos && swiftc -O tools/macos/fnirsi-discovery.swift -o build/macos/fnirsi-discovery",
     "dist:portable": "electron-builder --win portable",
     "dist:nsis": "electron-builder --win nsis"
   },
@@ -27,6 +29,21 @@
       "assets/**/*",
       "package.json"
     ],
+    "mac": {
+      "target": [
+        {
+          "target": "dir",
+          "arch": ["arm64"]
+        }
+      ],
+      "category": "public.app-category.utilities",
+      "extraResources": [
+        {
+          "from": "build/macos/fnirsi-discovery",
+          "to": "fnirsi-discovery"
+        }
+      ]
+    },
     "win": {
       "target": [
         {
