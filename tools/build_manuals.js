@@ -317,10 +317,10 @@ const LOCALES = {
       ['Multimeter', `${keyBadge('SAVE', 'key-violet')} kurz`, 'Schaltet <strong>REL Δ</strong> ein/aus (Relativmessung mit zentrierter Balkenskala; Sync mit Studio).'],
       ['Multimeter', `${keyBadge('CH1', 'key-green')} kurz`, 'Setzt <strong>MIN / AVG / MAX</strong> sofort zurück und startet die Statistik neu (bei aktivem HOLD auf <code>--</code>).'],
       ['Oszilloskop', `${keyBadge('CH1', 'key-green')} / ${keyBadge('CH2', 'key-green')} kurz`, 'Öffnet das Kanalmenü (Ein/Aus, Tastkopf 1X/10X, Kopplung DC/AC, V/div) und wechselt den aktiven Kanal.'],
-      ['Oszilloskop', `${keyBadge('CH1', 'key-green')} lang`, 'Öffnet das Menü <strong>Analytical / Math</strong>: Kanal-Mathematik, XY-Modus, Spur ausblenden, <strong>FFT-Spektrum</strong> &amp; <strong>Bode-Plot</strong>.'],
+      ['Oszilloskop', `${keyBadge('CH1', 'key-green')} lang`, '<strong>Analytical / Math:</strong> Mathe, XY, <strong>adaptives FFT</strong>, <strong>4096-Sample Einkanal / Peak Detect</strong> (&lt;HW4) &amp; <strong>Bode-Plot</strong>.'],
       ['Oszilloskop', `${keyBadge('▶‖ OK', 'key-blue')} kurz`, 'Wechselt zwischen <strong>RUN</strong> und <strong>HOLD</strong>, ohne Trigger- oder Cursor-Einstellungen zu verändern.'],
       ['Oszilloskop', `${keyBadge('AUTO', 'key-amber')} kurz / lang`, '<strong>Kurz:</strong> Auto-Setup (bzw. Trigger auf 50 % im Trigger-Menü). <strong>Lang:</strong> Baseline-Nullabgleich (Tastspitzen an Masse legen!).'],
-      ['Oszilloskop', `${keyBadge('MOVE', 'key-amber')} – ${keyBadge('PRM', 'key-amber')} kurz`, '<strong>MOVE:</strong> X/Y verschieben · <strong>CURSOR:</strong> Cursor · <strong>TRIGGER:</strong> Trigger (<code>AUTO</code>/<code>NORM</code>/<code>SINGLE</code>/<code>FREE</code>) · <strong>PRM:</strong> Messwerte (True RMS).'],
+      ['Oszilloskop', `${keyBadge('MOVE', 'key-amber')} – ${keyBadge('PRM', 'key-amber')} kurz`, '<strong>MOVE:</strong> X/Y · <strong>CURSOR:</strong> Cursor · <strong>TRIGGER:</strong> Trigger (<code>AUTO</code>/<code>NORM</code>/<code>SINGLE</code>/<code>FREE</code>) · <strong>PRM:</strong> Bis zu 8 Messwerte &amp; Cursor-Bereich.'],
       ['Oszilloskop', `${keyBadge('SAVE', 'key-violet')} kurz · ${keyBadge('◀▶▲▼', 'key-gray')}`, '<strong>SAVE:</strong> Nachleuchten ein/aus. <strong>◀▶:</strong> Zeitbasis (Live) bzw. <strong>Zoom in HOLD/SINGLE</strong> (▶‖ setzt Original-Zeitbasis). <strong>▲▼:</strong> Direktes <strong>V/div</strong> am aktiven Kanal bzw. Move/Trigger-Pegel im Menü.'],
     ],
     p2Shots: [
@@ -356,8 +356,8 @@ const LOCALES = {
     ],
     cdcTitle: 'USB-CDC &amp; Companion Studio:',
     cdcItems: [
-      'Live-Telemetrie (300-Punkt-Scope, DMM inkl. <code>HOLD</code>/<code>REL Δ</code> Sync, Gen) für <strong>Open2C23T-Oscilloscope</strong> (Windows &amp; Android).',
-      'Wichtige USB-Befehle: <code>VER?</code>, <code>UPD?</code>, <code>DMM:?</code>, <code>SCOPE:FREQ?</code>, <code>SHOT</code>, <code>KEY:&lt;NAME&gt;</code>.',
+      'Live-Telemetrie (Scope, DMM <code>HOLD</code>/<code>REL</code>, Bode, Gen) für <strong>Open2C23T-Oscilloscope</strong> (Win, Linux, macOS, Android).',
+      'Wichtige USB-Befehle: <code>VER?</code>, <code>DMM:?</code>, <code>GEN:SWEEP</code>/<code>GEN:FM</code>, <code>BODE:START</code>, <code>SHOT</code>.',
     ],
     hwTitle: 'Hardware-Revisionen (WICHTIG!):',
     hwItems: [
@@ -408,10 +408,10 @@ const LOCALES = {
       ['Multimeter', `${keyBadge('SAVE', 'key-violet')} short`, 'Toggles <strong>REL Δ</strong> (relative measurement with zero-centered bar graph; syncs with Studio).'],
       ['Multimeter', `${keyBadge('CH1', 'key-green')} short`, 'Resets <strong>MIN / AVG / MAX</strong> immediately and restarts statistics (keeps <code>--</code> while HOLD is active).'],
       ['Oscilloscope', `${keyBadge('CH1', 'key-green')} / ${keyBadge('CH2', 'key-green')} short`, 'Opens the channel menu (Enable, Probe 1X/10X, Coupling DC/AC, V/div) and switches active channel.'],
-      ['Oscilloscope', `${keyBadge('CH1', 'key-green')} long`, 'Opens <strong>Analytical / Math</strong> menu: Channel Math, XY mode, Hide trace, <strong>FFT Spectrum</strong> &amp; <strong>Bode Plot</strong>.'],
+      ['Oscilloscope', `${keyBadge('CH1', 'key-green')} long`, '<strong>Analytical / Math:</strong> Channel Math, XY, <strong>adaptive FFT</strong>, <strong>4096-pt 1-ch / Peak Detect</strong> (&lt;HW4) &amp; <strong>Bode Plot</strong>.'],
       ['Oscilloscope', `${keyBadge('▶‖ OK', 'key-blue')} short`, 'Toggles <strong>RUN / HOLD</strong> without changing selected trigger or cursor settings.'],
       ['Oscilloscope', `${keyBadge('AUTO', 'key-amber')} short / long`, '<strong>Short:</strong> Auto-Setup (or 50 % trigger level in Trigger menu). <strong>Long:</strong> Baseline zero calibration (short probes to ground!).'],
-      ['Oscilloscope', `${keyBadge('MOVE', 'key-amber')} – ${keyBadge('PRM', 'key-amber')} short`, '<strong>MOVE:</strong> X/Y offset · <strong>CURSOR:</strong> Cursors · <strong>TRIGGER:</strong> Trigger (<code>AUTO</code>/<code>NORM</code>/<code>SINGLE</code>/<code>FREE</code>) · <strong>PRM:</strong> Measurements (True RMS).'],
+      ['Oscilloscope', `${keyBadge('MOVE', 'key-amber')} – ${keyBadge('PRM', 'key-amber')} short`, '<strong>MOVE:</strong> X/Y · <strong>CURSOR:</strong> Cursors · <strong>TRIGGER:</strong> Trigger (<code>AUTO</code>/<code>NORM</code>/<code>SINGLE</code>/<code>FREE</code>) · <strong>PRM:</strong> Up to 8 stats &amp; between cursors.'],
       ['Oscilloscope', `${keyBadge('SAVE', 'key-violet')} short · ${keyBadge('◀▶▲▼', 'key-gray')}`, '<strong>SAVE:</strong> Toggles persistence. <strong>◀▶:</strong> Timebase (Live) or <strong>Zoom in HOLD/SINGLE</strong> (▶‖ resumes original timebase). <strong>▲▼:</strong> Direct <strong>V/div</strong> for active channel, or Move/Trigger level in menus.'],
     ],
     p2Shots: [
@@ -447,8 +447,8 @@ const LOCALES = {
     ],
     cdcTitle: 'USB-CDC &amp; Studio Companion:',
     cdcItems: [
-      'Live telemetry (300-pt scope, DMM incl. <code>HOLD</code>/<code>REL Δ</code> sync, Gen) for <strong>Open2C23T-Oscilloscope</strong> (Windows &amp; Android).',
-      'Key USB commands: <code>VER?</code>, <code>UPD?</code>, <code>DMM:?</code>, <code>SCOPE:FREQ?</code>, <code>SHOT</code>, <code>KEY:&lt;NAME&gt;</code>.',
+      'Live telemetry (Scope, DMM <code>HOLD</code>/<code>REL</code>, Bode, Gen) for <strong>Open2C23T-Oscilloscope</strong> (Win, Linux, macOS, Android).',
+      'Key USB commands: <code>VER?</code>, <code>DMM:?</code>, <code>GEN:SWEEP</code>/<code>GEN:FM</code>, <code>BODE:START</code>, <code>SHOT</code>.',
     ],
     hwTitle: 'Hardware Revisions (IMPORTANT!):',
     hwItems: [

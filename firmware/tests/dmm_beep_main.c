@@ -48,7 +48,7 @@ void usb_cdc_send_bytes(const uint8_t *data, uint16_t len) {
 }
 void ui_init(void) {}
 void ui_redraw(void) {}
-const char *ui_firmware_version(void) { return "v2026.12.9"; }
+const char *ui_firmware_version(void) { return "v2026.12.10"; }
 void ui_set_load_sample(uint32_t a, uint32_t b) { (void)a; (void)b; }
 dmm_frame_result_t dmm_poll(void) { return DMM_FRAME_NONE; }
 void ui_dmm_measurement_updated(uint8_t c) { (void)c; }

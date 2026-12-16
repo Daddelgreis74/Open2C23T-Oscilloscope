@@ -1,0 +1,30 @@
+name: Build firmware
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Install clang
+        run: sudo apt-get update && sudo apt-get install -y clang
+      - name: Run host regression tests
+        run: make test
+      - name: Build release binaries
+        id: firmware
+        run: |
+          make release
+          echo "version=$(make -s print-version)" >> "$GITHUB_OUTPUT"
+      - name: Upload firmware artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: f2c23t-firmware
+          path: |
+            dist/F2C23T-${{ steps.firmware.outputs.version }}-08008000.bin
+            dist/F2C23T-${{ steps.firmware.outputs.version }}-HW4.0-08007000.bin
+          if-no-files-found: error

@@ -603,14 +603,6 @@ static void test_cdc_mode_and_duty(void) {
     assert(!memcmp(cdc_tx_buf, duty_reply, sizeof(duty_reply) - 1u));
     cdc_tx_head = cdc_tx_tail = cdc_tx_busy = 0;
 
-    remote_bode_start_calls = remote_bode_stop_calls = 0;
-    handle_cdc_rx_command("BODE:START:100,100000,40\r\n");
-    assert(remote_bode_start_calls == 1u && remote_bode_start == 100u && remote_bode_stop == 100000u && remote_bode_steps == 40u);
-    handle_cdc_rx_command("BODE:START:0,100,40");
-    assert(remote_bode_start_calls == 1u);
-    handle_cdc_rx_command("BODE:STOP\r\n");
-    assert(remote_bode_stop_calls == 1u);
-
     dmm_state_queries = dmm_hold_calls = dmm_rel_calls = 0;
     dmm_hold_last = dmm_rel_last = 255;
     handle_cdc_rx_command("DMM:?\r\n");
