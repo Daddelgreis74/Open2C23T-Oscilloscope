@@ -116,60 +116,6 @@ test('parseLinuxBlockDevices finds mounted scope storage through a partition', (
     ]
   });
 
-test('getScreenshots ignores macOS AppleDouble metadata files', () => {
-    const fs = require('node:fs');
-    const os = require('node:os');
-    const path = require('node:path');
-
-    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'fnirsi-test-'));
-
-    try {
-        fs.writeFileSync(path.join(dir, 'img_01.bmp'), Buffer.from('BM'));
-        fs.writeFileSync(path.join(dir, '._img_01.bmp'), Buffer.from('metadata'));
-
-        const previousStatus = deviceManager.currentStatus;
-
-        try {
-          deviceManager.currentStatus = {
-            connected: true,
-            driveLetter: dir
-          };
-
-          const screenshots = deviceManager.getScreenshots();
-
-          assert.equal(screenshots.length, 1);
-          assert.equal(screenshots[0].filename, 'img_01.bmp');
-        } finally {
-          deviceManager.currentStatus = previousStatus;
-        }
-      } finally {
-        fs.rmSync(dir, { recursive: true, force: true });
-      }
-});
-
-test('flashFirmware rejects firmware writing on macOS', async () => {
-      if (process.platform !== 'darwin') return;
-
-      const result = await deviceManager.flashFirmware(
-        '/nonexistent/test.bin',
-        'HW4.0'
-      );
-
-      assert.deepEqual(result, {
-        success: false,
-        error: 'Firmware flashing is not supported on macOS.'
-      });
-});
-test('saveWaveformCsv rejects device writes on macOS', () => {
-      if (process.platform !== 'darwin') return;
-
-      assert.throws(
-        () => deviceManager.saveWaveformCsv('TEST', [0, 128, 255]),
-        /Writing waveform files to FNIRSI storage is not supported on macOS/
-      );
-});
-
-
   assert.deepEqual(result, [
     {
       DeviceID: '/media/paul/FNIRSI',
@@ -183,4 +129,58 @@ test('saveWaveformCsv rejects device writes on macOS', () => {
       DevicePath: '/dev/sdb1'
     }
   ]);
+});
+
+test('getScreenshots ignores macOS AppleDouble metadata files', () => {
+  const fs = require('node:fs');
+  const os = require('node:os');
+  const path = require('node:path');
+
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'fnirsi-test-'));
+
+  try {
+    fs.writeFileSync(path.join(dir, 'img_01.bmp'), Buffer.from('BM'));
+    fs.writeFileSync(path.join(dir, '._img_01.bmp'), Buffer.from('metadata'));
+
+    const previousStatus = deviceManager.currentStatus;
+
+    try {
+      deviceManager.currentStatus = {
+        connected: true,
+        driveLetter: dir
+      };
+
+      const screenshots = deviceManager.getScreenshots();
+
+      assert.equal(screenshots.length, 1);
+      assert.equal(screenshots[0].filename, 'img_01.bmp');
+    } finally {
+      deviceManager.currentStatus = previousStatus;
+    }
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('flashFirmware rejects firmware writing on macOS', async () => {
+  if (process.platform !== 'darwin') return;
+
+  const result = await deviceManager.flashFirmware(
+    '/nonexistent/test.bin',
+    'HW4.0'
+  );
+
+  assert.deepEqual(result, {
+    success: false,
+    error: 'Firmware flashing is not supported on macOS.'
+  });
+});
+
+test('saveWaveformCsv rejects device writes on macOS', () => {
+  if (process.platform !== 'darwin') return;
+
+  assert.throws(
+    () => deviceManager.saveWaveformCsv('TEST', [0, 128, 255]),
+    /Writing waveform files to FNIRSI storage is not supported on macOS/
+  );
 });

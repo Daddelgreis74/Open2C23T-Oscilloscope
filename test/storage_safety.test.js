@@ -61,7 +61,7 @@ test('storage safety detects symbolic links into protected storage', () => {
     const link = path.join(root, 'LinkedVolume');
 
     fs.mkdirSync(volume);
-    fs.symlinkSync(volume, link);
+    fs.symlinkSync(volume, link, process.platform === 'win32' ? 'junction' : 'dir');
 
     assert.equal(
       classifyStoragePath(path.join(link, 'test.csv'), volume),

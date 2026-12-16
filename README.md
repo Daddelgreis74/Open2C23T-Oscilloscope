@@ -98,8 +98,7 @@ Download the latest unified release from [GitHub Releases (`v1.7.0`)](https://gi
 
 ### macOS (Apple Silicon, experimental)
 
-Native macOS ARM64 support is available on the
-`feature/macos-apple-silicon` development branch.
+Experimental native macOS ARM64 support is included in this repository (thanks to `@apetrinc`).
 
 Verified functionality:
 - FNIRSI 2C23T USB device detection using Swift and IOKit.
