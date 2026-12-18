@@ -57,7 +57,7 @@ jobs:
         with:
           name: open2c23t-firmware
           path: firmware/dist/*
-          retention-days: 14
+          retention-days: 1
 
   build-app:
     name: Build Windows Studio App
@@ -88,7 +88,7 @@ jobs:
         with:
           name: open2c23t-oscilloscope-windows
           path: dist/*.exe
-          retention-days: 14
+          retention-days: 1
 
   build-linux:
     name: Build Linux App (AppImage & .deb)
@@ -121,7 +121,7 @@ jobs:
           path: |
             dist/*.AppImage
             dist/*.deb
-          retention-days: 14
+          retention-days: 1
 
   build-macos:
     name: Build macOS App (Apple Silicon .dmg & .zip)
@@ -155,7 +155,7 @@ jobs:
           path: |
             dist/*-mac-*.dmg
             dist/*-mac-*.zip
-          retention-days: 14
+          retention-days: 1
 
   build-android:
     name: Build Android Tablet App (Kotlin)
@@ -213,7 +213,7 @@ jobs:
         with:
           name: open2c23t-oscilloscope-android
           path: android-app/Open2C23T-Oscilloscope-Android-*.apk
-          retention-days: 14
+          retention-days: 1
 
   publish-release:
     name: Publish Unified Release
