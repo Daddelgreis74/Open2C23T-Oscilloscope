@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { compareSemver, pickAsset } = require('../src/updater');
+const { compareSemver, pickAsset, buildAppUpdateSpawnArgs } = require('../src/updater');
 
 test('compareSemver compares major, minor, patch versions', () => {
   assert.equal(compareSemver('v1.2.0', '1.1.0'), 1);
@@ -18,4 +18,9 @@ test('pickAsset selects Portable or Setup exe appropriately', () => {
   assert.equal(pickAsset(assets, true).name, 'Open2C23T-Oscilloscope-Portable-1.5.0.exe');
   assert.equal(pickAsset(assets, false).name, 'Open2C23T-Oscilloscope.Setup.1.5.0.exe');
   assert.equal(pickAsset([], false), null);
+});
+
+test('buildAppUpdateSpawnArgs passes silent flags for NSIS and none for portable', () => {
+  assert.deepEqual(buildAppUpdateSpawnArgs(false), ['--updated', '/S', '--force-run']);
+  assert.deepEqual(buildAppUpdateSpawnArgs(true), []);
 });

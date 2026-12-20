@@ -116,6 +116,10 @@ function downloadFile(url, destPath, onProgress) {
   });
 }
 
+function buildAppUpdateSpawnArgs(isPortable) {
+  return isPortable ? [] : ['--updated', '/S', '--force-run'];
+}
+
 async function checkForUpdates(currentVersion) {
   const release = await fetchJson(GITHUB_API_URL);
   const latestTag = release.tag_name || '';
@@ -156,8 +160,8 @@ async function downloadAndInstall(asset, onProgress, app) {
     });
     child.unref();
   } else {
-    // Run NSIS installer in-place
-    const child = spawn(destPath, [], {
+    // Run NSIS installer silently in-place and relaunch after update
+    const child = spawn(destPath, buildAppUpdateSpawnArgs(false), {
       detached: true,
       stdio: 'ignore'
     });
@@ -174,6 +178,7 @@ async function downloadAndInstall(asset, onProgress, app) {
 module.exports = {
   compareSemver,
   pickAsset,
+  buildAppUpdateSpawnArgs,
   checkForUpdates,
   downloadAndInstall
 };
