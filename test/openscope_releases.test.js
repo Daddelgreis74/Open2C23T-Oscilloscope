@@ -4,7 +4,9 @@ const {
   OPENSCOPE_RELEASES_API,
   NEOSCOPE_RELEASES_API,
   getReleaseApiUrl,
-  pickOpenScopeAsset
+  pickOpenScopeAsset,
+  normalizeFirmwareTag,
+  isSameFirmwareVersion
 } = require('../src/openscope_releases');
 
 const SAMPLE_ASSETS = [
@@ -54,4 +56,17 @@ test('pickOpenScopeAsset returns null for unknown hardware or missing assets', (
   assert.strictEqual(pickOpenScopeAsset(SAMPLE_ASSETS, 'BootLoader Mode (ready to flash)'), null);
   assert.strictEqual(pickOpenScopeAsset(SAMPLE_ASSETS, null), null);
   assert.strictEqual(pickOpenScopeAsset([{ name: 'README.txt', browser_download_url: 'https://example.com/r' }], 'HW4.0'), null);
+});
+
+test('normalizeFirmwareTag and isSameFirmwareVersion detect matching installed versions', () => {
+  assert.strictEqual(normalizeFirmwareTag('v1.9.1'), '1.9.1');
+  assert.strictEqual(normalizeFirmwareTag('OpenScope v2026.12.10'), '2026.12.10');
+  assert.strictEqual(normalizeFirmwareTag('F2C23T-v1.9.1-HW4.0-08007000.bin'), '1.9.1');
+  assert.strictEqual(normalizeFirmwareTag(''), null);
+
+  assert.strictEqual(isSameFirmwareVersion('v1.9.1', 'v1.9.1'), true);
+  assert.strictEqual(isSameFirmwareVersion('OpenScope v1.9.1', 'F2C23T-v1.9.1-HW4.0-08007000.bin'), true);
+  assert.strictEqual(isSameFirmwareVersion('v2026.12.10', '2026.12.10'), true);
+  assert.strictEqual(isSameFirmwareVersion('v1.9.0', 'v1.9.1'), false);
+  assert.strictEqual(isSameFirmwareVersion(null, 'v1.9.1'), false);
 });

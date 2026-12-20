@@ -102,7 +102,20 @@ function downloadFile(url, destPath) {
   });
 }
 
-async function fetchAndDownloadLatestOpenScope(targetHw, cacheDir, channel = 'neoscope') {
+function normalizeFirmwareTag(raw) {
+  if (!raw || typeof raw !== 'string') return null;
+  const cleaned = raw.trim().replace(/^(?:openscope|open2c23t)\s*/i, '');
+  const match = cleaned.match(/v?(\d+(?:\.\d+)+)/i);
+  return match ? match[1] : null;
+}
+
+function isSameFirmwareVersion(installedVersion, targetTagOrFilename) {
+  const a = normalizeFirmwareTag(installedVersion);
+  const b = normalizeFirmwareTag(targetTagOrFilename);
+  return Boolean(a && b && a.toLowerCase() === b.toLowerCase());
+}
+
+async function fetchAndDownloadLatestOpenScope(targetHw, cacheDir, channel = 'neoscope', currentVersion = null) {
   const hw = fwFlasher.normalizeHwRev(targetHw);
   if (!hw) {
     return { ok: false, reason: 'hw_unknown' };
@@ -111,6 +124,10 @@ async function fetchAndDownloadLatestOpenScope(targetHw, cacheDir, channel = 'ne
   const resolvedChannel = FIRMWARE_CHANNELS[channel] ? channel : 'neoscope';
   try {
     const release = await fetchJson(getReleaseApiUrl(resolvedChannel));
+    const tag = (release && release.tag_name) || '';
+    if (currentVersion && tag && isSameFirmwareVersion(currentVersion, tag)) {
+      return { ok: false, reason: 'already_up_to_date', tag, hw, channel: resolvedChannel };
+    }
     const asset = pickOpenScopeAsset(release && release.assets, hw);
     if (!asset) {
       return { ok: false, reason: 'asset_missing', hw, channel: resolvedChannel };
@@ -137,5 +154,7 @@ module.exports = {
   FIRMWARE_CHANNELS,
   getReleaseApiUrl,
   pickOpenScopeAsset,
+  normalizeFirmwareTag,
+  isSameFirmwareVersion,
   fetchAndDownloadLatestOpenScope
 };

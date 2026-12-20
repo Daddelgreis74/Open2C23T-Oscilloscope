@@ -357,6 +357,11 @@ body.light-theme .sidebar-remote-box {
   line-height: 1.2;
 }
 
+.sidebar-remote-box.long-press-active .btn-remote-key[data-long="1"] {
+  border-color: #f59e0b;
+  box-shadow: 0 0 0 1px rgba(245, 158, 11, 0.35);
+}
+
 .sidebar-remote-hw-row {
   display: grid;
   grid-template-columns: repeat(3, 1fr);

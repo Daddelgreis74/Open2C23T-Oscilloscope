@@ -2402,11 +2402,35 @@ function setFwProgress(pct, text) {
   if (fwProgressLabel) fwProgressLabel.innerText = text || '';
 }
 
+function normalizeFwVersionToken(raw) {
+  if (!raw || typeof raw !== 'string') return null;
+  const cleaned = raw.trim().replace(/^(?:openscope|open2c23t)\s*/i, '');
+  const match = cleaned.match(/v?(\d+(?:\.\d+)+)/i);
+  return match ? match[1] : null;
+}
+
+function isSameFwVersion(installedVersion, targetTagOrFilename) {
+  const a = normalizeFwVersionToken(installedVersion);
+  const b = normalizeFwVersionToken(targetTagOrFilename);
+  return Boolean(a && b && a.toLowerCase() === b.toLowerCase());
+}
+
 function formatFwValidation(val) {
   if (!val) return null;
   const sizeKb = val.size ? (val.size / 1024).toFixed(1) : '0.0';
   const maxKb = val.maxSize ? Math.round(val.maxSize / 1024) : 0;
   if (val.ok) {
+    if (liveFirmwareVersion && isSameFwVersion(liveFirmwareVersion, val.filename)) {
+      return {
+        cls: 'warn',
+        text: t('fw.val_warn_same_version', {
+          version: liveFirmwareVersion,
+          hw: val.deviceHw || val.binaryHw || '2C23T',
+          sizeKb,
+          maxKb
+        })
+      };
+    }
     if (val.warning === 'hw_unverified') {
       return { cls: 'warn', text: t('fw.val_warn_hw_unverified', { hw: val.binaryHw || '?', sizeKb, maxKb }) };
     }
@@ -2659,9 +2683,23 @@ if (btnFetchLatestOpenScope) {
     showToast(t('fw.fetching_latest'));
     try {
       const channel = fwChannelSelect ? fwChannelSelect.value : 'neoscope';
-      const res = await window.api.fetchLatestOpenScope(getDetectedDeviceHw(), channel);
+      const res = await window.api.fetchLatestOpenScope(getDetectedDeviceHw(), channel, liveFirmwareVersion);
       if (!res || !res.ok) {
-        if (res && res.reason === 'hw_unknown') {
+        if (res && res.reason === 'already_up_to_date') {
+          const verLabel = res.tag || liveFirmwareVersion || '';
+          fwSelectedPath = null;
+          fwValidation = null;
+          if (fwSelectedFile) {
+            fwSelectedFile.innerText = t('fw.no_file');
+            fwSelectedFile.title = '';
+          }
+          if (fwValidationBox) {
+            fwValidationBox.hidden = false;
+            fwValidationBox.className = 'fw-validation-box ok';
+            fwValidationBox.innerText = t('fw.already_up_to_date', { version: verLabel });
+          }
+          showToast(t('fw.already_up_to_date', { version: verLabel }), 5000);
+        } else if (res && res.reason === 'hw_unknown') {
           showToast(t('fw.fetch_hw_unknown'), 5000);
         } else {
           showToast(t('fw.fetch_error', { message: (res && (res.message || res.reason)) || 'Error' }), 5000);
@@ -3338,11 +3376,21 @@ if (btnSidebarRemoteToggle) {
   });
 }
 
+const REMOTE_LONG_PRESS_KEYS = new Set(['MOVE', 'F2', 'F3', 'F4', 'CH1', 'AUTO', 'SAVE']);
+const chkRemoteLongPress = document.getElementById('chkRemoteLongPress');
+if (chkRemoteLongPress) {
+  chkRemoteLongPress.addEventListener('change', () => {
+    const box = document.getElementById('sidebarRemoteBox');
+    if (box) box.classList.toggle('long-press-active', chkRemoteLongPress.checked);
+  });
+}
+
 document.querySelectorAll('.btn-remote-key[data-key]').forEach(btn => {
   btn.addEventListener('click', () => {
     const key = btn.dataset.key;
     const chk = document.getElementById('chkRemoteLongPress');
-    const targetKey = (chk && chk.checked) ? `${key}_LONG` : key;
+    const useLong = Boolean(chk && chk.checked && REMOTE_LONG_PRESS_KEYS.has(key));
+    const targetKey = useLong ? `${key}_LONG` : key;
     if (window.api && window.api.sendDmmCommand) {
       window.api.sendDmmCommand(`KEY:${targetKey}\n`);
       showToast(`KEY:${targetKey}`);

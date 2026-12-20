@@ -261,6 +261,8 @@
   "fw.close": "Schließen",
   "fw.do_not_unplug": "USB-Kabel während Staging, Flashen und Neustart nicht abziehen.",
   "fw.val_ok": "Geprüft & passend für {hw} ({sizeKb} KiB / max. {maxKb} KiB).",
+  "fw.val_warn_same_version": "Hinweis: Version {version} ist bereits auf dem Gerät installiert ({hw}, {sizeKb} KiB / max. {maxKb} KiB).",
+  "fw.already_up_to_date": "Firmware {version} ist bereits aktuell auf dem 2C23T installiert – kein erneuter Download nötig.",
   "fw.val_warn_hw_unverified": "Warnung: Geräte-HW unbekannt. Image sieht nach {hw} aus ({sizeKb} KiB / max. {maxKb} KiB) – vor dem Start Hardware prüfen!",
   "fw.val_warn_binary_unknown": "Gültiges Cortex-M-Image ({sizeKb} KiB / max. {maxKb} KiB), HW-Revision im Dateinamen nicht eindeutig.",
   "fw.err_bad_filename": "Ungültiger Dateiname: Muss mit F2C23T beginnen und auf .bin enden (keine boot_*.bin).",

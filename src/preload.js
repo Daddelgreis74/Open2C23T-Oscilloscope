@@ -8,7 +8,7 @@ contextBridge.exposeInMainWorld('api', {
   selectFirmwareFile: (targetHw) => ipcRenderer.invoke('device:select-firmware-file', targetHw),
   validateFirmwareFile: (filePath, targetHw) => ipcRenderer.invoke('device:validate-firmware-file', { filePath, targetHw }),
   flashFirmware: (filePath, targetHw) => ipcRenderer.invoke('device:flash-firmware', { filePath, targetHw }),
-  fetchLatestOpenScope: (targetHw, channel) => ipcRenderer.invoke('device:fetch-latest-openscope', { targetHw, channel }),
+  fetchLatestOpenScope: (targetHw, channel, currentVersion) => ipcRenderer.invoke('device:fetch-latest-openscope', { targetHw, channel, currentVersion }),
   openInExplorer: (pathStr) => ipcRenderer.invoke('system:open-explorer', pathStr),
   openFile: (pathStr) => ipcRenderer.invoke('system:open-file', pathStr),
   saveCsv: (defaultName, content) => ipcRenderer.invoke('system:save-csv', { defaultName, content }),

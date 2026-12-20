@@ -261,6 +261,8 @@
   "fw.close": "Fermer",
   "fw.do_not_unplug": "Ne débranchez pas le câble USB pendant l'écriture et le redémarrage.",
   "fw.val_ok": "Vérifié et compatible {hw} ({sizeKb} Kio / max {maxKb} Kio).",
+  "fw.val_warn_same_version": "Remarque : la version {version} est déjà installée sur l'appareil ({hw}, {sizeKb} Kio / max {maxKb} Kio).",
+  "fw.already_up_to_date": "Le firmware {version} est déjà à jour sur votre 2C23T — aucun nouveau téléchargement requis.",
   "fw.val_warn_hw_unverified": "Attention : matériel inconnu. Image prévue pour {hw} ({sizeKb} Kio / max {maxKb} Kio) – vérifiez la révision avant !",
   "fw.val_warn_binary_unknown": "Image Cortex-M valide ({sizeKb} Kio / max {maxKb} Kio), révision matérielle ambiguë dans le nom.",
   "fw.err_bad_filename": "Nom invalide : doit contenir F2C23T et finir par .bin (hors boot_*.bin).",
