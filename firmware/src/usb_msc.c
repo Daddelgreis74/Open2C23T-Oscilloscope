@@ -2567,7 +2567,7 @@ static uint8_t handle_cdc_gen_command(const char *cmd) {
 }
 
 static void handle_cdc_mode_command(const char *cmd) {
-    static const char *const screens[] = {"DMM", "SCOPE", "GEN"};
+    static const char *const screens[] = {"DMM", "SCOPE", "GEN", "SETTINGS"};
     static const struct { const char *name; uint8_t mode; } modes[] = {
         { "AUTO", DMM_MODE_AUTO }, { "DCV", DMM_MODE_DCV }, { "ACV", DMM_MODE_ACV },
         { "RES", DMM_MODE_RES }, { "DIODE", DMM_MODE_DIODE }, { "CAP", DMM_MODE_CAP },
@@ -2610,10 +2610,14 @@ static void handle_cdc_rx_command(const char *cmd) {
             { "LEFT", KEY_LEFT }, { "RIGHT", KEY_RIGHT },
             { "AUTO", KEY_AUTO }, { "MOVE", KEY_MOVE }, { "SAVE", KEY_SAVE },
             { "CH1", KEY_CH1 }, { "CH2", KEY_CH2 },
-            { "F2", KEY_F2 }, { "F3", KEY_F3 }, { "F4", KEY_F4 },
+            { "F1", KEY_MOVE }, { "F2", KEY_F2 }, { "F3", KEY_F3 }, { "F4", KEY_F4 },
+            { "CURSOR", KEY_F2 }, { "TRIGGER", KEY_F3 }, { "PRM", KEY_F4 }, { "MEAS", KEY_F4 },
+            { "PLAY", KEY_OK },
             { "AUTO_LONG", KEY_AUTO_LONG }, { "SAVE_LONG", KEY_SAVE_LONG },
-            { "MOVE_LONG", KEY_MOVE_LONG }, { "F2_LONG", KEY_F2_LONG },
-            { "F3_LONG", KEY_F3_LONG }, { "F4_LONG", KEY_F4_LONG },
+            { "MOVE_LONG", KEY_MOVE_LONG }, { "F1_LONG", KEY_MOVE_LONG },
+            { "F2_LONG", KEY_F2_LONG }, { "CURSOR_LONG", KEY_F2_LONG },
+            { "F3_LONG", KEY_F3_LONG }, { "TRIGGER_LONG", KEY_F3_LONG },
+            { "F4_LONG", KEY_F4_LONG }, { "PRM_LONG", KEY_F4_LONG }, { "MEAS_LONG", KEY_F4_LONG },
             { "CH1_LONG", KEY_CH1_LONG },
         };
         for (uint8_t i = 0; i < sizeof(keys) / sizeof(keys[0]); ++i) {
@@ -2679,15 +2683,53 @@ static void handle_cdc_rx_command(const char *cmd) {
         }
     } else if (cmd[0] == 'S' && cmd[1] == 'C' && cmd[2] == 'O' && cmd[3] == 'P' && cmd[4] == 'E' && cmd[5] == ':') {
         const char *s = cmd + 6;
-        if (s[0] == 'R' && s[1] == 'U' && s[2] == 'N') {
-            ui_scope_set_running(1);
-        } else if (s[0] == 'S' && s[1] == 'T' && s[2] == 'O' && s[3] == 'P') {
+        const char *sarg;
+        if ((sarg = cdc_match_prefix(s, "STATE?")) != 0 && cdc_command_end(sarg)) {
+            ui_scope_send_usb_state();
+        } else if ((sarg = cdc_match_prefix(s, "HOLD")) != 0 && cdc_command_end(sarg)) {
             ui_scope_set_running(0);
-        } else if (s[0] == 'A' && s[1] == 'U' && s[2] == 'T' && s[3] == 'O') {
+            ui_scope_send_usb_state();
+        } else if ((sarg = cdc_match_prefix(s, "RUN")) != 0 && cdc_command_end(sarg)) {
+            ui_scope_set_running(1);
+        } else if ((sarg = cdc_match_prefix(s, "STOP")) != 0 && cdc_command_end(sarg)) {
+            ui_scope_set_running(0);
+        } else if ((sarg = cdc_match_prefix(s, "AUTO")) != 0 && cdc_command_end(sarg)) {
             ui_scope_trigger_auto();
-        } else if (s[0] == 'T' && s[1] == 'B' && s[2] == ':') {
-            if (s[3] == '+') ui_scope_step_timebase(1);
-            else if (s[3] == '-') ui_scope_step_timebase(-1);
+        } else if ((sarg = cdc_match_prefix(s, "TB:")) != 0) {
+            uint32_t idx = 0;
+            if (*sarg == '+') ui_scope_step_timebase(1);
+            else if (*sarg == '-') ui_scope_step_timebase(-1);
+            else if (cdc_parse_u32(sarg, &idx) && idx < 256u) ui_scope_set_timebase((uint8_t)idx);
+        } else if ((sarg = cdc_match_prefix(s, "VDIV:")) != 0) {
+            uint32_t ch = 0, idx = 0;
+            if (cdc_parse_u32_field(&sarg, &ch, ',') &&
+                cdc_parse_u32_field(&sarg, &idx, 0) &&
+                ch >= 1u && ch <= 2u && idx < 256u) {
+                ui_scope_set_vdiv((uint8_t)(ch - 1u), (uint8_t)idx);
+            }
+        } else if ((sarg = cdc_match_prefix(s, "COUP:")) != 0) {
+            uint32_t ch = 0, dc = 0;
+            if (cdc_parse_u32_field(&sarg, &ch, ',') &&
+                cdc_parse_u32_field(&sarg, &dc, 0) &&
+                ch >= 1u && ch <= 2u && dc <= 1u) {
+                ui_scope_set_coupling((uint8_t)(ch - 1u), (uint8_t)dc);
+            }
+        } else if ((sarg = cdc_match_prefix(s, "CH:")) != 0) {
+            uint32_t ch = 0, en = 0;
+            if (cdc_parse_u32_field(&sarg, &ch, ',') &&
+                cdc_parse_u32_field(&sarg, &en, 0) &&
+                ch >= 1u && ch <= 2u && en <= 1u) {
+                ui_scope_set_channel_enabled((uint8_t)(ch - 1u), (uint8_t)en);
+            }
+        } else if ((sarg = cdc_match_prefix(s, "TRIG:")) != 0) {
+            uint32_t mode = 0, src = 0, edge = 0, level = 0;
+            if (cdc_parse_u32_field(&sarg, &mode, ',') &&
+                cdc_parse_u32_field(&sarg, &src, ',') &&
+                cdc_parse_u32_field(&sarg, &edge, ',') &&
+                cdc_parse_u32_field(&sarg, &level, 0) &&
+                mode <= 3u && src >= 1u && src <= 2u && edge <= 1u && level <= 255u) {
+                ui_scope_set_trigger((uint8_t)mode, (uint8_t)src, (uint8_t)edge, (uint8_t)level);
+            }
         } else if (s[0] == 'C' && s[1] == 'H' && s[2] == '1' && s[3] == ':') {
             if (s[4] == '+') ui_scope_step_vdiv(0, 1);
             else if (s[4] == '-') ui_scope_step_vdiv(0, -1);

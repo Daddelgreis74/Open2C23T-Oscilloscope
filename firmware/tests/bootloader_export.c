@@ -134,10 +134,26 @@ void ui_dmm_set_hold(uint8_t mode) { dmm_hold_last = mode; ++dmm_hold_calls; }
 void ui_dmm_set_rel(uint8_t mode) { dmm_rel_last = mode; ++dmm_rel_calls; }
 void ui_set_main_mode(uint8_t mode) { remote_main_mode = mode; ++remote_main_mode_calls; }
 void ui_scope_frequency_text(char out[12], uint8_t idx) { strcpy(out, idx ? "--" : "0.4Hz"); }
-void ui_scope_set_running(uint8_t run) { (void)run; }
+static uint8_t remote_scope_run = 1, remote_scope_tb, remote_scope_vdiv_ch, remote_scope_vdiv_val;
+static uint8_t remote_scope_coup_ch, remote_scope_coup_dc, remote_scope_en_ch, remote_scope_en_val;
+static uint8_t remote_trig_mode, remote_trig_src, remote_trig_edge, remote_trig_level;
+static unsigned scope_state_queries, scope_tb_calls, scope_vdiv_calls, scope_coup_calls, scope_en_calls, scope_trig_calls;
+void ui_scope_set_running(uint8_t run) { remote_scope_run = run; }
 void ui_scope_trigger_auto(void) {}
 void ui_scope_step_timebase(int8_t dir) { (void)dir; }
 void ui_scope_step_vdiv(uint8_t ch, int8_t dir) { (void)ch; (void)dir; }
+void ui_scope_send_usb_state(void) { ++scope_state_queries; }
+void ui_scope_set_timebase(uint8_t idx) { remote_scope_tb = idx; ++scope_tb_calls; }
+void ui_scope_set_vdiv(uint8_t ch, uint8_t range) { remote_scope_vdiv_ch = ch; remote_scope_vdiv_val = range; ++scope_vdiv_calls; }
+void ui_scope_set_coupling(uint8_t ch, uint8_t dc) { remote_scope_coup_ch = ch; remote_scope_coup_dc = dc; ++scope_coup_calls; }
+void ui_scope_set_channel_enabled(uint8_t ch, uint8_t enabled) { remote_scope_en_ch = ch; remote_scope_en_val = enabled; ++scope_en_calls; }
+void ui_scope_set_trigger(uint8_t mode, uint8_t src, uint8_t edge, uint8_t level) {
+    remote_trig_mode = mode;
+    remote_trig_src = src;
+    remote_trig_edge = edge;
+    remote_trig_level = level;
+    ++scope_trig_calls;
+}
 static unsigned screenshot_requests;
 static uint32_t injected_keys;
 void ui_request_screenshot(void) { ++screenshot_requests; }
@@ -1138,6 +1154,56 @@ static void test_logo_no_space(void) {
     }
 }
 
+static void test_cdc_scope_and_keys(void) {
+    remote_main_mode_calls = 0;
+    handle_cdc_rx_command("MODE:SETTINGS\r\n");
+    assert(remote_main_mode == 3u && remote_main_mode_calls == 1u);
+
+    injected_keys = 0;
+    handle_cdc_rx_command("KEY:F1\r\n");
+    handle_cdc_rx_command("KEY:CURSOR\r\n");
+    handle_cdc_rx_command("KEY:TRIGGER\r\n");
+    handle_cdc_rx_command("KEY:PRM\r\n");
+    handle_cdc_rx_command("KEY:MEAS\r\n");
+    handle_cdc_rx_command("KEY:PLAY\r\n");
+    handle_cdc_rx_command("KEY:F1_LONG\r\n");
+    handle_cdc_rx_command("KEY:CURSOR_LONG\r\n");
+    handle_cdc_rx_command("KEY:TRIGGER_LONG\r\n");
+    handle_cdc_rx_command("KEY:PRM_LONG\r\n");
+    handle_cdc_rx_command("KEY:MEAS_LONG\r\n");
+    assert(injected_keys == (KEY_MOVE | KEY_F2 | KEY_F3 | KEY_F4 | KEY_OK |
+                             KEY_MOVE_LONG | KEY_F2_LONG | KEY_F3_LONG | KEY_F4_LONG));
+
+    scope_state_queries = scope_tb_calls = scope_vdiv_calls = 0;
+    scope_coup_calls = scope_en_calls = scope_trig_calls = 0;
+    remote_scope_run = 1;
+
+    handle_cdc_rx_command("SCOPE:STATE?\r\n");
+    assert(scope_state_queries == 1u);
+    handle_cdc_rx_command("SCOPE:HOLD\r\n");
+    assert(remote_scope_run == 0u && scope_state_queries == 2u);
+    handle_cdc_rx_command("SCOPE:TB:7\r\n");
+    assert(scope_tb_calls == 1u && remote_scope_tb == 7u);
+    handle_cdc_rx_command("SCOPE:VDIV:1,4\r\n");
+    assert(scope_vdiv_calls == 1u && remote_scope_vdiv_ch == 0u && remote_scope_vdiv_val == 4u);
+    handle_cdc_rx_command("SCOPE:COUP:2,0\r\n");
+    assert(scope_coup_calls == 1u && remote_scope_coup_ch == 1u && remote_scope_coup_dc == 0u);
+    handle_cdc_rx_command("SCOPE:CH:2,0\r\n");
+    assert(scope_en_calls == 1u && remote_scope_en_ch == 1u && remote_scope_en_val == 0u);
+    handle_cdc_rx_command("SCOPE:TRIG:2,1,1,160\r\n");
+    assert(scope_trig_calls == 1u && remote_trig_mode == 2u &&
+           remote_trig_src == 1u && remote_trig_edge == 1u && remote_trig_level == 160u);
+
+    // Invalid arguments must be ignored.
+    handle_cdc_rx_command("SCOPE:VDIV:3,4\r\n");
+    handle_cdc_rx_command("SCOPE:COUP:1,2\r\n");
+    handle_cdc_rx_command("SCOPE:CH:0,1\r\n");
+    handle_cdc_rx_command("SCOPE:TRIG:5,1,0,128\r\n");
+    handle_cdc_rx_command("SCOPE:TB:300\r\n");
+    assert(scope_tb_calls == 1u && scope_vdiv_calls == 1u &&
+           scope_coup_calls == 1u && scope_en_calls == 1u && scope_trig_calls == 1u);
+}
+
 int main(void) {
     test_logo(4096, FAT_TYPE_12);
     test_logo(512, FAT_TYPE_12);
@@ -1167,6 +1233,7 @@ int main(void) {
     test_cdc_command_dispatch();
     test_cdc_stream_ready();
     test_cdc_mode_and_duty();
+    test_cdc_scope_and_keys();
     test_deferred_msc_write();
     test_msc_write_failure();
     test_msc_reset_during_write();

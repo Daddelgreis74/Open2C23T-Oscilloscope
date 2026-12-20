@@ -12013,8 +12013,9 @@ void ui_set_dmm_mode(uint8_t mode) {
 }
 
 void ui_set_main_mode(uint8_t mode) {
-    if (mode >= 3u) mode = 0;
-    if (ui.mode != mode) {
+    if (mode > 3u) mode = 0;
+    if ((mode == 3u && ui.overlay != UI_OVERLAY_SETTINGS) ||
+        (mode < 3u && (ui.mode != mode || ui.overlay != UI_OVERLAY_NONE))) {
         if (scope_auto_zero_active) {
             scope_cal_finish(0);
             scope_cal.result_ms = 0;
@@ -12096,6 +12097,97 @@ void ui_scope_step_vdiv(uint8_t ch, int8_t dir) {
         cycle_u8(&range, SCOPE_VDIV_COUNT, dir);
         scope_set_channel_vdiv(ch, range);
         ui_render_mode_content();
+    }
+}
+
+void ui_scope_send_usb_state(void) {
+    char buf[72];
+    uint16_t pos = 0;
+    const char *prefix = "$SCOPESTATE,";
+    uint8_t fields[12];
+
+    fields[0] = scope_safe_timebase();
+    fields[1] = scope_vdiv_ch[0];
+    fields[2] = scope_vdiv_ch[1];
+    fields[3] = scope_coupling_dc[0] ? 1u : 0u;
+    fields[4] = scope_coupling_dc[1] ? 1u : 0u;
+    fields[5] = scope_ch_enabled[0] ? 1u : 0u;
+    fields[6] = scope_ch_enabled[1] ? 1u : 0u;
+    fields[7] = ui.scope_trigger_mode;
+    fields[8] = ui.scope_trigger_source == 2u ? 2u : 1u;
+    fields[9] = ui.scope_trigger_edge ? 1u : 0u;
+    fields[10] = ui.scope_trigger_level;
+    fields[11] = (ui.mode == UI_MODE_SCOPE && ui.running) ? 1u : 0u;
+
+    while (*prefix) buf[pos++] = *prefix++;
+    for (uint8_t i = 0; i < 12u; ++i) {
+        if (i > 0u) buf[pos++] = ',';
+        pos = ui_bode_append_u32(buf, pos, fields[i]);
+    }
+    buf[pos++] = '\r';
+    buf[pos++] = '\n';
+    usb_cdc_send_bytes((const uint8_t *)buf, pos);
+}
+
+void ui_scope_set_timebase(uint8_t idx) {
+    if (idx < SCOPE_TIMEBASE_COUNT && !scope_auto_zero_active) {
+        scope_auto_cancel();
+        scope_clear_hold_zoom();
+        ui.scope_timebase = idx;
+        scope_h_pos = scope_h_pos_from_value();
+        scope_cursor_time_sync_screen();
+        scope_apply_settings();
+        if (ui.mode == UI_MODE_SCOPE) ui_render_mode_content();
+        ui_scope_send_usb_state();
+    }
+}
+
+void ui_scope_set_vdiv(uint8_t ch, uint8_t range) {
+    if (ch < 2u && range < SCOPE_VDIV_COUNT && !scope_auto_zero_active) {
+        scope_set_channel_vdiv(ch, range);
+        if (ui.mode == UI_MODE_SCOPE) ui_render_mode_content();
+        ui_scope_send_usb_state();
+    }
+}
+
+void ui_scope_set_coupling(uint8_t ch, uint8_t dc) {
+    if (ch < 2u && !scope_auto_zero_active) {
+        scope_coupling_dc[ch] = dc ? 1u : 0u;
+        scope_apply_settings();
+        if (ui.mode == UI_MODE_SCOPE) ui_render_mode_content();
+        ui_scope_send_usb_state();
+    }
+}
+
+void ui_scope_set_channel_enabled(uint8_t ch, uint8_t enabled) {
+    if (ch < 2u && !scope_auto_zero_active) {
+        scope_ch_enabled[ch] = enabled ? 1u : 0u;
+        if (!scope_ch_enabled[0] && !scope_ch_enabled[1]) {
+            scope_ch_enabled[ch ^ 1u] = 1u;
+        }
+        scope_apply_settings();
+        if (ui.mode == UI_MODE_SCOPE) ui_render_mode_content();
+        ui_scope_send_usb_state();
+    }
+}
+
+void ui_scope_set_trigger(uint8_t mode, uint8_t src, uint8_t edge, uint8_t level) {
+    if (!scope_auto_zero_active && mode < SCOPE_TRIGGER_COUNT) {
+        scope_trigger_target_valid = 0;
+        ui.scope_trigger_mode = mode;
+        ui.scope_trigger_source = (src == 2u) ? 2u : 1u;
+        ui.scope_trigger_edge = edge ? 1u : 0u;
+        if (level < SCOPE_TRIGGER_RAW_MIN) level = SCOPE_TRIGGER_RAW_MIN;
+        else if (level > SCOPE_TRIGGER_RAW_MAX) level = SCOPE_TRIGGER_RAW_MAX;
+        ui.scope_trigger_level = level;
+        if (mode != SCOPE_TRIGGER_FREE) {
+            scope_ch_enabled[scope_trigger_source_index()] = 1u;
+        }
+        if (scope_record_channel) scope_apply_settings();
+        scope_trigger_reset();
+        scope_trace_invalidate();
+        if (ui.mode == UI_MODE_SCOPE) ui_render_mode_content();
+        ui_scope_send_usb_state();
     }
 }
 
