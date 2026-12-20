@@ -4,7 +4,7 @@
 
 [![Platform](https://img.shields.io/badge/Platform-Windows%20%7C%20Linux%20%7C%20Android-00f2fe.svg)](#)
 [![License: MIT / GPLv3](https://img.shields.io/badge/Lizenz-MIT%20%2F%20GPLv3%20(Firmware)-blue.svg)](LICENSE)
-[![Release](https://img.shields.io/badge/Release-v1.8.0-10b981.svg)](https://github.com/Daddelgreis74/Open2C23T-Oscilloscope/releases/tag/v1.8.0)
+[![Release](https://img.shields.io/badge/Release-v1.9.0-10b981.svg)](https://github.com/Daddelgreis74/Open2C23T-Oscilloscope/releases/tag/v1.9.0)
 
 🇬🇧 [English](README.md) · 🇩🇪 **Deutsch** · 🇫🇷 [Français](README.fr.md)
 
@@ -81,19 +81,19 @@ Neue Sprachen lassen sich ergänzen, indem `src/i18n/locales/en.js` kopiert, üb
 
 ---
 
-## 🚀 Installation & Downloads (`v1.8.0`)
+## 🚀 Installation & Downloads (`v1.9.0`)
 
-Aktuelle Releases stehen direkt unter [GitHub Releases (`v1.8.0`)](https://github.com/Daddelgreis74/Open2C23T-Oscilloscope/releases/tag/v1.8.0) bereit:
+Aktuelle Releases stehen direkt unter [GitHub Releases (`v1.9.0`)](https://github.com/Daddelgreis74/Open2C23T-Oscilloscope/releases/tag/v1.9.0) bereit:
 
-* **Windows-Installer (NSIS):** [`Open2C23T-Oscilloscope.Setup.1.8.0.exe`](https://github.com/Daddelgreis74/Open2C23T-Oscilloscope/releases/download/v1.8.0/Open2C23T-Oscilloscope.Setup.1.8.0.exe) (Desktop-Symbol & Startmenü-Eintrag)
-* **Windows Portable:** [`Open2C23T-Oscilloscope-Portable-1.8.0.exe`](https://github.com/Daddelgreis74/Open2C23T-Oscilloscope/releases/download/v1.8.0/Open2C23T-Oscilloscope-Portable-1.8.0.exe) (einzelne eigenständige `.exe`)
-* **Linux AppImage & Debian (`.deb`):** [`Open2C23T-Oscilloscope-1.8.0.AppImage`](https://github.com/Daddelgreis74/Open2C23T-Oscilloscope/releases/download/v1.8.0/Open2C23T-Oscilloscope-1.8.0.AppImage) · [`Open2C23T-Oscilloscope-1.8.0.deb`](https://github.com/Daddelgreis74/Open2C23T-Oscilloscope/releases/download/v1.8.0/Open2C23T-Oscilloscope-1.8.0.deb)
-* **macOS Apple Silicon (experimentell):** [`Open2C23T-Oscilloscope-1.8.0-mac-arm64.dmg`](https://github.com/Daddelgreis74/Open2C23T-Oscilloscope/releases/download/v1.8.0/Open2C23T-Oscilloscope-1.8.0-mac-arm64.dmg) · [`Open2C23T-Oscilloscope-1.8.0-mac-arm64.zip`](https://github.com/Daddelgreis74/Open2C23T-Oscilloscope/releases/download/v1.8.0/Open2C23T-Oscilloscope-1.8.0-mac-arm64.zip)
-* **Android Tablet App (`.apk`):** [`Open2C23T-Oscilloscope-Android-1.8.0.apk`](https://github.com/Daddelgreis74/Open2C23T-Oscilloscope/releases/download/v1.8.0/Open2C23T-Oscilloscope-Android-1.8.0.apk) (10-Zoll-USB-OTG-Companion)
-* **Open2C23T-Firmware (`HW4.0`, `0x08007000`):** [`F2C23T-v1.8.0-HW4.0-08007000.bin`](https://github.com/Daddelgreis74/Open2C23T-Oscilloscope/releases/download/v1.8.0/F2C23T-v1.8.0-HW4.0-08007000.bin)
-* **Open2C23T-Firmware (`<HW4.0`, `0x08008000`):** [`F2C23T-v1.8.0-08008000.bin`](https://github.com/Daddelgreis74/Open2C23T-Oscilloscope/releases/download/v1.8.0/F2C23T-v1.8.0-08008000.bin)
-* **Bedienungsanleitungen (PDF):** [`Open2C23T-Oscilloscope_Bedienungsanleitung.pdf`](https://github.com/Daddelgreis74/Open2C23T-Oscilloscope/releases/download/v1.8.0/Open2C23T-Oscilloscope_Bedienungsanleitung.pdf) · [`Open2C23T-Oscilloscope_User_Manual.pdf`](https://github.com/Daddelgreis74/Open2C23T-Oscilloscope/releases/download/v1.8.0/Open2C23T-Oscilloscope_User_Manual.pdf)
-* **Prüfsummen:** [`SHA256SUMS.txt`](https://github.com/Daddelgreis74/Open2C23T-Oscilloscope/releases/download/v1.8.0/SHA256SUMS.txt)
+* **Windows-Installer (NSIS):** [`Open2C23T-Oscilloscope.Setup.1.9.0.exe`](https://github.com/Daddelgreis74/Open2C23T-Oscilloscope/releases/download/v1.9.0/Open2C23T-Oscilloscope.Setup.1.9.0.exe) (Desktop-Symbol & Startmenü-Eintrag)
+* **Windows Portable:** [`Open2C23T-Oscilloscope-Portable-1.9.0.exe`](https://github.com/Daddelgreis74/Open2C23T-Oscilloscope/releases/download/v1.9.0/Open2C23T-Oscilloscope-Portable-1.9.0.exe) (einzelne eigenständige `.exe`)
+* **Linux AppImage & Debian (`.deb`):** [`Open2C23T-Oscilloscope-1.9.0.AppImage`](https://github.com/Daddelgreis74/Open2C23T-Oscilloscope/releases/download/v1.9.0/Open2C23T-Oscilloscope-1.9.0.AppImage) · [`Open2C23T-Oscilloscope-1.9.0.deb`](https://github.com/Daddelgreis74/Open2C23T-Oscilloscope/releases/download/v1.9.0/Open2C23T-Oscilloscope-1.9.0.deb)
+* **macOS Apple Silicon (experimentell):** [`Open2C23T-Oscilloscope-1.9.0-mac-arm64.dmg`](https://github.com/Daddelgreis74/Open2C23T-Oscilloscope/releases/download/v1.9.0/Open2C23T-Oscilloscope-1.9.0-mac-arm64.dmg) · [`Open2C23T-Oscilloscope-1.9.0-mac-arm64.zip`](https://github.com/Daddelgreis74/Open2C23T-Oscilloscope/releases/download/v1.9.0/Open2C23T-Oscilloscope-1.9.0-mac-arm64.zip)
+* **Android Tablet App (`.apk`):** [`Open2C23T-Oscilloscope-Android-1.9.0.apk`](https://github.com/Daddelgreis74/Open2C23T-Oscilloscope/releases/download/v1.9.0/Open2C23T-Oscilloscope-Android-1.9.0.apk) (10-Zoll-USB-OTG-Companion)
+* **Open2C23T-Firmware (`HW4.0`, `0x08007000`):** [`F2C23T-v1.9.0-HW4.0-08007000.bin`](https://github.com/Daddelgreis74/Open2C23T-Oscilloscope/releases/download/v1.9.0/F2C23T-v1.9.0-HW4.0-08007000.bin)
+* **Open2C23T-Firmware (`<HW4.0`, `0x08008000`):** [`F2C23T-v1.9.0-08008000.bin`](https://github.com/Daddelgreis74/Open2C23T-Oscilloscope/releases/download/v1.9.0/F2C23T-v1.9.0-08008000.bin)
+* **Bedienungsanleitungen (PDF):** [`Open2C23T-Oscilloscope_Bedienungsanleitung.pdf`](https://github.com/Daddelgreis74/Open2C23T-Oscilloscope/releases/download/v1.9.0/Open2C23T-Oscilloscope_Bedienungsanleitung.pdf) · [`Open2C23T-Oscilloscope_User_Manual.pdf`](https://github.com/Daddelgreis74/Open2C23T-Oscilloscope/releases/download/v1.9.0/Open2C23T-Oscilloscope_User_Manual.pdf)
+* **Prüfsummen:** [`SHA256SUMS.txt`](https://github.com/Daddelgreis74/Open2C23T-Oscilloscope/releases/download/v1.9.0/SHA256SUMS.txt)
 
 > Alternativ kannst du **Open2C23T** oder **OpenScope** auch direkt in **Open2C23T-Oscilloscope** über den Button **⚡ 2C23T Firmware** mit 1 Klick herunterladen und flashen.
 

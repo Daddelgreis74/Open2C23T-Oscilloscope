@@ -116,7 +116,7 @@
 
         <div class="sidebar-footer">
           <div class="creator-badge">
-            <small id="metaAppVersion">v1.8.0 • Open2C23T</small>
+            <small id="metaAppVersion">v1.9.0 • Open2C23T</small>
             <small class="hw-info" id="metaHw" data-i18n="header.hw_checking">HW: Prüfe...</small>
             <button class="btn-pill fw-flash-trigger" id="btnOpenFwModal" data-short-icon="⚡" data-i18n="fw.open_btn" data-i18n-title="fw.open_btn" style="margin-top:6px; width:100%; font-size:11px;">⚡ 2C23T Firmware</button>
             <button class="btn-pill" id="btnCheckUpdates" data-short-icon="🔄" data-i18n="updater.check" data-i18n-title="updater.check" style="margin-top:6px; width:100%; font-size:11px;">🔄 Update prüfen</button>
@@ -624,6 +624,25 @@
                       <button class="btn-remote-key dpad" data-key="DOWN">▼</button>
                       <button class="btn-remote-key run" id="btnKeypadRunStop">RUN/STOP</button>
                       <button class="btn-remote-key fn" data-key="F4">PRM</button>
+                    </div>
+                    <div class="remote-hw-bar" style="display:flex; flex-wrap:wrap; gap:6px; margin-top:8px; align-items:center;">
+                      <select id="selScopeTrigMode" class="btn-remote-key" style="padding:4px 6px;">
+                        <option value="0">Trig: AUTO</option>
+                        <option value="1">Trig: NORM</option>
+                        <option value="2">Trig: SINGLE</option>
+                        <option value="3">Trig: FREE</option>
+                      </select>
+                      <select id="selScopeTrigSrc" class="btn-remote-key" style="padding:4px 6px;">
+                        <option value="1">Src: CH1</option>
+                        <option value="2">Src: CH2</option>
+                      </select>
+                      <select id="selScopeTrigEdge" class="btn-remote-key" style="padding:4px 6px;">
+                        <option value="0">Edge: ↑</option>
+                        <option value="1">Edge: ↓</option>
+                      </select>
+                      <button class="btn-remote-key ch1" id="btnScopeCoup1">CH1 DC</button>
+                      <button class="btn-remote-key ch2" id="btnScopeCoup2">CH2 DC</button>
+                      <button class="btn-remote-key" id="btnRemoteSettings">⚙ Settings</button>
                     </div>
                   </div>
                 </div>

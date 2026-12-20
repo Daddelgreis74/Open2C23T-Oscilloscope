@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { parseVerLine, parseUpdLine, parseBeepLine, parseDmmStateLine, parseGenModLine, parseBodeLine } = require('../src/renderer/cdc_meta');
+const { parseVerLine, parseUpdLine, parseBeepLine, parseDmmStateLine, parseGenModLine, parseBodeLine, parseScopeStateLine } = require('../src/renderer/cdc_meta');
 
 test('parseVerLine extracts firmware version and hardware revision', () => {
   assert.deepEqual(parseVerLine('$VER,v2026.11.7,HW4.0'), {
@@ -105,4 +105,26 @@ test('parseBodeLine parses $BODE START, point, and DONE telemetry', () => {
   assert.equal(parseBodeLine('$BODE,START,0,1000,40'), null);
   assert.equal(parseBodeLine('$BODE,40,40,1000,0,0'), null);
   assert.equal(parseBodeLine('$SCOPE,1ms,1V,1V'), null);
+});
+
+test('parseScopeStateLine parses $SCOPESTATE telemetry and rejects invalid frames', () => {
+  assert.deepEqual(parseScopeStateLine('$SCOPESTATE,7,4,1,1,0,1,1,2,1,1,160,1\r\n'), {
+    tb: 7,
+    vdiv1: 4,
+    vdiv2: 1,
+    coup1: true,
+    coup2: false,
+    en1: true,
+    en2: true,
+    trigMode: 2,
+    trigSrc: 1,
+    trigEdge: 1,
+    trigLevel: 160,
+    running: true
+  });
+  assert.equal(parseScopeStateLine('$SCOPESTATE,7,4,1,1,0,1,1,2,1,1,160'), null);
+  assert.equal(parseScopeStateLine('$SCOPESTATE,7,4,1,2,0,1,1,2,1,1,160,1'), null);
+  assert.equal(parseScopeStateLine('$SCOPESTATE,7,4,1,1,0,1,1,4,1,1,160,1'), null);
+  assert.equal(parseScopeStateLine('$SCOPESTATE,7,4,1,1,0,1,1,2,3,1,160,1'), null);
+  assert.equal(parseScopeStateLine('$SCOPE,500U,1V,1V,1000,3845,0,38,1,1,1'), null);
 });

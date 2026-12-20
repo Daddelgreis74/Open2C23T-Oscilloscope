@@ -110,5 +110,47 @@
     return { type: 'point', step, total, freqHz, gainDb: gainTenths / 10, phaseDeg: phaseTenths / 10 };
   }
 
-  return { parseVerLine, parseUpdLine, parseBeepLine, parseDmmStateLine, parseGenModLine, parseBodeLine, UPD_STATES };
+  function parseScopeStateLine(line) {
+    if (!line || typeof line !== 'string') return null;
+    const trimmed = line.trim();
+    if (!trimmed.startsWith('$SCOPESTATE,')) return null;
+    const parts = trimmed.split(',');
+    if (parts.length < 13) return null;
+    const nums = parts.slice(1, 13).map((p) => Number(p.trim()));
+    if (nums.some((n) => !Number.isInteger(n))) return null;
+    const [tb, vdiv1, vdiv2, coup1, coup2, en1, en2, trigMode, trigSrc, trigEdge, trigLevel, running] = nums;
+    if (tb < 0 || vdiv1 < 0 || vdiv2 < 0) return null;
+    if ((coup1 !== 0 && coup1 !== 1) || (coup2 !== 0 && coup2 !== 1)) return null;
+    if ((en1 !== 0 && en1 !== 1) || (en2 !== 0 && en2 !== 1)) return null;
+    if (trigMode < 0 || trigMode > 3) return null;
+    if (trigSrc !== 1 && trigSrc !== 2) return null;
+    if (trigEdge !== 0 && trigEdge !== 1) return null;
+    if (trigLevel < 0 || trigLevel > 255) return null;
+    if (running !== 0 && running !== 1) return null;
+    return {
+      tb,
+      vdiv1,
+      vdiv2,
+      coup1: coup1 === 1,
+      coup2: coup2 === 1,
+      en1: en1 === 1,
+      en2: en2 === 1,
+      trigMode,
+      trigSrc,
+      trigEdge,
+      trigLevel,
+      running: running === 1
+    };
+  }
+
+  return {
+    parseVerLine,
+    parseUpdLine,
+    parseBeepLine,
+    parseDmmStateLine,
+    parseGenModLine,
+    parseBodeLine,
+    parseScopeStateLine,
+    UPD_STATES
+  };
 });

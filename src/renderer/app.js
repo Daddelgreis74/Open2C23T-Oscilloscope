@@ -761,7 +761,10 @@ function updateSerialConnectionUI(connected, port) {
         }, 550),
         setTimeout(() => {
           if (isLiveSerialConnected) window.api.sendDmmCommand('DMM:?\n');
-        }, 750)
+        }, 750),
+        setTimeout(() => {
+          if (isLiveSerialConnected) window.api.sendDmmCommand('SCOPE:STATE?\n');
+        }, 900)
       );
     }
   } else {
@@ -1176,6 +1179,15 @@ function processLiveSerialLine(line) {
       if (st.rel !== prevRel) {
         resetDmmStats();
       }
+    }
+    return;
+  }
+
+  // Hardware Scope state ($SCOPESTATE,<tb>,<vdiv1>,<vdiv2>,<coup1>,<coup2>,<en1>,<en2>,<trigMode>,<trigSrc>,<trigEdge>,<trigLevel>,<run>)
+  if (line.startsWith('$SCOPESTATE,')) {
+    const sc = CdcMeta.parseScopeStateLine(line);
+    if (sc) {
+      applyHardwareScopeState(sc);
     }
     return;
   }
@@ -3353,6 +3365,95 @@ if (btnKeypadRunStop) {
     document.getElementById('btnScopeRun')?.click();
   });
 }
+
+const scopeHwState = {
+  coup1: true,
+  coup2: true,
+  trigMode: 0,
+  trigSrc: 1,
+  trigEdge: 0,
+  trigLevel: 128
+};
+
+function applyHardwareScopeState(sc) {
+  scopeHwState.coup1 = sc.coup1;
+  scopeHwState.coup2 = sc.coup2;
+  scopeHwState.trigMode = sc.trigMode;
+  scopeHwState.trigSrc = sc.trigSrc;
+  scopeHwState.trigEdge = sc.trigEdge;
+  scopeHwState.trigLevel = sc.trigLevel;
+
+  const selMode = document.getElementById('selScopeTrigMode');
+  const selSrc = document.getElementById('selScopeTrigSrc');
+  const selEdge = document.getElementById('selScopeTrigEdge');
+  const btnC1 = document.getElementById('btnScopeCoup1');
+  const btnC2 = document.getElementById('btnScopeCoup2');
+  const chk1 = document.getElementById('chkCh1');
+  const chk2 = document.getElementById('chkCh2');
+  const btnRun = document.getElementById('btnScopeRun');
+
+  if (selMode) selMode.value = String(sc.trigMode);
+  if (selSrc) selSrc.value = String(sc.trigSrc);
+  if (selEdge) selEdge.value = String(sc.trigEdge);
+  if (btnC1) btnC1.innerText = sc.coup1 ? 'CH1 DC' : 'CH1 AC';
+  if (btnC2) btnC2.innerText = sc.coup2 ? 'CH2 DC' : 'CH2 AC';
+  if (chk1) chk1.checked = sc.en1;
+  if (chk2) chk2.checked = sc.en2;
+  if (typeof scopeRunning !== 'undefined') {
+    scopeRunning = sc.running;
+  }
+  if (btnRun) {
+    btnRun.innerText = sc.running ? 'STOP' : 'RUN';
+    btnRun.style.color = sc.running ? '' : '#ef4444';
+  }
+}
+
+function sendScopeTrigUpdate() {
+  if (!isLiveSerialConnected || !window.api || !window.api.sendDmmCommand) return;
+  const selMode = document.getElementById('selScopeTrigMode');
+  const selSrc = document.getElementById('selScopeTrigSrc');
+  const selEdge = document.getElementById('selScopeTrigEdge');
+  const mode = selMode ? Number(selMode.value) : scopeHwState.trigMode;
+  const src = selSrc ? Number(selSrc.value) : scopeHwState.trigSrc;
+  const edge = selEdge ? Number(selEdge.value) : scopeHwState.trigEdge;
+  window.api.sendDmmCommand(`SCOPE:TRIG:${mode},${src},${edge},${scopeHwState.trigLevel}\n`);
+}
+
+['selScopeTrigMode', 'selScopeTrigSrc', 'selScopeTrigEdge'].forEach((id) => {
+  document.getElementById(id)?.addEventListener('change', sendScopeTrigUpdate);
+});
+
+document.getElementById('btnScopeCoup1')?.addEventListener('click', () => {
+  scopeHwState.coup1 = !scopeHwState.coup1;
+  if (isLiveSerialConnected && window.api && window.api.sendDmmCommand) {
+    window.api.sendDmmCommand(`SCOPE:COUP:1,${scopeHwState.coup1 ? 1 : 0}\n`);
+  }
+});
+
+document.getElementById('btnScopeCoup2')?.addEventListener('click', () => {
+  scopeHwState.coup2 = !scopeHwState.coup2;
+  if (isLiveSerialConnected && window.api && window.api.sendDmmCommand) {
+    window.api.sendDmmCommand(`SCOPE:COUP:2,${scopeHwState.coup2 ? 1 : 0}\n`);
+  }
+});
+
+document.getElementById('chkCh1')?.addEventListener('change', (e) => {
+  if (isLiveSerialConnected && window.api && window.api.sendDmmCommand) {
+    window.api.sendDmmCommand(`SCOPE:CH:1,${e.target.checked ? 1 : 0}\n`);
+  }
+});
+
+document.getElementById('chkCh2')?.addEventListener('change', (e) => {
+  if (isLiveSerialConnected && window.api && window.api.sendDmmCommand) {
+    window.api.sendDmmCommand(`SCOPE:CH:2,${e.target.checked ? 1 : 0}\n`);
+  }
+});
+
+document.getElementById('btnRemoteSettings')?.addEventListener('click', () => {
+  if (isLiveSerialConnected && window.api && window.api.sendDmmCommand) {
+    window.api.sendDmmCommand('MODE:SETTINGS\n');
+  }
+});
 
 const btnLiveGenActivateArbt = document.getElementById('btnLiveGenActivateArbt');
 if (btnLiveGenActivateArbt) {
