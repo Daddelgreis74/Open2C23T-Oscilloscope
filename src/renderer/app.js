@@ -3327,6 +3327,17 @@ document.getElementById('btnBodeCsv')?.addEventListener('click', async () => {
 renderBodePlot();
 
 // Remote Keypad
+const btnSidebarRemoteToggle = document.getElementById('btnSidebarRemoteToggle');
+if (btnSidebarRemoteToggle) {
+  btnSidebarRemoteToggle.addEventListener('click', () => {
+    const box = document.getElementById('sidebarRemoteBox');
+    const caret = document.getElementById('sidebarRemoteCaret');
+    if (!box) return;
+    const collapsed = box.classList.toggle('is-collapsed');
+    if (caret) caret.textContent = collapsed ? '▸' : '▾';
+  });
+}
+
 document.querySelectorAll('.btn-remote-key[data-key]').forEach(btn => {
   btn.addEventListener('click', () => {
     const key = btn.dataset.key;

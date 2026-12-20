@@ -290,6 +290,87 @@ body {
   display: none;
 }
 
+.sidebar.collapsed .sidebar-remote-box {
+  display: none;
+}
+
+.sidebar-remote-box {
+  margin: 8px 6px 4px;
+  padding: 8px;
+  border-radius: 10px;
+  border: 1px solid var(--border-subtle);
+  background: rgba(15, 23, 42, 0.35);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+body.light-theme .sidebar-remote-box {
+  background: rgba(248, 250, 252, 0.85);
+}
+
+.sidebar-remote-header {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: var(--text-main);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  cursor: pointer;
+  text-align: left;
+}
+
+.sidebar-remote-body {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.sidebar-remote-box.is-collapsed .sidebar-remote-body {
+  display: none;
+}
+
+.sidebar-remote-long {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 10px;
+  color: var(--text-muted);
+  cursor: pointer;
+  user-select: none;
+}
+
+.sidebar-remote-box .remote-keypad-grid {
+  gap: 4px;
+  margin-top: 0;
+}
+
+.sidebar-remote-box .btn-remote-key {
+  padding: 5px 2px;
+  font-size: 10px;
+  line-height: 1.2;
+}
+
+.sidebar-remote-hw-row {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 4px;
+}
+
+.sidebar-remote-hw-row .btn-remote-key,
+.sidebar-remote-hw-row select.btn-remote-key {
+  padding: 4px 2px;
+  font-size: 10px;
+  width: 100%;
+  min-width: 0;
+}
+
 .sidebar.collapsed .creator-badge .btn-pill {
   width: 42px !important;
   height: 34px;
@@ -2307,7 +2388,8 @@ body.light-theme select.btn-remote-key option {
 
   .sidebar .sidebar-toggle-label,
   .sidebar .nav-item > span:not(.badge-count),
-  .sidebar .creator-badge small {
+  .sidebar .creator-badge small,
+  .sidebar .sidebar-remote-box {
     display: none;
   }
 

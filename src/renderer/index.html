@@ -114,6 +114,58 @@
           <span>Arbitrary Waveform Studio</span>
         </button>
 
+        <div class="sidebar-remote-box" id="sidebarRemoteBox">
+          <button type="button" class="sidebar-remote-header" id="btnSidebarRemoteToggle">
+            <span id="sidebarRemoteCaret">▾</span>
+            <span data-i18n="scope.remote_title">Fernbedienung</span>
+          </button>
+          <div class="sidebar-remote-body">
+            <label class="sidebar-remote-long">
+              <input type="checkbox" id="chkRemoteLongPress">
+              <span data-i18n="remote.long_press">Langer Tastendruck</span>
+            </label>
+            <div class="remote-keypad-grid">
+              <button class="btn-remote-key" data-key="AUTO">AUTO</button>
+              <button class="btn-remote-key" data-key="MENU">MENU</button>
+              <button class="btn-remote-key" data-key="MOVE">MOVE</button>
+              <button class="btn-remote-key" data-key="SAVE">SAVE</button>
+              <button class="btn-remote-key ch1" data-key="CH1">CH1</button>
+              <button class="btn-remote-key dpad" data-key="UP">▲</button>
+              <button class="btn-remote-key ch2" data-key="CH2">CH2</button>
+              <button class="btn-remote-key fn" data-key="F2" title="CURSOR">CUR</button>
+              <button class="btn-remote-key dpad" data-key="LEFT">◀</button>
+              <button class="btn-remote-key ok" data-key="OK">OK</button>
+              <button class="btn-remote-key dpad" data-key="RIGHT">▶</button>
+              <button class="btn-remote-key fn" data-key="F3" title="TRIGGER">TRG</button>
+              <button class="btn-remote-key shot" id="btnKeypadShot" title="Screenshot (SHOT)">SHOT</button>
+              <button class="btn-remote-key dpad" data-key="DOWN">▼</button>
+              <button class="btn-remote-key run" id="btnKeypadRunStop" title="RUN/STOP">RUN</button>
+              <button class="btn-remote-key fn" data-key="F4" title="PRM">PRM</button>
+            </div>
+            <div class="sidebar-remote-hw-row">
+              <select id="selScopeTrigMode" class="btn-remote-key" title="Trigger Mode">
+                <option value="0">AUTO</option>
+                <option value="1">NORM</option>
+                <option value="2">SNGL</option>
+                <option value="3">FREE</option>
+              </select>
+              <select id="selScopeTrigSrc" class="btn-remote-key" title="Trigger Source">
+                <option value="1">CH1</option>
+                <option value="2">CH2</option>
+              </select>
+              <select id="selScopeTrigEdge" class="btn-remote-key" title="Trigger Edge">
+                <option value="0">↑</option>
+                <option value="1">↓</option>
+              </select>
+            </div>
+            <div class="sidebar-remote-hw-row">
+              <button class="btn-remote-key ch1" id="btnScopeCoup1" title="CH1 Coupling">CH1 DC</button>
+              <button class="btn-remote-key ch2" id="btnScopeCoup2" title="CH2 Coupling">CH2 DC</button>
+              <button class="btn-remote-key" id="btnRemoteSettings" title="Device Settings">⚙ Set.</button>
+            </div>
+          </div>
+        </div>
+
         <div class="sidebar-footer">
           <div class="creator-badge">
             <small id="metaAppVersion">v1.9.0 • Open2C23T</small>
@@ -401,7 +453,6 @@
                     <button class="btn-pill" data-subtab="bus" data-i18n="scope.bus_title">Bus-Dekodierung</button>
                     <button class="btn-pill" data-subtab="bode" data-i18n="scope.bode_tab">Bode</button>
                     <button class="btn-pill" data-subtab="dds" data-i18n="scope.dds_title">DDS Hardware</button>
-                    <button class="btn-pill" data-subtab="remote" data-i18n="scope.remote_title">Fernbedienung</button>
                     <button class="btn-pill" data-subtab="gen" data-i18n="scope.gentest_short">Generator-Test</button>
                   </span>
                 </div>
@@ -596,53 +647,6 @@
                     <div class="dds-power-card" id="ddsPowerCard">
                       <span class="dds-power-label">OUTPUT</span>
                       <button class="dds-power-btn" id="btnLiveGenToggle" data-i18n="dds.output_off">OUTPUT: AUS</button>
-                    </div>
-                  </div>
-                </div>
-                <div class="scope-subpane" data-subpane="remote" hidden>
-                  <div class="control-box scope-pane-body">
-                    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
-                      <h3 style="margin:0;" data-i18n="scope.remote_title">Fernbedienung</h3>
-                      <label style="font-size:11px; color:#94a3b8; display:flex; align-items:center; gap:4px; cursor:pointer;">
-                        <input type="checkbox" id="chkRemoteLongPress"> <span data-i18n="remote.long_press">Langer Tastendruck</span>
-                      </label>
-                    </div>
-                    <div class="remote-keypad-grid">
-                      <button class="btn-remote-key" data-key="AUTO">AUTO</button>
-                      <button class="btn-remote-key" data-key="MENU">MENU</button>
-                      <button class="btn-remote-key" data-key="MOVE">MOVE</button>
-                      <button class="btn-remote-key" data-key="SAVE">SAVE</button>
-                      <button class="btn-remote-key ch1" data-key="CH1">CH1</button>
-                      <button class="btn-remote-key dpad" data-key="UP">▲</button>
-                      <button class="btn-remote-key ch2" data-key="CH2">CH2</button>
-                      <button class="btn-remote-key fn" data-key="F2">CURSOR</button>
-                      <button class="btn-remote-key dpad" data-key="LEFT">◀</button>
-                      <button class="btn-remote-key ok" data-key="OK">OK</button>
-                      <button class="btn-remote-key dpad" data-key="RIGHT">▶</button>
-                      <button class="btn-remote-key fn" data-key="F3">TRIGGER</button>
-                      <button class="btn-remote-key shot" id="btnKeypadShot">📸 SHOT</button>
-                      <button class="btn-remote-key dpad" data-key="DOWN">▼</button>
-                      <button class="btn-remote-key run" id="btnKeypadRunStop">RUN/STOP</button>
-                      <button class="btn-remote-key fn" data-key="F4">PRM</button>
-                    </div>
-                    <div class="remote-hw-bar" style="display:flex; flex-wrap:wrap; gap:6px; margin-top:8px; align-items:center;">
-                      <select id="selScopeTrigMode" class="btn-remote-key" style="padding:4px 6px;">
-                        <option value="0">Trig: AUTO</option>
-                        <option value="1">Trig: NORM</option>
-                        <option value="2">Trig: SINGLE</option>
-                        <option value="3">Trig: FREE</option>
-                      </select>
-                      <select id="selScopeTrigSrc" class="btn-remote-key" style="padding:4px 6px;">
-                        <option value="1">Src: CH1</option>
-                        <option value="2">Src: CH2</option>
-                      </select>
-                      <select id="selScopeTrigEdge" class="btn-remote-key" style="padding:4px 6px;">
-                        <option value="0">Edge: ↑</option>
-                        <option value="1">Edge: ↓</option>
-                      </select>
-                      <button class="btn-remote-key ch1" id="btnScopeCoup1">CH1 DC</button>
-                      <button class="btn-remote-key ch2" id="btnScopeCoup2">CH2 DC</button>
-                      <button class="btn-remote-key" id="btnRemoteSettings">⚙ Settings</button>
                     </div>
                   </div>
                 </div>
