@@ -193,4 +193,27 @@ class OpenScopeProtocolTest {
         assertNull(OpenScopeProtocol.parseLine("\$DMMSTATE,2,0,"))
         assertNull(OpenScopeProtocol.parseLine("\$DMMSTATE,1"))
     }
+
+    @Test
+    fun parsesScopeStateTelemetry() {
+        val state = OpenScopeProtocol.parseLine("\$SCOPESTATE,7,4,1,1,0,1,1,2,1,1,160,1") as TelemetryEvent.ScopeState
+        assertEquals(7, state.timebaseIdx)
+        assertEquals(4, state.ch1VdivIdx)
+        assertEquals(1, state.ch2VdivIdx)
+        assertTrue(state.ch1Dc)
+        assertFalse(state.ch2Dc)
+        assertTrue(state.ch1Enabled)
+        assertTrue(state.ch2Enabled)
+        assertEquals(2, state.triggerMode)
+        assertEquals(1, state.triggerSource)
+        assertEquals(1, state.triggerEdge)
+        assertEquals(160, state.triggerLevel)
+        assertTrue(state.running)
+        assertNull(OpenScopeProtocol.resolveTabSync(state, deviceModeKnown = false))
+
+        assertNull(OpenScopeProtocol.parseLine("\$SCOPESTATE,7,4,1,1,0,1,1,2,1,1,160"))
+        assertNull(OpenScopeProtocol.parseLine("\$SCOPESTATE,7,4,1,2,0,1,1,2,1,1,160,1"))
+        assertNull(OpenScopeProtocol.parseLine("\$SCOPESTATE,7,4,1,1,0,1,1,4,1,1,160,1"))
+        assertNull(OpenScopeProtocol.parseLine("\$SCOPESTATE,7,4,1,1,0,1,1,2,3,1,160,1"))
+    }
 }

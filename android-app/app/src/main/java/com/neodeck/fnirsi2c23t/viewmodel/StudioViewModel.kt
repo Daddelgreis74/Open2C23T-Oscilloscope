@@ -64,6 +64,12 @@ data class ScopeUiState(
     val ch2OffsetDiv: Float = -1.5f,
     val xOffsetDiv: Float = 0f,
     val xZoom: Float = 1f,
+    val ch1Dc: Boolean = true,
+    val ch2Dc: Boolean = true,
+    val triggerMode: Int = 0,
+    val triggerSource: Int = 1,
+    val triggerEdge: Int = 0,
+    val triggerLevel: Int = 128,
 )
 
 data class GeneratorUiState(
@@ -272,6 +278,9 @@ class StudioViewModel(application: Application) : AndroidViewModel(application) 
             )
         }
         usbClient.sendCommand("MODE:${tab.wireMode}")
+        if (tab == InstrumentTab.SCOPE) {
+            usbClient.sendCommand("SCOPE:STATE?")
+        }
         if (tab == InstrumentTab.GENERATOR) {
             usbClient.sendCommand("GEN:?")
         }
@@ -366,11 +375,45 @@ class StudioViewModel(application: Application) : AndroidViewModel(application) 
     }
 
     fun setScopeShowCh1(show: Boolean) {
-        _uiState.update { it.copy(scope = it.scope.copy(showCh1 = show)) }
+        _uiState.update { it.copy(scope = it.scope.copy(showCh1 = show, ch1Enabled = show)) }
+        usbClient.sendCommand("SCOPE:CH:1,${if (show) 1 else 0}")
     }
 
     fun setScopeShowCh2(show: Boolean) {
-        _uiState.update { it.copy(scope = it.scope.copy(showCh2 = show)) }
+        _uiState.update { it.copy(scope = it.scope.copy(showCh2 = show, ch2Enabled = show)) }
+        usbClient.sendCommand("SCOPE:CH:2,${if (show) 1 else 0}")
+    }
+
+    fun setScopeTrigger(mode: Int, source: Int, edge: Int) {
+        val m = mode.coerceIn(0, 3)
+        val s = if (source == 2) 2 else 1
+        val e = if (edge != 0) 1 else 0
+        val level = _uiState.value.scope.triggerLevel.coerceIn(0, 255)
+        _uiState.update {
+            it.copy(
+                scope = it.scope.copy(
+                    triggerMode = m,
+                    triggerSource = s,
+                    triggerEdge = e,
+                )
+            )
+        }
+        usbClient.sendCommand("SCOPE:TRIG:$m,$s,$e,$level")
+    }
+
+    fun toggleScopeCoupling(channel: Int) {
+        val ch = if (channel == 2) 2 else 1
+        val nextDc = if (ch == 1) !_uiState.value.scope.ch1Dc else !_uiState.value.scope.ch2Dc
+        _uiState.update {
+            it.copy(
+                scope = if (ch == 1) it.scope.copy(ch1Dc = nextDc) else it.scope.copy(ch2Dc = nextDc)
+            )
+        }
+        usbClient.sendCommand("SCOPE:COUP:$ch,${if (nextDc) 1 else 0}")
+    }
+
+    fun openDeviceSettings() {
+        usbClient.sendCommand("MODE:SETTINGS")
     }
 
     fun setScopeCh1Offset(div: Float) {
@@ -646,6 +689,26 @@ class StudioViewModel(application: Application) : AndroidViewModel(application) 
                 _uiState.update { state ->
                     state.copy(
                         generator = state.generator.copy(dutyPercent = event.dutyPercent)
+                    )
+                }
+            }
+
+            is TelemetryEvent.ScopeState -> {
+                _uiState.update { state ->
+                    state.copy(
+                        scope = state.scope.copy(
+                            running = event.running,
+                            ch1Enabled = event.ch1Enabled,
+                            ch2Enabled = event.ch2Enabled,
+                            showCh1 = event.ch1Enabled,
+                            showCh2 = event.ch2Enabled,
+                            ch1Dc = event.ch1Dc,
+                            ch2Dc = event.ch2Dc,
+                            triggerMode = event.triggerMode,
+                            triggerSource = event.triggerSource,
+                            triggerEdge = event.triggerEdge,
+                            triggerLevel = event.triggerLevel,
+                        )
                     )
                 }
             }

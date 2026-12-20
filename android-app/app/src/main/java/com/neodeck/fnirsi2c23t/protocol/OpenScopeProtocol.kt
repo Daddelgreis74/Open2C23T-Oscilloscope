@@ -101,6 +101,21 @@ sealed interface TelemetryEvent {
         val relEnabled: Boolean,
         val relBaseline: Double,
     ) : TelemetryEvent
+
+    data class ScopeState(
+        val timebaseIdx: Int,
+        val ch1VdivIdx: Int,
+        val ch2VdivIdx: Int,
+        val ch1Dc: Boolean,
+        val ch2Dc: Boolean,
+        val ch1Enabled: Boolean,
+        val ch2Enabled: Boolean,
+        val triggerMode: Int,
+        val triggerSource: Int,
+        val triggerEdge: Int,
+        val triggerLevel: Int,
+        val running: Boolean,
+    ) : TelemetryEvent
 }
 
 object OpenScopeProtocol {
@@ -120,6 +135,7 @@ object OpenScopeProtocol {
             "\$DMM" -> parseDmm(parts)
             "\$DMMSTATE" -> parseDmmState(parts)
             "\$SCOPE" -> parseScopeMeta(parts)
+            "\$SCOPESTATE" -> parseScopeState(parts)
             "\$WAVE" -> parseScopeWave(parts)
             "\$GEN" -> parseGenerator(parts)
             "\$DUTY" -> parseGeneratorDuty(parts)
@@ -142,7 +158,8 @@ object OpenScopeProtocol {
         is TelemetryEvent.DmmState,
         is TelemetryEvent.GeneratorState,
         is TelemetryEvent.GeneratorDuty,
-        is TelemetryEvent.GeneratorMod -> null
+        is TelemetryEvent.GeneratorMod,
+        is TelemetryEvent.ScopeState -> null
     }
 
     fun parseModeCommand(rawCommand: String): Pair<InstrumentTab, DmmFunction?>? {
@@ -331,6 +348,36 @@ object OpenScopeProtocol {
         if (parts.size < 2) return null
         val pct = parts[1].trim().toIntOrNull()?.coerceIn(1, 99) ?: return null
         return TelemetryEvent.GeneratorDuty(pct)
+    }
+
+    private fun parseScopeState(parts: List<String>): TelemetryEvent.ScopeState? {
+        if (parts.size < 13) return null
+        val tb = parts[1].trim().toIntOrNull()?.takeIf { it >= 0 } ?: return null
+        val v1 = parts[2].trim().toIntOrNull()?.takeIf { it >= 0 } ?: return null
+        val v2 = parts[3].trim().toIntOrNull()?.takeIf { it >= 0 } ?: return null
+        val c1 = parts[4].trim().toIntOrNull()?.takeIf { it == 0 || it == 1 } ?: return null
+        val c2 = parts[5].trim().toIntOrNull()?.takeIf { it == 0 || it == 1 } ?: return null
+        val e1 = parts[6].trim().toIntOrNull()?.takeIf { it == 0 || it == 1 } ?: return null
+        val e2 = parts[7].trim().toIntOrNull()?.takeIf { it == 0 || it == 1 } ?: return null
+        val trigMode = parts[8].trim().toIntOrNull()?.takeIf { it in 0..3 } ?: return null
+        val trigSrc = parts[9].trim().toIntOrNull()?.takeIf { it == 1 || it == 2 } ?: return null
+        val trigEdge = parts[10].trim().toIntOrNull()?.takeIf { it == 0 || it == 1 } ?: return null
+        val trigLevel = parts[11].trim().toIntOrNull()?.takeIf { it in 0..255 } ?: return null
+        val running = parts[12].trim().toIntOrNull()?.takeIf { it == 0 || it == 1 } ?: return null
+        return TelemetryEvent.ScopeState(
+            timebaseIdx = tb,
+            ch1VdivIdx = v1,
+            ch2VdivIdx = v2,
+            ch1Dc = c1 == 1,
+            ch2Dc = c2 == 1,
+            ch1Enabled = e1 == 1,
+            ch2Enabled = e2 == 1,
+            triggerMode = trigMode,
+            triggerSource = trigSrc,
+            triggerEdge = trigEdge,
+            triggerLevel = trigLevel,
+            running = running == 1,
+        )
     }
 
     private fun parseGeneratorMod(parts: List<String>): TelemetryEvent.GeneratorMod? {

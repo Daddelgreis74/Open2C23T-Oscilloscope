@@ -65,6 +65,9 @@ fun ScopeTabletScreen(
     onSetXOffset: (Float) -> Unit,
     onSetXZoom: (Float) -> Unit,
     onResetView: () -> Unit,
+    onSetTrigger: (Int, Int, Int) -> Unit,
+    onToggleCoupling: (Int) -> Unit,
+    onOpenSettings: () -> Unit,
 ) {
     Row(
         modifier = Modifier
@@ -366,6 +369,80 @@ fun ScopeTabletScreen(
                                 color = if (active) LabColors.Cyan else LabColors.TextPrimary,
                             )
                         }
+                    }
+                }
+
+                HorizontalDivider(color = LabColors.Border)
+
+                Text("TRIGGER / HW", color = LabColors.TextMuted, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    listOf(0 to "AUTO", 1 to "NORM", 2 to "SNGL", 3 to "FREE").forEach { (modeId, label) ->
+                        val active = state.triggerMode == modeId
+                        OutlinedButton(
+                            onClick = { onSetTrigger(modeId, state.triggerSource, state.triggerEdge) },
+                            modifier = Modifier.weight(1f).height(34.dp),
+                            shape = RoundedCornerShape(8.dp),
+                            border = BorderStroke(1.dp, if (active) LabColors.Cyan else LabColors.Border),
+                            colors = ButtonDefaults.outlinedButtonColors(
+                                containerColor = if (active) LabColors.Cyan.copy(alpha = 0.16f) else Color.Transparent,
+                            ),
+                        ) {
+                            Text(label, fontSize = 10.sp, fontWeight = FontWeight.Bold, color = if (active) LabColors.Cyan else LabColors.TextPrimary)
+                        }
+                    }
+                }
+
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    listOf(1 to "SRC CH1", 2 to "SRC CH2").forEach { (srcId, label) ->
+                        val active = state.triggerSource == srcId
+                        val tint = if (srcId == 1) CH1_TRACE_COLOR else CH2_TRACE_COLOR
+                        OutlinedButton(
+                            onClick = { onSetTrigger(state.triggerMode, srcId, state.triggerEdge) },
+                            modifier = Modifier.weight(1f).height(34.dp),
+                            shape = RoundedCornerShape(8.dp),
+                            border = BorderStroke(1.dp, if (active) tint else LabColors.Border),
+                            colors = ButtonDefaults.outlinedButtonColors(
+                                containerColor = if (active) tint.copy(alpha = 0.14f) else Color.Transparent,
+                            ),
+                        ) {
+                            Text(label, fontSize = 10.sp, fontWeight = FontWeight.Bold, color = if (active) tint else LabColors.TextPrimary)
+                        }
+                    }
+                    OutlinedButton(
+                        onClick = { onSetTrigger(state.triggerMode, state.triggerSource, if (state.triggerEdge == 0) 1 else 0) },
+                        modifier = Modifier.weight(0.9f).height(34.dp),
+                        shape = RoundedCornerShape(8.dp),
+                        border = BorderStroke(1.dp, LabColors.Border),
+                    ) {
+                        Text(if (state.triggerEdge == 0) "EDGE ↑" else "EDGE ↓", fontSize = 10.sp, fontWeight = FontWeight.Bold, color = LabColors.TextPrimary)
+                    }
+                }
+
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    OutlinedButton(
+                        onClick = { onToggleCoupling(1) },
+                        modifier = Modifier.weight(1f).height(34.dp),
+                        shape = RoundedCornerShape(8.dp),
+                        border = BorderStroke(1.dp, CH1_TRACE_COLOR.copy(alpha = 0.7f)),
+                    ) {
+                        Text(if (state.ch1Dc) "CH1 DC" else "CH1 AC", fontSize = 10.sp, fontWeight = FontWeight.Bold, color = CH1_TRACE_COLOR)
+                    }
+                    OutlinedButton(
+                        onClick = { onToggleCoupling(2) },
+                        modifier = Modifier.weight(1f).height(34.dp),
+                        shape = RoundedCornerShape(8.dp),
+                        border = BorderStroke(1.dp, CH2_TRACE_COLOR.copy(alpha = 0.7f)),
+                    ) {
+                        Text(if (state.ch2Dc) "CH2 DC" else "CH2 AC", fontSize = 10.sp, fontWeight = FontWeight.Bold, color = CH2_TRACE_COLOR)
+                    }
+                    OutlinedButton(
+                        onClick = onOpenSettings,
+                        modifier = Modifier.weight(1f).height(34.dp),
+                        shape = RoundedCornerShape(8.dp),
+                        border = BorderStroke(1.dp, LabColors.Border),
+                    ) {
+                        Text("⚙ Set.", fontSize = 10.sp, fontWeight = FontWeight.Bold, color = LabColors.TextPrimary)
                     }
                 }
 

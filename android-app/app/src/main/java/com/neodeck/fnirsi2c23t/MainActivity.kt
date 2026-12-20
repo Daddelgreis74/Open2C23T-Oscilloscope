@@ -212,6 +212,9 @@ private fun StudioTabletShell(
                         onSetXOffset = viewModel::setScopeXOffset,
                         onSetXZoom = viewModel::setScopeXZoom,
                         onResetView = viewModel::resetScopeView,
+                        onSetTrigger = viewModel::setScopeTrigger,
+                        onToggleCoupling = viewModel::toggleScopeCoupling,
+                        onOpenSettings = viewModel::openDeviceSettings,
                     )
 
                     InstrumentTab.GENERATOR -> GeneratorTabletScreen(
