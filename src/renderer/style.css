@@ -1579,6 +1579,24 @@ body.live-link [data-subpane="gen"] .slider-group { display: none; }
   color: #f87171;
 }
 
+select.btn-remote-key {
+  background: #0f172a;
+  color: var(--text-main);
+  color-scheme: dark;
+}
+
+select.btn-remote-key option {
+  background: #0f172a;
+  color: #f8fafc;
+}
+
+body.light-theme select.btn-remote-key,
+body.light-theme select.btn-remote-key option {
+  background: #ffffff;
+  color: #0f172a;
+  color-scheme: light;
+}
+
 /* ==========================================
    OPENSCOPE v2026.11.6 MODERN-UI REDESIGN
    ========================================== */
