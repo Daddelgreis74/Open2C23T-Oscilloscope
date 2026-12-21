@@ -7,6 +7,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -30,6 +31,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.ElectricBolt
+import androidx.compose.material.icons.filled.SettingsRemote
 import androidx.compose.material.icons.filled.ShowChart
 import androidx.compose.material.icons.filled.SystemUpdate
 import androidx.compose.material.icons.filled.Usb
@@ -50,6 +52,9 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -65,6 +70,7 @@ import com.neodeck.fnirsi2c23t.i18n.AppLanguage
 import com.neodeck.fnirsi2c23t.i18n.AppStrings
 import com.neodeck.fnirsi2c23t.i18n.AppStringsProvider
 import com.neodeck.fnirsi2c23t.protocol.InstrumentTab
+import com.neodeck.fnirsi2c23t.ui.components.MiniDevicePanel
 import com.neodeck.fnirsi2c23t.ui.screens.DmmTabletScreen
 import com.neodeck.fnirsi2c23t.ui.screens.GeneratorTabletScreen
 import com.neodeck.fnirsi2c23t.ui.screens.ScopeTabletScreen
@@ -126,6 +132,7 @@ private fun StudioTabletShell(
     onCloseApp: () -> Unit,
 ) {
     val strings = AppStringsProvider.forLanguage(state.language)
+    var showRemotePanel by rememberSaveable { mutableStateOf(true) }
 
     Column(
         modifier = Modifier
@@ -179,12 +186,30 @@ private fun StudioTabletShell(
                     label = { Text(strings.navGen) },
                     colors = railItemColors(),
                 )
+                NavigationRailItem(
+                    selected = showRemotePanel,
+                    onClick = { showRemotePanel = !showRemotePanel },
+                    icon = { Icon(Icons.Default.SettingsRemote, contentDescription = strings.navRemote) },
+                    label = { Text(strings.navRemote) },
+                    colors = railItemColors(),
+                )
                 Spacer(Modifier.weight(1f))
                 LanguageSwitcher(
                     current = state.language,
                     onSelect = viewModel::setLanguage,
                 )
                 Spacer(Modifier.height(10.dp))
+            }
+
+            AnimatedVisibility(visible = showRemotePanel) {
+                MiniDevicePanel(
+                    state = state,
+                    strings = strings,
+                    onKey = viewModel::sendScopeKey,
+                    onScreenshot = viewModel::triggerScreenshot,
+                    onOpenSettings = viewModel::openDeviceSettings,
+                    onCollapse = { showRemotePanel = false },
+                )
             }
 
             Box(modifier = Modifier.weight(1f).fillMaxHeight()) {
