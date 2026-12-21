@@ -2091,6 +2091,7 @@ function renderScope() {
   }
   updateScopeReadouts(hasHardwareWave);
   updateBusDecode(hasHardwareWave);
+  renderMiniScopePreview();
 
   requestAnimationFrame(renderScope);
 }
@@ -3408,9 +3409,11 @@ function updateMiniDevicePanel(opts = {}) {
     if (el) el.classList.toggle('is-active', Boolean(on));
   };
 
+  const overlayEl = document.getElementById('miniLcdOverlay');
   const isScope = tab === 'scope';
   const isGen = tab === 'generator';
   const isDmm = !isScope && !isGen;
+  if (overlayEl) overlayEl.classList.toggle('is-scope-live', isScope);
 
   setActive('miniBncCh1', isScope && liveScopeMeta.ch1En);
   setActive('miniBncCh2', isScope && liveScopeMeta.ch2En);
@@ -3437,6 +3440,17 @@ function updateMiniDevicePanel(opts = {}) {
     valEl.textContent = `${lastMiniDmmVal || '--'} ${lastMiniDmmUnit || ''}`.trim();
     subEl.textContent = lastMiniCmdText || (is10A ? '10A + COM' : (isMa ? 'mA + COM' : 'VΩ + COM'));
   }
+}
+
+function renderMiniScopePreview() {
+  const overlayEl = document.getElementById('miniLcdOverlay');
+  const miniCanvas = document.getElementById('miniLcdScopeCanvas');
+  if (!overlayEl || !miniCanvas || !scopeCanvas) return;
+  if (!overlayEl.classList.contains('is-scope-live')) return;
+  const miniCtx = miniCanvas.getContext('2d');
+  if (!miniCtx) return;
+  miniCtx.clearRect(0, 0, miniCanvas.width, miniCanvas.height);
+  miniCtx.drawImage(scopeCanvas, 0, 0, miniCanvas.width, miniCanvas.height);
 }
 
 function flashMiniCmdText(text) {

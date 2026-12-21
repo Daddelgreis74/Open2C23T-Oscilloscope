@@ -437,6 +437,28 @@ body.light-theme .sidebar-remote-box {
   text-overflow: ellipsis;
 }
 
+.mini-lcd-scope-canvas {
+  display: none;
+  width: 100%;
+  flex: 1;
+  min-height: 0;
+  border-radius: 2px;
+  background: #030712;
+}
+
+.mini-lcd-overlay.is-scope-live {
+  padding: 4px 5px;
+  gap: 2px;
+}
+
+.mini-lcd-overlay.is-scope-live .mini-lcd-value {
+  display: none;
+}
+
+.mini-lcd-overlay.is-scope-live .mini-lcd-scope-canvas {
+  display: block;
+}
+
 .mini-hotspot {
   position: absolute !important;
   padding: 0 !important;

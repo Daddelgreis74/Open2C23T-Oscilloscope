@@ -1,6 +1,7 @@
 package com.neodeck.fnirsi2c23t.ui.components
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -48,7 +49,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -213,6 +219,7 @@ fun MiniDevicePanel(
                 )
 
                 // Live Mini-LCD Overlay
+                val isScopeTab = state.selectedTab == InstrumentTab.SCOPE
                 val (lcdMode, lcdValue, lcdSub) = remember(state) {
                     when (state.selectedTab) {
                         InstrumentTab.DMM -> {
@@ -228,8 +235,11 @@ fun MiniDevicePanel(
 
                         InstrumentTab.SCOPE -> {
                             val runLabel = if (state.scope.running) "RUN" else "HOLD"
-                            val chSummary = "CH1:${if (state.scope.showCh1) "ON" else "OFF"} CH2:${if (state.scope.showCh2) "ON" else "OFF"}"
-                            Triple("SCOPE • $runLabel", state.scope.timebase, chSummary)
+                            Triple(
+                                "SCOPE • $runLabel ${state.scope.timebase}",
+                                state.scope.timebase,
+                                "CH1 ${state.scope.ch1Vdiv} | CH2 ${state.scope.ch2Vdiv}",
+                            )
                         }
 
                         InstrumentTab.GENERATOR -> {
@@ -251,11 +261,14 @@ fun MiniDevicePanel(
                         .size(width = stageW * 0.59f, height = stageH * 0.245f)
                         .clip(RoundedCornerShape(4.dp))
                         .background(Color(0xE0020617))
-                        .padding(horizontal = 6.dp, vertical = 4.dp),
+                        .padding(
+                            horizontal = if (isScopeTab) 4.dp else 6.dp,
+                            vertical = if (isScopeTab) 3.dp else 4.dp,
+                        ),
                 ) {
                     Column(
                         modifier = Modifier.fillMaxSize(),
-                        verticalArrangement = Arrangement.SpaceBetween,
+                        verticalArrangement = Arrangement.spacedBy(if (isScopeTab) 2.dp else 0.dp),
                     ) {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
@@ -265,7 +278,7 @@ fun MiniDevicePanel(
                             Text(
                                 text = lcdMode,
                                 color = LabColors.Cyan,
-                                fontSize = 8.5.sp,
+                                fontSize = if (isScopeTab) 7.5.sp else 8.5.sp,
                                 fontWeight = FontWeight.Bold,
                                 fontFamily = FontFamily.Monospace,
                                 maxLines = 1,
@@ -277,21 +290,44 @@ fun MiniDevicePanel(
                                 fontSize = 8.sp,
                             )
                         }
-                        Text(
-                            text = lcdValue,
-                            color = Color(0xFFF8FAFC),
-                            fontSize = 14.sp,
-                            fontWeight = FontWeight.Bold,
-                            fontFamily = FontFamily.Monospace,
-                            textAlign = TextAlign.Center,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.fillMaxWidth(),
-                        )
+                        if (isScopeTab) {
+                            MiniScopeCanvas(
+                                ch1Wave = state.scope.ch1Wave,
+                                ch2Wave = state.scope.ch2Wave,
+                                showCh1 = state.scope.showCh1,
+                                showCh2 = state.scope.showCh2,
+                                ch1OffsetDiv = state.scope.ch1OffsetDiv,
+                                ch2OffsetDiv = state.scope.ch2OffsetDiv,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .weight(1f)
+                                    .clip(RoundedCornerShape(2.dp))
+                                    .background(Color(0xFF030712)),
+                            )
+                        } else {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .weight(1f),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Text(
+                                    text = lcdValue,
+                                    color = Color(0xFFF8FAFC),
+                                    fontSize = 14.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    fontFamily = FontFamily.Monospace,
+                                    textAlign = TextAlign.Center,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier.fillMaxWidth(),
+                                )
+                            }
+                        }
                         Text(
                             text = lcdSub,
                             color = LabColors.TextMuted,
-                            fontSize = 9.sp,
+                            fontSize = if (isScopeTab) 7.5.sp else 9.sp,
                             fontFamily = FontFamily.Monospace,
                             textAlign = TextAlign.Center,
                             maxLines = 1,
@@ -501,6 +537,73 @@ fun MiniDevicePanel(
                     )
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun MiniScopeCanvas(
+    ch1Wave: List<Int>,
+    ch2Wave: List<Int>,
+    showCh1: Boolean,
+    showCh2: Boolean,
+    ch1OffsetDiv: Float,
+    ch2OffsetDiv: Float,
+    modifier: Modifier = Modifier,
+) {
+    val countsPerDiv = 20000f / 754f
+    Canvas(modifier = modifier) {
+        val w = size.width
+        val h = size.height
+        if (w <= 0f || h <= 0f) return@Canvas
+
+        clipRect {
+            val gridColor = Color(0xFF1E293B)
+            val axisColor = Color(0xFF334155)
+            val xDivs = 12
+            val yDivs = 8
+            val divX = w / xDivs
+            val divY = h / yDivs
+
+            for (i in 1 until xDivs) {
+                val x = i * divX
+                drawLine(
+                    color = if (i == xDivs / 2) axisColor else gridColor,
+                    start = Offset(x, 0f),
+                    end = Offset(x, h),
+                    strokeWidth = if (i == xDivs / 2) 0.8.dp.toPx() else 0.5.dp.toPx(),
+                )
+            }
+            for (j in 1 until yDivs) {
+                val y = j * divY
+                drawLine(
+                    color = if (j == yDivs / 2) axisColor else gridColor,
+                    start = Offset(0f, y),
+                    end = Offset(w, y),
+                    strokeWidth = if (j == yDivs / 2) 0.8.dp.toPx() else 0.5.dp.toPx(),
+                )
+            }
+
+            fun drawWave(wave: List<Int>, color: Color, offsetDiv: Float) {
+                if (wave.size < 2) return
+                val path = Path()
+                val centerY = (h / 2f) - offsetDiv * divY
+                val n = wave.size
+                for (i in 0 until n) {
+                    val x = (i.toFloat() / (n - 1)) * w
+                    val delta = wave[i] - 128
+                    val y = centerY - (delta / countsPerDiv) * divY
+                    if (i == 0) path.moveTo(x, y) else path.lineTo(x, y)
+                }
+                drawPath(
+                    path = path,
+                    color = color,
+                    style = Stroke(width = 1.5.dp.toPx(), cap = StrokeCap.Round),
+                )
+            }
+
+            if (showCh1) drawWave(ch1Wave, Color(0xFFFACC15), ch1OffsetDiv)
+            if (showCh2) drawWave(ch2Wave, Color(0xFF00F2FE), ch2OffsetDiv)
         }
     }
 }
