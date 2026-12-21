@@ -2143,11 +2143,67 @@ async function loadScreenshots() {
   }
 }
 
+function previewImageToPngBlob(imgEl) {
+  return new Promise((resolve, reject) => {
+    if (!imgEl || !imgEl.naturalWidth || !imgEl.naturalHeight) {
+      reject(new Error('Image not loaded'));
+      return;
+    }
+    const cvs = document.createElement('canvas');
+    cvs.width = imgEl.naturalWidth;
+    cvs.height = imgEl.naturalHeight;
+    const ctx = cvs.getContext('2d');
+    if (!ctx) {
+      reject(new Error('Canvas unavailable'));
+      return;
+    }
+    ctx.drawImage(imgEl, 0, 0);
+    cvs.toBlob(blob => {
+      if (blob) resolve(blob);
+      else reject(new Error('PNG conversion failed'));
+    }, 'image/png');
+  });
+}
+
 function showScreenshotPreview(item) {
   const pane = document.getElementById('galleryPreviewPane');
   pane.style.display = 'flex';
   document.getElementById('previewTitle').innerText = item.filename;
-  document.getElementById('previewImage').src = item.previewBase64;
+  const imgEl = document.getElementById('previewImage');
+  imgEl.src = item.previewBase64;
+
+  const btnSavePng = document.getElementById('btnSaveScreenshotAs');
+  if (btnSavePng) {
+    btnSavePng.onclick = async () => {
+      try {
+        const blob = await previewImageToPngBlob(imgEl);
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = String(item.filename || 'screenshot').replace(/\.bmp$/i, '') + '.png';
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        showToast(t('toast.png_saved'));
+      } catch (e) {
+        console.error('PNG save error:', e);
+      }
+    };
+  }
+
+  const btnCopy = document.getElementById('btnCopyScreenshot');
+  if (btnCopy) {
+    btnCopy.onclick = async () => {
+      try {
+        const blob = await previewImageToPngBlob(imgEl);
+        await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
+        showToast(t('toast.png_copied'));
+      } catch (e) {
+        console.error('PNG copy error:', e);
+      }
+    };
+  }
 
   document.getElementById('btnOpenInApp').onclick = () => {
     window.api.openFile(item.fullPath);
@@ -3059,6 +3115,7 @@ function drawDdsPreview(wave, duty = 50) {
     else ctx.lineTo(x, py);
   }
   ctx.stroke();
+  renderMiniGenPreview();
 }
 
 function updateLiveGenUI(running, freq, wave, amp) {
@@ -3410,10 +3467,14 @@ function updateMiniDevicePanel(opts = {}) {
   };
 
   const overlayEl = document.getElementById('miniLcdOverlay');
+  const barFillEl = document.getElementById('miniLcdBarFill');
   const isScope = tab === 'scope';
   const isGen = tab === 'generator';
   const isDmm = !isScope && !isGen;
-  if (overlayEl) overlayEl.classList.toggle('is-scope-live', isScope);
+  if (overlayEl) {
+    overlayEl.classList.toggle('is-canvas-live', isScope || isGen);
+    overlayEl.classList.toggle('is-scope-live', isScope);
+  }
 
   setActive('miniBncCh1', isScope && liveScopeMeta.ch1En);
   setActive('miniBncCh2', isScope && liveScopeMeta.ch2En);
@@ -3432,14 +3493,76 @@ function updateMiniDevicePanel(opts = {}) {
     valEl.textContent = fText;
     subEl.textContent = lastMiniCmdText || `${liveScopeMeta.v1 || '1V'} | ${liveScopeMeta.v2 || '1V'}`;
   } else if (isGen) {
-    modeEl.textContent = liveGenRunning ? 'DDS · ON' : 'DDS · OFF';
-    valEl.textContent = `${liveGenFreq || 1000} Hz`;
+    const f = liveGenFreq || 1000;
+    const fLabel = f >= 1000000
+      ? `${(f / 1000000).toFixed(f % 1000000 === 0 ? 0 : 1)}MHz`
+      : (f >= 1000 ? `${(f / 1000).toFixed(f % 1000 === 0 ? 0 : 1)}kHz` : `${f}Hz`);
+    modeEl.textContent = `${liveGenRunning ? 'DDS · ON' : 'DDS · OFF'} ${fLabel}`;
+    valEl.textContent = fLabel;
     subEl.textContent = lastMiniCmdText || `${((liveGenAmp || 33) / 10).toFixed(1)} Vpp`;
+    renderMiniGenPreview();
   } else {
     modeEl.textContent = `DMM · ${lastMiniDmmMode || 'AUTO'}`;
     valEl.textContent = `${lastMiniDmmVal || '--'} ${lastMiniDmmUnit || ''}`.trim();
     subEl.textContent = lastMiniCmdText || (is10A ? '10A + COM' : (isMa ? 'mA + COM' : 'VΩ + COM'));
+    if (barFillEl) {
+      const num = parseFloat(String(lastMiniDmmVal || '').replace(',', '.'));
+      let pct = 0;
+      if (Number.isFinite(num) && Math.abs(num) > 0) {
+        const abs = Math.abs(num);
+        const top = abs < 1 ? Math.pow(10, Math.floor(Math.log10(abs))) * 10 : Math.max(1, Math.pow(10, Math.ceil(Math.log10(abs))));
+        pct = Math.max(4, Math.min(100, (abs / top) * 100));
+      }
+      barFillEl.style.width = `${pct.toFixed(1)}%`;
+    }
   }
+}
+
+function renderMiniGenPreview() {
+  const overlayEl = document.getElementById('miniLcdOverlay');
+  const miniCanvas = document.getElementById('miniLcdScopeCanvas');
+  if (!overlayEl || !miniCanvas) return;
+  if (!overlayEl.classList.contains('is-canvas-live') || overlayEl.classList.contains('is-scope-live')) return;
+  const ctx = miniCanvas.getContext('2d');
+  if (!ctx) return;
+  const w = miniCanvas.width;
+  const h = miniCanvas.height;
+  ctx.clearRect(0, 0, w, h);
+
+  ctx.strokeStyle = 'rgba(148, 163, 184, 0.22)';
+  ctx.lineWidth = 1;
+  ctx.setLineDash([4, 4]);
+  ctx.beginPath();
+  ctx.moveTo(0, h / 2);
+  ctx.lineTo(w, h / 2);
+  ctx.stroke();
+  ctx.setLineDash([]);
+
+  ctx.strokeStyle = liveGenRunning ? '#a78bfa' : 'rgba(167, 139, 250, 0.45)';
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  const cycles = 2.5;
+  const padY = 14;
+  const amp = (h / 2) - padY;
+  const d = Math.max(0.05, Math.min(0.95, (liveGenDuty || 50) / 100));
+  for (let x = 0; x < w; x++) {
+    const phase = ((x / w) * cycles) % 1;
+    let yNorm = 0;
+    switch (liveGenWave) {
+      case 1: yNorm = phase < d ? 1 : -1; break;
+      case 2: yNorm = 2 * phase - 1; break;
+      case 3: yNorm = phase < 0.5 ? Math.sin(phase * 2 * Math.PI) : 0; break;
+      case 4: yNorm = Math.abs(Math.sin(phase * Math.PI)) * 2 - 1; break;
+      case 9: yNorm = 0.65; break;
+      case 13: yNorm = phase < 0.5 ? (4 * phase - 1) : (3 - 4 * phase); break;
+      case 14: yNorm = Math.sin(x * 1.7) * Math.cos(x * 0.9); break;
+      default: yNorm = Math.sin(phase * 2 * Math.PI); break;
+    }
+    const py = h / 2 - yNorm * amp;
+    if (x === 0) ctx.moveTo(x, py);
+    else ctx.lineTo(x, py);
+  }
+  ctx.stroke();
 }
 
 function renderMiniScopePreview() {

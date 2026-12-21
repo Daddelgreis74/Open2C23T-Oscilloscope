@@ -50,8 +50,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipRect
@@ -69,11 +71,20 @@ import androidx.compose.ui.unit.sp
 import com.neodeck.fnirsi2c23t.R
 import com.neodeck.fnirsi2c23t.i18n.AppStrings
 import com.neodeck.fnirsi2c23t.protocol.DmmFunction
+import com.neodeck.fnirsi2c23t.protocol.GeneratorWave
 import com.neodeck.fnirsi2c23t.protocol.InstrumentTab
 import com.neodeck.fnirsi2c23t.ui.theme.LabColors
 import com.neodeck.fnirsi2c23t.usb.UsbConnectionState
 import com.neodeck.fnirsi2c23t.viewmodel.StudioUiState
 import java.util.Locale
+import kotlin.math.PI
+import kotlin.math.abs
+import kotlin.math.ceil
+import kotlin.math.cos
+import kotlin.math.floor
+import kotlin.math.log10
+import kotlin.math.pow
+import kotlin.math.sin
 
 private data class PanelHotspot(
     val key: String,
@@ -220,6 +231,8 @@ fun MiniDevicePanel(
 
                 // Live Mini-LCD Overlay
                 val isScopeTab = state.selectedTab == InstrumentTab.SCOPE
+                val isGenTab = state.selectedTab == InstrumentTab.GENERATOR
+                val isCanvasTab = isScopeTab || isGenTab
                 val (lcdMode, lcdValue, lcdSub) = remember(state) {
                     when (state.selectedTab) {
                         InstrumentTab.DMM -> {
@@ -245,13 +258,25 @@ fun MiniDevicePanel(
                         InstrumentTab.GENERATOR -> {
                             val hz = state.generator.frequencyHz
                             val freqText = when {
-                                hz >= 1_000_000 -> String.format(Locale.US, "%.2f MHz", hz / 1_000_000.0)
-                                hz >= 1_000 -> String.format(Locale.US, "%.2f kHz", hz / 1_000.0)
-                                else -> "$hz Hz"
+                                hz >= 1_000_000 -> String.format(Locale.US, "%.1fMHz", hz / 1_000_000.0)
+                                hz >= 1_000 -> String.format(Locale.US, "%.1fkHz", hz / 1_000.0)
+                                else -> "${hz}Hz"
                             }
-                            val ampText = String.format(Locale.US, "%.1fV", state.generator.amplitudeV)
-                            Triple("GEN • ${state.generator.wave.name}", freqText, ampText)
+                            val ampText = String.format(Locale.US, "%.1f Vpp", state.generator.amplitudeV)
+                            val runLabel = if (state.generator.running) "ON" else "OFF"
+                            Triple("GEN • ${state.generator.wave.name} $freqText", freqText, "$ampText • $runLabel")
                         }
+                    }
+                }
+
+                val dmmBarFraction = remember(state.dmm.valueText) {
+                    val v = state.dmm.valueText.replace(',', '.').toDoubleOrNull()
+                    if (v == null || !v.isFinite() || abs(v) <= 0.0) {
+                        0f
+                    } else {
+                        val a = abs(v)
+                        val top = if (a < 1.0) 10.0.pow(floor(log10(a))) * 10.0 else 10.0.pow(ceil(log10(a))).coerceAtLeast(1.0)
+                        (a / top).toFloat().coerceIn(0.04f, 1f)
                     }
                 }
 
@@ -262,13 +287,13 @@ fun MiniDevicePanel(
                         .clip(RoundedCornerShape(4.dp))
                         .background(Color(0xE0020617))
                         .padding(
-                            horizontal = if (isScopeTab) 4.dp else 6.dp,
-                            vertical = if (isScopeTab) 3.dp else 4.dp,
+                            horizontal = if (isCanvasTab) 4.dp else 6.dp,
+                            vertical = if (isCanvasTab) 3.dp else 4.dp,
                         ),
                 ) {
                     Column(
                         modifier = Modifier.fillMaxSize(),
-                        verticalArrangement = Arrangement.spacedBy(if (isScopeTab) 2.dp else 0.dp),
+                        verticalArrangement = Arrangement.spacedBy(if (isCanvasTab) 2.dp else 2.dp),
                     ) {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
@@ -278,7 +303,7 @@ fun MiniDevicePanel(
                             Text(
                                 text = lcdMode,
                                 color = LabColors.Cyan,
-                                fontSize = if (isScopeTab) 7.5.sp else 8.5.sp,
+                                fontSize = if (isCanvasTab) 7.2.sp else 8.5.sp,
                                 fontWeight = FontWeight.Bold,
                                 fontFamily = FontFamily.Monospace,
                                 maxLines = 1,
@@ -290,44 +315,81 @@ fun MiniDevicePanel(
                                 fontSize = 8.sp,
                             )
                         }
-                        if (isScopeTab) {
-                            MiniScopeCanvas(
-                                ch1Wave = state.scope.ch1Wave,
-                                ch2Wave = state.scope.ch2Wave,
-                                showCh1 = state.scope.showCh1,
-                                showCh2 = state.scope.showCh2,
-                                ch1OffsetDiv = state.scope.ch1OffsetDiv,
-                                ch2OffsetDiv = state.scope.ch2OffsetDiv,
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .weight(1f)
-                                    .clip(RoundedCornerShape(2.dp))
-                                    .background(Color(0xFF030712)),
-                            )
-                        } else {
-                            Box(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .weight(1f),
-                                contentAlignment = Alignment.Center,
-                            ) {
-                                Text(
-                                    text = lcdValue,
-                                    color = Color(0xFFF8FAFC),
-                                    fontSize = 14.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    fontFamily = FontFamily.Monospace,
-                                    textAlign = TextAlign.Center,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                    modifier = Modifier.fillMaxWidth(),
+                        when {
+                            isScopeTab -> {
+                                MiniScopeCanvas(
+                                    ch1Wave = state.scope.ch1Wave,
+                                    ch2Wave = state.scope.ch2Wave,
+                                    showCh1 = state.scope.showCh1,
+                                    showCh2 = state.scope.showCh2,
+                                    ch1OffsetDiv = state.scope.ch1OffsetDiv,
+                                    ch2OffsetDiv = state.scope.ch2OffsetDiv,
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .weight(1f)
+                                        .clip(RoundedCornerShape(2.dp))
+                                        .background(Color(0xFF030712)),
                                 )
+                            }
+                            isGenTab -> {
+                                MiniGenCanvas(
+                                    wave = state.generator.wave,
+                                    dutyPercent = state.generator.dutyPercent,
+                                    running = state.generator.running,
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .weight(1f)
+                                        .clip(RoundedCornerShape(2.dp))
+                                        .background(Color(0xFF030712)),
+                                )
+                            }
+                            else -> {
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .weight(1f),
+                                    contentAlignment = Alignment.Center,
+                                ) {
+                                    Text(
+                                        text = lcdValue,
+                                        color = Color(0xFFF8FAFC),
+                                        fontSize = 14.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        fontFamily = FontFamily.Monospace,
+                                        textAlign = TextAlign.Center,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                        modifier = Modifier.fillMaxWidth(),
+                                    )
+                                }
+                                // Analog DMM bargraph
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .height(4.dp)
+                                        .clip(RoundedCornerShape(2.dp))
+                                        .background(Color(0x3394A3B8)),
+                                ) {
+                                    if (dmmBarFraction > 0f) {
+                                        Box(
+                                            modifier = Modifier
+                                                .fillMaxWidth(dmmBarFraction)
+                                                .fillMaxHeight()
+                                                .clip(RoundedCornerShape(2.dp))
+                                                .background(
+                                                    Brush.horizontalGradient(
+                                                        listOf(Color(0xFF38BDF8), Color(0xFF22D3EE)),
+                                                    ),
+                                                ),
+                                        )
+                                    }
+                                }
                             }
                         }
                         Text(
                             text = lcdSub,
                             color = LabColors.TextMuted,
-                            fontSize = if (isScopeTab) 7.5.sp else 9.sp,
+                            fontSize = if (isCanvasTab) 7.2.sp else 9.sp,
                             fontFamily = FontFamily.Monospace,
                             textAlign = TextAlign.Center,
                             maxLines = 1,
@@ -537,6 +599,59 @@ fun MiniDevicePanel(
                     )
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun MiniGenCanvas(
+    wave: GeneratorWave,
+    dutyPercent: Int,
+    running: Boolean,
+    modifier: Modifier = Modifier,
+) {
+    Canvas(modifier = modifier) {
+        val w = size.width
+        val h = size.height
+        if (w <= 0f || h <= 0f) return@Canvas
+
+        clipRect {
+            drawLine(
+                color = Color(0x3894A3B8),
+                start = Offset(0f, h / 2f),
+                end = Offset(w, h / 2f),
+                strokeWidth = 0.8.dp.toPx(),
+                pathEffect = PathEffect.dashPathEffect(floatArrayOf(6f, 6f)),
+            )
+
+            val traceColor = if (running) Color(0xFFA78BFA) else Color(0x73A78BFA)
+            val path = Path()
+            val cycles = 2.5f
+            val padY = 5.dp.toPx()
+            val amp = (h / 2f) - padY
+            val duty = (dutyPercent / 100f).coerceIn(0.05f, 0.95f)
+            val steps = w.toInt().coerceAtLeast(40)
+
+            for (i in 0..steps) {
+                val x = (i.toFloat() / steps) * w
+                val phase = ((i.toFloat() / steps) * cycles) % 1f
+                val yNorm = when (wave) {
+                    GeneratorWave.SQUARE -> if (phase < duty) 1f else -1f
+                    GeneratorWave.TRIANGLE -> if (phase < 0.5f) (4f * phase - 1f) else (3f - 4f * phase)
+                    GeneratorWave.FULL -> (abs(sin(phase * PI)) * 2.0 - 1.0).toFloat()
+                    GeneratorWave.HALF -> if (phase < 0.5f) sin(phase * 2.0 * PI).toFloat() else 0f
+                    GeneratorWave.NOISE -> (sin(i * 1.7) * cos(i * 0.9)).toFloat()
+                    GeneratorWave.DC -> 0.65f
+                    GeneratorWave.SINE -> sin(phase * 2.0 * PI).toFloat()
+                }
+                val py = (h / 2f) - yNorm * amp
+                if (i == 0) path.moveTo(x, py) else path.lineTo(x, py)
+            }
+            drawPath(
+                path = path,
+                color = traceColor,
+                style = Stroke(width = 1.6.dp.toPx(), cap = StrokeCap.Round),
+            )
         }
     }
 }

@@ -29,10 +29,10 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ShowChart
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.ElectricBolt
 import androidx.compose.material.icons.filled.SettingsRemote
-import androidx.compose.material.icons.filled.ShowChart
 import androidx.compose.material.icons.filled.SystemUpdate
 import androidx.compose.material.icons.filled.Usb
 import androidx.compose.material.icons.filled.Waves
@@ -175,7 +175,7 @@ private fun StudioTabletShell(
                 NavigationRailItem(
                     selected = state.selectedTab == InstrumentTab.SCOPE,
                     onClick = { viewModel.selectTab(InstrumentTab.SCOPE) },
-                    icon = { Icon(Icons.Default.ShowChart, contentDescription = strings.navScope) },
+                    icon = { Icon(Icons.AutoMirrored.Filled.ShowChart, contentDescription = strings.navScope) },
                     label = { Text(strings.navScope) },
                     colors = railItemColors(),
                 )
