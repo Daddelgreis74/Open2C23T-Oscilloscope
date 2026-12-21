@@ -20,7 +20,7 @@ test('pickAsset selects Portable or Setup exe appropriately', () => {
   assert.equal(pickAsset([], false), null);
 });
 
-test('buildAppUpdateSpawnArgs passes silent flags for NSIS and none for portable', () => {
-  assert.deepEqual(buildAppUpdateSpawnArgs(false), ['--updated', '/S', '--force-run']);
+test('buildAppUpdateSpawnArgs passes one-click flags for NSIS and none for portable', () => {
+  assert.deepEqual(buildAppUpdateSpawnArgs(false), ['--updated', '--force-run']);
   assert.deepEqual(buildAppUpdateSpawnArgs(true), []);
 });

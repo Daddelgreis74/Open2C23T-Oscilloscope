@@ -117,7 +117,7 @@ function downloadFile(url, destPath, onProgress) {
 }
 
 function buildAppUpdateSpawnArgs(isPortable) {
-  return isPortable ? [] : ['--updated', '/S', '--force-run'];
+  return isPortable ? [] : ['--updated', '--force-run'];
 }
 
 async function checkForUpdates(currentVersion) {
@@ -160,7 +160,7 @@ async function downloadAndInstall(asset, onProgress, app) {
     });
     child.unref();
   } else {
-    // Run NSIS installer silently in-place and relaunch after update
+    // Run one-click NSIS installer with compact progress bar and relaunch after update
     const child = spawn(destPath, buildAppUpdateSpawnArgs(false), {
       detached: true,
       stdio: 'ignore'
