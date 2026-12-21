@@ -120,27 +120,62 @@
             <span data-i18n="scope.remote_title">Fernbedienung</span>
           </button>
           <div class="sidebar-remote-body">
+            <div class="mini-device-stage" id="miniDeviceStage">
+              <img src="assets/fnirsi_2c23t_panel.jpg" class="mini-device-img" draggable="false" alt="FNIRSI 2C23T" />
+
+              <!-- Glowing BNC port indicators -->
+              <span class="mini-bnc-glow ch1" id="miniBncCh1" style="left:23.5%;top:2%;width:13%;height:7.5%;"></span>
+              <span class="mini-bnc-glow ch2" id="miniBncCh2" style="left:43.5%;top:2%;width:13%;height:7.5%;"></span>
+              <span class="mini-bnc-glow gen" id="miniBncGen" style="left:63.5%;top:2%;width:13%;height:7.5%;"></span>
+
+              <!-- Live Mini-LCD Overlay -->
+              <div class="mini-lcd-overlay" id="miniLcdOverlay">
+                <div class="mini-lcd-top">
+                  <span id="miniLcdMode">DMM</span>
+                  <span id="miniLcdDot" class="mini-lcd-dot">●</span>
+                </div>
+                <div class="mini-lcd-value" id="miniLcdValue">--</div>
+                <div class="mini-lcd-sub" id="miniLcdSub">2C23T</div>
+              </div>
+
+              <!-- Row 1: Top 4 Function Keys (all long-press capable) -->
+              <button type="button" class="btn-remote-key mini-hotspot" data-key="MOVE" data-long="1" title="MOVE / F1 (Long press supported)" style="left:18%;top:51%;width:13.5%;height:4.5%;"></button>
+              <button type="button" class="btn-remote-key mini-hotspot" data-key="F2" data-long="1" title="CURSOR / F2 (Long press supported)" style="left:35%;top:51%;width:13.5%;height:4.5%;"></button>
+              <button type="button" class="btn-remote-key mini-hotspot" data-key="F3" data-long="1" title="TRIGGER / F3 (Long press supported)" style="left:52%;top:51%;width:13.5%;height:4.5%;"></button>
+              <button type="button" class="btn-remote-key mini-hotspot" data-key="F4" data-long="1" title="PRM / MEAS / F4 (Long press supported)" style="left:69%;top:51%;width:12.5%;height:4.5%;"></button>
+
+              <!-- Left Column -->
+              <button type="button" class="btn-remote-key mini-hotspot" data-key="CH1" data-long="1" title="CH1 (Long press: Math / Sweep menu)" style="left:18%;top:58.3%;width:12.5%;height:4.7%;"></button>
+              <button type="button" class="btn-remote-key mini-hotspot" data-key="AUTO" data-long="1" title="AUTO (Long press: Zero Calibration)" style="left:18%;top:64.7%;width:12.5%;height:4.7%;"></button>
+              <button type="button" class="mini-hotspot mini-hotspot-dummy" id="btnMiniPowerDummy" title="Power (Hardware only — no USB control)" style="left:18%;top:71.0%;width:12.5%;height:4.7%;"></button>
+
+              <!-- Center Blue-Framed D-Pad -->
+              <button type="button" class="btn-remote-key mini-hotspot" data-key="UP" title="UP" style="left:42%;top:58.9%;width:16%;height:4%;"></button>
+              <button type="button" class="btn-remote-key mini-hotspot" data-key="LEFT" title="LEFT" style="left:35%;top:63.5%;width:8.5%;height:7.3%;"></button>
+              <button type="button" class="btn-remote-key mini-hotspot" data-key="OK" title="OK / Play / Hold" style="left:44.3%;top:64.3%;width:11.4%;height:5.5%;"></button>
+              <button type="button" class="btn-remote-key mini-hotspot" data-key="RIGHT" title="RIGHT" style="left:57%;top:63.5%;width:8.5%;height:7.3%;"></button>
+              <button type="button" class="btn-remote-key mini-hotspot" data-key="DOWN" title="DOWN" style="left:42%;top:71.5%;width:16%;height:4%;"></button>
+
+              <!-- Right Column -->
+              <button type="button" class="btn-remote-key mini-hotspot" data-key="CH2" title="CH2" style="left:69.5%;top:58.3%;width:12.5%;height:4.7%;"></button>
+              <button type="button" class="btn-remote-key mini-hotspot" data-key="SAVE" data-long="1" title="SAVE (Long press: Screenshot)" style="left:69.5%;top:64.7%;width:12.5%;height:4.7%;"></button>
+              <button type="button" class="btn-remote-key mini-hotspot" data-key="MENU" title="MENU" style="left:69.5%;top:71.0%;width:12.5%;height:4.7%;"></button>
+
+              <!-- Bottom 4 Banana Jack Insertion Guide Rings -->
+              <span class="mini-jack-glow red" id="miniJack10A" style="left:18.2%;top:82.0%;width:12.5%;height:7.2%;"></span>
+              <span class="mini-jack-glow red" id="miniJackMA" style="left:35.6%;top:82.0%;width:12.5%;height:7.2%;"></span>
+              <span class="mini-jack-glow com" id="miniJackCOM" style="left:53.0%;top:82.0%;width:12.5%;height:7.2%;"></span>
+              <span class="mini-jack-glow red" id="miniJackV" style="left:70.0%;top:82.0%;width:12.5%;height:7.2%;"></span>
+            </div>
+
             <label class="sidebar-remote-long">
               <input type="checkbox" id="chkRemoteLongPress">
               <span data-i18n="remote.long_press">Langer Tastendruck</span>
             </label>
-            <div class="remote-keypad-grid">
-              <button class="btn-remote-key fn" data-key="MOVE" data-long="1" title="MOVE / F1 (Long press supported)">MOVE</button>
-              <button class="btn-remote-key fn" data-key="F2" data-long="1" title="CURSOR / F2 (Long press supported)">CUR</button>
-              <button class="btn-remote-key fn" data-key="F3" data-long="1" title="TRIGGER / F3 (Long press supported)">TRG</button>
-              <button class="btn-remote-key fn" data-key="F4" data-long="1" title="PRM / MEAS / F4 (Long press supported)">PRM</button>
-              <button class="btn-remote-key ch1" data-key="CH1" data-long="1" title="CH1 (Long press: Math / Sweep menu)">CH1</button>
-              <button class="btn-remote-key dpad" data-key="UP">▲</button>
-              <button class="btn-remote-key ch2" data-key="CH2">CH2</button>
-              <button class="btn-remote-key" data-key="AUTO" data-long="1" title="AUTO (Long press supported)">AUTO</button>
-              <button class="btn-remote-key dpad" data-key="LEFT">◀</button>
-              <button class="btn-remote-key ok" data-key="OK">OK</button>
-              <button class="btn-remote-key dpad" data-key="RIGHT">▶</button>
-              <button class="btn-remote-key" data-key="SAVE" data-long="1" title="SAVE (Long press: Screenshot)">SAVE</button>
+            <div class="sidebar-remote-hw-row">
               <button class="btn-remote-key shot" id="btnKeypadShot" title="Screenshot (SHOT)">SHOT</button>
-              <button class="btn-remote-key dpad" data-key="DOWN">▼</button>
               <button class="btn-remote-key run" id="btnKeypadRunStop" title="RUN/STOP">RUN</button>
-              <button class="btn-remote-key" data-key="MENU">MENU</button>
+              <button class="btn-remote-key" id="btnRemoteSettings" title="Device Settings">⚙ Set.</button>
             </div>
             <div class="sidebar-remote-hw-row">
               <select id="selScopeTrigMode" class="btn-remote-key" title="Trigger Mode">
@@ -158,10 +193,9 @@
                 <option value="1">↓</option>
               </select>
             </div>
-            <div class="sidebar-remote-hw-row">
+            <div class="sidebar-remote-hw-row" style="grid-template-columns: repeat(2, 1fr);">
               <button class="btn-remote-key ch1" id="btnScopeCoup1" title="CH1 Coupling">CH1 DC</button>
               <button class="btn-remote-key ch2" id="btnScopeCoup2" title="CH2 Coupling">CH2 DC</button>
-              <button class="btn-remote-key" id="btnRemoteSettings" title="Device Settings">⚙ Set.</button>
             </div>
           </div>
         </div>

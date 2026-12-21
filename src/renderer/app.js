@@ -86,6 +86,7 @@ function switchTab(target) {
 
   if (target === 'gallery') loadScreenshots();
   if (target === 'dmm') renderDmmCanvas();
+  if (typeof updateMiniDevicePanel === 'function') updateMiniDevicePanel();
 }
 
 let deviceModeKnown = false;
@@ -799,6 +800,9 @@ function processLiveDmmLine(line) {
   let rawVal = parts[2].trim();
   let rawUnit = parts[3].trim().toUpperCase();
   const rawValid = parts[4].trim();
+  if (typeof updateMiniDevicePanel === 'function') {
+    updateMiniDevicePanel({ dmmMode: modeTag, dmmVal: rawVal, dmmUnit: rawUnit });
+  }
 
   let detectedMode = dmmMode;
   let cleanUnit = dmmUnit || 'V';
@@ -1270,6 +1274,7 @@ function processLiveSerialLine(line) {
       liveScopeMeta.ch2En = parts[10] === '1';
 
       updateScopeMetadataUI();
+      if (typeof updateMiniDevicePanel === 'function') updateMiniDevicePanel();
     }
     return;
   }
@@ -3066,6 +3071,7 @@ function updateLiveGenUI(running, freq, wave, amp) {
   if (powerCard) {
     powerCard.classList.toggle('active', running);
   }
+  if (typeof updateMiniDevicePanel === 'function') updateMiniDevicePanel();
   if (btnToggle) {
     btnToggle.innerText = running ? t('dds.output_on') : t('dds.output_off');
   }
@@ -3376,6 +3382,80 @@ if (btnSidebarRemoteToggle) {
   });
 }
 
+let lastMiniDmmMode = 'AUTO';
+let lastMiniDmmVal = '--';
+let lastMiniDmmUnit = '';
+let lastMiniCmdTimer = null;
+let lastMiniCmdText = '';
+
+function updateMiniDevicePanel(opts = {}) {
+  if (opts.dmmMode !== undefined) lastMiniDmmMode = String(opts.dmmMode || 'AUTO').toUpperCase();
+  if (opts.dmmVal !== undefined) lastMiniDmmVal = String(opts.dmmVal || '--');
+  if (opts.dmmUnit !== undefined) lastMiniDmmUnit = String(opts.dmmUnit || '');
+
+  const modeEl = document.getElementById('miniLcdMode');
+  const valEl = document.getElementById('miniLcdValue');
+  const subEl = document.getElementById('miniLcdSub');
+  const dotEl = document.getElementById('miniLcdDot');
+  if (!modeEl || !valEl || !subEl) return;
+
+  const activeNav = document.querySelector('.nav-item.active');
+  const tab = activeNav ? activeNav.dataset.tab : 'dmm';
+  if (dotEl) dotEl.classList.toggle('connected', Boolean(isLiveSerialConnected));
+
+  const setActive = (id, on) => {
+    const el = document.getElementById(id);
+    if (el) el.classList.toggle('is-active', Boolean(on));
+  };
+
+  const isScope = tab === 'scope';
+  const isGen = tab === 'generator';
+  const isDmm = !isScope && !isGen;
+
+  setActive('miniBncCh1', isScope && liveScopeMeta.ch1En);
+  setActive('miniBncCh2', isScope && liveScopeMeta.ch2En);
+  setActive('miniBncGen', Boolean(liveGenRunning) || isGen);
+
+  const is10A = lastMiniDmmMode === 'DCA' || lastMiniDmmMode === 'ACA' || lastMiniDmmMode === 'AC_HI_CURR' || lastMiniDmmMode === 'DC_HI_CURR';
+  const isMa = lastMiniDmmMode === 'DCMA' || lastMiniDmmMode === 'ACMA' || lastMiniDmmMode === 'AC_LO_CURR' || lastMiniDmmMode === 'DC_LO_CURR';
+  setActive('miniJack10A', isDmm && is10A);
+  setActive('miniJackMA', isDmm && isMa);
+  setActive('miniJackV', isDmm && !is10A && !isMa);
+  setActive('miniJackCOM', isDmm);
+
+  if (isScope) {
+    modeEl.textContent = `SCOPE ${liveScopeMeta.tb || ''}`.trim();
+    const fText = liveScopeMeta.f1 > 0 ? `${liveScopeMeta.f1} Hz` : (liveScopeMeta.running ? 'RUN' : 'HOLD');
+    valEl.textContent = fText;
+    subEl.textContent = lastMiniCmdText || `${liveScopeMeta.v1 || '1V'} | ${liveScopeMeta.v2 || '1V'}`;
+  } else if (isGen) {
+    modeEl.textContent = liveGenRunning ? 'DDS · ON' : 'DDS · OFF';
+    valEl.textContent = `${liveGenFreq || 1000} Hz`;
+    subEl.textContent = lastMiniCmdText || `${((liveGenAmp || 33) / 10).toFixed(1)} Vpp`;
+  } else {
+    modeEl.textContent = `DMM · ${lastMiniDmmMode || 'AUTO'}`;
+    valEl.textContent = `${lastMiniDmmVal || '--'} ${lastMiniDmmUnit || ''}`.trim();
+    subEl.textContent = lastMiniCmdText || (is10A ? '10A + COM' : (isMa ? 'mA + COM' : 'VΩ + COM'));
+  }
+}
+
+function flashMiniCmdText(text) {
+  lastMiniCmdText = text;
+  updateMiniDevicePanel();
+  if (lastMiniCmdTimer) clearTimeout(lastMiniCmdTimer);
+  lastMiniCmdTimer = setTimeout(() => {
+    lastMiniCmdText = '';
+    updateMiniDevicePanel();
+  }, 1800);
+}
+
+const btnMiniPowerDummy = document.getElementById('btnMiniPowerDummy');
+if (btnMiniPowerDummy) {
+  btnMiniPowerDummy.addEventListener('click', () => {
+    flashMiniCmdText('Power (Hardware)');
+  });
+}
+
 const REMOTE_LONG_PRESS_KEYS = new Set(['MOVE', 'F2', 'F3', 'F4', 'CH1', 'AUTO', 'SAVE']);
 const chkRemoteLongPress = document.getElementById('chkRemoteLongPress');
 if (chkRemoteLongPress) {
@@ -3391,12 +3471,15 @@ document.querySelectorAll('.btn-remote-key[data-key]').forEach(btn => {
     const chk = document.getElementById('chkRemoteLongPress');
     const useLong = Boolean(chk && chk.checked && REMOTE_LONG_PRESS_KEYS.has(key));
     const targetKey = useLong ? `${key}_LONG` : key;
+    flashMiniCmdText(`KEY:${targetKey}`);
     if (window.api && window.api.sendDmmCommand) {
       window.api.sendDmmCommand(`KEY:${targetKey}\n`);
       showToast(`KEY:${targetKey}`);
     }
   });
 });
+
+updateMiniDevicePanel();
 
 const btnKeypadShot = document.getElementById('btnKeypadShot');
 if (btnKeypadShot) {
