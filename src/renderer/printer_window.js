@@ -163,8 +163,10 @@ async function buildScopeCanvas(snap, widthPx = getTargetWidth()) {
     c.restore();
   };
 
-  if (scope.wave1 && scope.wave1.length > 1) drawTrace(scope.wave1, false, 3, 1.5);
-  if (scope.wave2 && scope.wave2.length > 1) drawTrace(scope.wave2, true, 2.5, -1.5);
+  const off1 = typeof scope.offsetCh1 === 'number' ? scope.offsetCh1 : 1.5;
+  const off2 = typeof scope.offsetCh2 === 'number' ? scope.offsetCh2 : -1.5;
+  if (scope.wave1 && scope.wave1.length > 1) drawTrace(scope.wave1, false, 3, off1);
+  if (scope.wave2 && scope.wave2.length > 1) drawTrace(scope.wave2, true, 2.5, off2);
 
   if ((!scope.wave1 || scope.wave1.length < 2) && (!scope.wave2 || scope.wave2.length < 2) && scope.fallbackDataUrl) {
     try {

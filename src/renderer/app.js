@@ -3845,8 +3845,13 @@ window.__getPrinterSnapshot = function () {
   const previewImg = document.getElementById('previewImage');
   const hasGallery = Boolean(previewImg && previewImg.naturalWidth > 0 && previewImg.src);
 
+  const showCh1 = document.getElementById('chkCh1')?.checked !== false;
+  const showCh2 = document.getElementById('chkCh2')?.checked !== false;
+  const wave1 = (showCh1 && liveScopeWave1 && liveScopeWave1.length > 1) ? Array.from(liveScopeWave1) : null;
+  const wave2 = (showCh2 && liveScopeWave2 && liveScopeWave2.length > 1) ? Array.from(liveScopeWave2) : null;
+
   let fallbackDataUrl = null;
-  if ((!liveScopeWave1 || liveScopeWave1.length < 2) && (!liveScopeWave2 || liveScopeWave2.length < 2) && scopeCanvas) {
+  if (!wave1 && !wave2 && scopeCanvas) {
     try { fallbackDataUrl = scopeCanvas.toDataURL('image/png'); } catch (_e) {}
   }
 
@@ -3860,8 +3865,10 @@ window.__getPrinterSnapshot = function () {
       v1: liveScopeMeta.v1 || '1V',
       v2: liveScopeMeta.v2 || '1V',
       running: Boolean(liveScopeMeta.running),
-      wave1: Array.isArray(liveScopeWave1) ? liveScopeWave1.slice() : null,
-      wave2: Array.isArray(liveScopeWave2) ? liveScopeWave2.slice() : null,
+      wave1,
+      wave2,
+      offsetCh1: scopeOffsets.ch1,
+      offsetCh2: scopeOffsets.ch2,
       ch1Freq: document.getElementById('statCh1Freq')?.textContent || '--',
       ch1Vpp: document.getElementById('statCh1Vpp')?.textContent || '--',
       ch2Freq: document.getElementById('statCh2Freq')?.textContent || '--',

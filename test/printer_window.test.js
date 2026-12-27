@@ -75,8 +75,9 @@ function makeFakeElement(id, tagName = 'div', attrs = {}) {
   return el;
 }
 
-function createPrinterWindowSandbox() {
+function createPrinterWindowSandbox(snapshotOverride = null) {
   const fillTexts = [];
+  const lineToCalls = [];
   const thermalCalls = [];
   const systemCalls = [];
   let portScanCount = 0;
@@ -113,7 +114,7 @@ function createPrinterWindowSandbox() {
       clearRect: () => {},
       beginPath: () => {},
       moveTo: () => {},
-      lineTo: () => {},
+      lineTo: (x, y) => { lineToCalls.push([x, y]); },
       stroke: () => {},
       rect: () => {},
       clip: () => {},
@@ -156,7 +157,7 @@ function createPrinterWindowSandbox() {
   };
 
   const api = {
-    getPrinterSnapshot: async () => ({
+    getPrinterSnapshot: async () => snapshotOverride || ({
       tab: 'dmm',
       lang: 'de',
       theme: 'dark',
@@ -226,6 +227,7 @@ function createPrinterWindowSandbox() {
     document,
     elements,
     fillTexts,
+    lineToCalls,
     thermalCalls,
     systemCalls,
     getPortScanCount: () => portScanCount
@@ -276,4 +278,42 @@ test('printer_window initializes cleanly, switches tabs, refreshes BT ports, and
 
   assert.equal(env.systemCalls.length, 1);
   assert.ok(env.systemCalls[0].dataUrl.startsWith('data:image/png'));
+});
+
+test('printer_window draws live scope waveform trace and app.js converts Uint8Array waves with Array.from', async () => {
+  const env = createPrinterWindowSandbox({
+    tab: 'scope',
+    lang: 'de',
+    theme: 'dark',
+    fwFooter: 'FNIRSI 2C23T • HW4.0',
+    scope: {
+      tb: '100N',
+      v1: '500M',
+      v2: '100M',
+      running: true,
+      wave1: [128, 180, 76, 128],
+      wave2: null,
+      offsetCh1: 0,
+      offsetCh2: -1.5,
+      ch1Freq: '7.762 MHz',
+      ch1Vpp: '2.53 Vpp',
+      ch2Freq: '0 Hz',
+      ch2Vpp: '0.00 Vpp',
+      fallbackDataUrl: null
+    },
+    dmm: { mode: 'AUTO', val: '--', unit: '', min: '--', max: '--', avg: '--' },
+    gallery: { title: 'Test', dataUrl: null }
+  });
+  await flushMicrotasks();
+
+  // Grid lines end on top/bottom grid boundaries (y === 60 or y === 300).
+  // Waveform trace for wave1 = [128, 180, 76, 128] hits x = 12 + (1/3)*360 = 132 at an interior y < 180.
+  const tracePts = env.lineToCalls.filter(([x, y]) => Math.abs(x - 132) < 0.01 && y !== 60 && y !== 300);
+  assert.ok(tracePts.length >= 1, `expected waveform trace lineTo at x=132, got ${JSON.stringify(env.lineToCalls)}`);
+  assert.ok(tracePts[0][1] < 180, `expected high sample 180 to draw above center y=180, got ${tracePts[0][1]}`);
+
+  const appJs = fs.readFileSync(path.join(SRC, 'renderer/app.js'), 'utf8');
+  assert.ok(appJs.includes('Array.from(liveScopeWave1)'), 'app.js must convert Uint8Array liveScopeWave1 with Array.from');
+  assert.ok(appJs.includes('Array.from(liveScopeWave2)'), 'app.js must convert Uint8Array liveScopeWave2 with Array.from');
+  assert.ok(!appJs.includes('Array.isArray(liveScopeWave1)'), 'app.js must not guard Uint8Array liveScopeWave1 with Array.isArray');
 });
