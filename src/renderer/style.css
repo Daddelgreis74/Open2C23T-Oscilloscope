@@ -2643,3 +2643,23 @@ body.light-theme select.btn-remote-key option {
     max-height: 260px;
   }
 }
+
+.printer-preview-wrap {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 12px;
+  border-radius: 10px;
+  background: rgba(2, 6, 23, 0.55);
+  border: 1px solid var(--border-subtle);
+  overflow: auto;
+  max-height: 280px;
+}
+
+#printerPreviewCanvas {
+  background: #ffffff;
+  border-radius: 4px;
+  box-shadow: 0 6px 22px rgba(0, 0, 0, 0.45);
+  max-width: 100%;
+  height: auto;
+}

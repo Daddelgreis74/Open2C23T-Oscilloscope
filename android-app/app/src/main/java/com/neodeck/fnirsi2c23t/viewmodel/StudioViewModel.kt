@@ -7,6 +7,12 @@ import androidx.lifecycle.viewModelScope
 import com.neodeck.fnirsi2c23t.BuildConfig
 import com.neodeck.fnirsi2c23t.audio.ContinuityBuzzer
 import com.neodeck.fnirsi2c23t.i18n.AppLanguage
+import com.neodeck.fnirsi2c23t.i18n.AppStringsProvider
+import com.neodeck.fnirsi2c23t.printer.BluetoothThermalPrinter
+import com.neodeck.fnirsi2c23t.printer.LabReceiptRenderer
+import com.neodeck.fnirsi2c23t.printer.PrinterConnectionState
+import com.neodeck.fnirsi2c23t.printer.ThermalEscPosEncoder
+import com.neodeck.fnirsi2c23t.printer.ThermalPrinterDevice
 import com.neodeck.fnirsi2c23t.protocol.DmmFunction
 import com.neodeck.fnirsi2c23t.protocol.GeneratorWave
 import com.neodeck.fnirsi2c23t.protocol.InstrumentTab
@@ -22,6 +28,8 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.io.File
+import java.text.SimpleDateFormat
+import java.util.Date
 import java.util.Locale
 import kotlin.math.roundToInt
 
@@ -98,6 +106,15 @@ data class UpdateUiState(
     val downloadedApk: File? = null,
 )
 
+data class PrinterUiState(
+    val dialogOpen: Boolean = false,
+    val pairedDevices: List<ThermalPrinterDevice> = emptyList(),
+    val connection: PrinterConnectionState = PrinterConnectionState.Disconnected,
+    val density: Int = 1,
+    val printing: Boolean = false,
+    val statusMessage: String? = null,
+)
+
 data class StudioUiState(
     val language: AppLanguage = AppLanguage.EN,
     val selectedTab: InstrumentTab = InstrumentTab.DMM,
@@ -108,12 +125,16 @@ data class StudioUiState(
     val scope: ScopeUiState = ScopeUiState(),
     val generator: GeneratorUiState = GeneratorUiState(),
     val update: UpdateUiState = UpdateUiState(),
+    val printer: PrinterUiState = PrinterUiState(),
 )
 
 class StudioViewModel(application: Application) : AndroidViewModel(application) {
     private val prefs = application.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
     private val _uiState = MutableStateFlow(
-        StudioUiState(language = AppLanguage.resolve(prefs.getString(KEY_APP_LANG, null)))
+        StudioUiState(
+            language = AppLanguage.resolve(prefs.getString(KEY_APP_LANG, null)),
+            printer = PrinterUiState(density = prefs.getInt(KEY_PRINTER_DENSITY, 1).coerceIn(0, 2)),
+        )
     )
     val uiState: StateFlow<StudioUiState> = _uiState.asStateFlow()
 
@@ -125,6 +146,7 @@ class StudioViewModel(application: Application) : AndroidViewModel(application) 
     private fun nowMs(): Long = System.nanoTime() / 1_000_000L
 
     private val buzzer = ContinuityBuzzer()
+    private val thermalPrinter = BluetoothThermalPrinter(application.applicationContext)
     private val usbClient = UsbSerialClient(
         context = application.applicationContext,
         onStateChanged = { connState ->
@@ -151,6 +173,129 @@ class StudioViewModel(application: Application) : AndroidViewModel(application) 
         usbClient.register()
         usbClient.connectBestDevice()
         checkForUpdate(silent = true)
+        viewModelScope.launch {
+            thermalPrinter.connectionState.collect { pState ->
+                _uiState.update { it.copy(printer = it.printer.copy(connection = pState)) }
+            }
+        }
+    }
+
+    fun openPrinterDialog() {
+        refreshPairedPrinters()
+        _uiState.update { it.copy(printer = it.printer.copy(dialogOpen = true, statusMessage = null)) }
+    }
+
+    fun closePrinterDialog() {
+        _uiState.update { it.copy(printer = it.printer.copy(dialogOpen = false)) }
+    }
+
+    fun refreshPairedPrinters() {
+        val devices = thermalPrinter.loadBondedDevices()
+        _uiState.update { it.copy(printer = it.printer.copy(pairedDevices = devices)) }
+    }
+
+    fun setPrinterDensity(density: Int) {
+        val clamped = density.coerceIn(0, 2)
+        prefs.edit().putInt(KEY_PRINTER_DENSITY, clamped).apply()
+        _uiState.update { it.copy(printer = it.printer.copy(density = clamped)) }
+    }
+
+    fun connectPrinter(address: String) {
+        prefs.edit().putString(KEY_PRINTER_ADDR, address).apply()
+        viewModelScope.launch {
+            thermalPrinter.connect(address)
+        }
+    }
+
+    fun disconnectPrinter() {
+        viewModelScope.launch {
+            thermalPrinter.disconnect()
+        }
+    }
+
+    private fun currentTimestamp(): String =
+        SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.getDefault()).format(Date())
+
+    fun printScopeReceipt() {
+        val snap = _uiState.value
+        if (snap.printer.printing) return
+        val strings = AppStringsProvider.forLanguage(snap.language)
+        _uiState.update { it.copy(printer = it.printer.copy(printing = true, statusMessage = strings.printerPrinting)) }
+        viewModelScope.launch {
+            try {
+                if (thermalPrinter.connectionState.value !is PrinterConnectionState.Connected) {
+                    val savedAddr = prefs.getString(KEY_PRINTER_ADDR, null)
+                    if (!savedAddr.isNullOrBlank()) {
+                        thermalPrinter.connect(savedAddr)
+                    }
+                }
+                val bmp = LabReceiptRenderer.renderScopeReceipt(
+                    scope = snap.scope,
+                    firmwareVersion = snap.firmwareVersion,
+                    hardwareRev = snap.hardwareRev,
+                    timestamp = currentTimestamp(),
+                )
+                val payload = ThermalEscPosEncoder.setDensity(snap.printer.density) +
+                    ThermalEscPosEncoder.bitmapToEscPosRaster(bmp, targetWidth = 384, feedLines = 8)
+                bmp.recycle()
+                val res = thermalPrinter.sendBytes(payload)
+                _uiState.update {
+                    it.copy(
+                        printer = it.printer.copy(
+                            printing = false,
+                            statusMessage = res.fold(
+                                onSuccess = { strings.printerDone },
+                                onFailure = { err -> err.message ?: "Print error" },
+                            ),
+                        )
+                    )
+                }
+            } catch (e: Exception) {
+                _uiState.update { it.copy(printer = it.printer.copy(printing = false, statusMessage = e.message)) }
+            }
+        }
+    }
+
+    fun printDmmReceipt() {
+        val snap = _uiState.value
+        if (snap.printer.printing) return
+        val strings = AppStringsProvider.forLanguage(snap.language)
+        val modeLabel = strings.dmmFunctionLabels[snap.dmm.activeFunction] ?: snap.dmm.activeFunction.name
+        _uiState.update { it.copy(printer = it.printer.copy(printing = true, statusMessage = strings.printerPrinting)) }
+        viewModelScope.launch {
+            try {
+                if (thermalPrinter.connectionState.value !is PrinterConnectionState.Connected) {
+                    val savedAddr = prefs.getString(KEY_PRINTER_ADDR, null)
+                    if (!savedAddr.isNullOrBlank()) {
+                        thermalPrinter.connect(savedAddr)
+                    }
+                }
+                val bmp = LabReceiptRenderer.renderDmmReceipt(
+                    dmm = snap.dmm,
+                    modeLabel = modeLabel,
+                    firmwareVersion = snap.firmwareVersion,
+                    hardwareRev = snap.hardwareRev,
+                    timestamp = currentTimestamp(),
+                )
+                val payload = ThermalEscPosEncoder.setDensity(snap.printer.density) +
+                    ThermalEscPosEncoder.bitmapToEscPosRaster(bmp, targetWidth = 384, feedLines = 8)
+                bmp.recycle()
+                val res = thermalPrinter.sendBytes(payload)
+                _uiState.update {
+                    it.copy(
+                        printer = it.printer.copy(
+                            printing = false,
+                            statusMessage = res.fold(
+                                onSuccess = { strings.printerDone },
+                                onFailure = { err -> err.message ?: "Print error" },
+                            ),
+                        )
+                    )
+                }
+            } catch (e: Exception) {
+                _uiState.update { it.copy(printer = it.printer.copy(printing = false, statusMessage = e.message)) }
+            }
+        }
     }
 
     fun openUpdateDialog() {
@@ -734,11 +879,16 @@ class StudioViewModel(application: Application) : AndroidViewModel(application) 
     override fun onCleared() {
         buzzer.stop()
         usbClient.unregister()
+        kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO).launch {
+            thermalPrinter.disconnect()
+        }
         super.onCleared()
     }
 
     companion object {
         private const val PREFS_NAME = "fnirsi_2c23t_prefs"
         private const val KEY_APP_LANG = "app_lang"
+        private const val KEY_PRINTER_ADDR = "bt_printer_addr"
+        private const val KEY_PRINTER_DENSITY = "bt_printer_density"
     }
 }

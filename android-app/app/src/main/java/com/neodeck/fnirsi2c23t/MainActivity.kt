@@ -1,11 +1,16 @@
 package com.neodeck.fnirsi2c23t
 
+import android.Manifest
 import android.content.Intent
+import android.content.pm.PackageManager
+import android.os.Build
 import android.os.Bundle
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.BorderStroke
@@ -32,6 +37,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ShowChart
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.ElectricBolt
+import androidx.compose.material.icons.filled.Print
+import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.SettingsRemote
 import androidx.compose.material.icons.filled.SystemUpdate
 import androidx.compose.material.icons.filled.Usb
@@ -53,15 +60,18 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.core.content.ContextCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
@@ -69,6 +79,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.neodeck.fnirsi2c23t.i18n.AppLanguage
 import com.neodeck.fnirsi2c23t.i18n.AppStrings
 import com.neodeck.fnirsi2c23t.i18n.AppStringsProvider
+import com.neodeck.fnirsi2c23t.printer.PrinterConnectionState
 import com.neodeck.fnirsi2c23t.protocol.InstrumentTab
 import com.neodeck.fnirsi2c23t.ui.components.MiniDevicePanel
 import com.neodeck.fnirsi2c23t.ui.screens.DmmTabletScreen
@@ -77,6 +88,7 @@ import com.neodeck.fnirsi2c23t.ui.screens.ScopeTabletScreen
 import com.neodeck.fnirsi2c23t.ui.theme.FnirsiLabTheme
 import com.neodeck.fnirsi2c23t.ui.theme.LabColors
 import com.neodeck.fnirsi2c23t.usb.UsbConnectionState
+import com.neodeck.fnirsi2c23t.viewmodel.PrinterUiState
 import com.neodeck.fnirsi2c23t.viewmodel.StudioUiState
 import com.neodeck.fnirsi2c23t.viewmodel.StudioViewModel
 
@@ -144,10 +156,25 @@ private fun StudioTabletShell(
             state = state,
             strings = strings,
             onOpenUpdate = viewModel::openUpdateDialog,
+            onOpenPrinter = viewModel::openPrinterDialog,
             onConnect = viewModel::connectUsb,
             onDisconnect = viewModel::disconnectUsb,
             onCloseApp = onCloseApp,
         )
+
+        if (state.printer.dialogOpen) {
+            ThermalPrinterDialog(
+                state = state.printer,
+                strings = strings,
+                onDismiss = viewModel::closePrinterDialog,
+                onRefresh = viewModel::refreshPairedPrinters,
+                onConnect = viewModel::connectPrinter,
+                onDisconnect = viewModel::disconnectPrinter,
+                onSetDensity = viewModel::setPrinterDensity,
+                onPrintScope = viewModel::printScopeReceipt,
+                onPrintDmm = viewModel::printDmmReceipt,
+            )
+        }
 
         if (state.update.dialogOpen) {
             UpdateDialog(
@@ -264,6 +291,7 @@ private fun TopLabBar(
     state: StudioUiState,
     strings: AppStrings,
     onOpenUpdate: () -> Unit,
+    onOpenPrinter: () -> Unit,
     onConnect: () -> Unit,
     onDisconnect: () -> Unit,
     onCloseApp: () -> Unit,
@@ -338,6 +366,29 @@ private fun TopLabBar(
                 horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
+                val printerConnected = state.printer.connection is PrinterConnectionState.Connected
+                OutlinedButton(
+                    onClick = onOpenPrinter,
+                    shape = RoundedCornerShape(8.dp),
+                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 0.dp),
+                    border = BorderStroke(1.dp, if (printerConnected) LabColors.Green else LabColors.Border),
+                    colors = ButtonDefaults.outlinedButtonColors(
+                        containerColor = if (printerConnected) LabColors.Green.copy(alpha = 0.16f) else LabColors.SurfaceAlt,
+                        contentColor = if (printerConnected) LabColors.Green else LabColors.TextPrimary,
+                    ),
+                    modifier = Modifier.height(36.dp),
+                ) {
+                    Icon(Icons.Default.Print, contentDescription = null, modifier = Modifier.size(16.dp))
+                    Spacer(Modifier.width(5.dp))
+                    Text(
+                        text = strings.printerBtn,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 1,
+                        softWrap = false,
+                    )
+                }
+
                 val hasUpdate = state.update.available != null
                 OutlinedButton(
                     onClick = onOpenUpdate,
@@ -563,6 +614,191 @@ private fun UpdateDialog(
                 }
             }
         },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text(strings.closeApp, color = LabColors.TextMuted)
+            }
+        },
+    )
+}
+
+@Composable
+private fun ThermalPrinterDialog(
+    state: PrinterUiState,
+    strings: AppStrings,
+    onDismiss: () -> Unit,
+    onRefresh: () -> Unit,
+    onConnect: (String) -> Unit,
+    onDisconnect: () -> Unit,
+    onSetDensity: (Int) -> Unit,
+    onPrintScope: () -> Unit,
+    onPrintDmm: () -> Unit,
+) {
+    val context = LocalContext.current
+    val requiredPerms = remember {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            arrayOf(Manifest.permission.BLUETOOTH_CONNECT, Manifest.permission.BLUETOOTH_SCAN)
+        } else {
+            emptyArray()
+        }
+    }
+    var hasBtPermission by remember {
+        mutableStateOf(
+            requiredPerms.all {
+                ContextCompat.checkSelfPermission(context, it) == PackageManager.PERMISSION_GRANTED
+            }
+        )
+    }
+    val permLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestMultiplePermissions()
+    ) { grants ->
+        hasBtPermission = requiredPerms.all { grants[it] == true }
+        if (hasBtPermission) onRefresh()
+    }
+
+    val isConnected = state.connection is PrinterConnectionState.Connected
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = LabColors.Surface,
+        titleContentColor = LabColors.TextPrimary,
+        textContentColor = LabColors.TextPrimary,
+        title = {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(strings.printerDialogTitle, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                IconButton(onClick = onRefresh, modifier = Modifier.size(32.dp)) {
+                    Icon(Icons.Default.Refresh, contentDescription = strings.printerRefresh, tint = LabColors.Cyan)
+                }
+            }
+        },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                if (!hasBtPermission) {
+                    Text(strings.printerPermissionNeeded, color = LabColors.Amber, fontSize = 12.sp)
+                    Button(
+                        onClick = { permLauncher.launch(requiredPerms) },
+                        colors = ButtonDefaults.buttonColors(containerColor = LabColors.Cyan, contentColor = Color(0xFF04101A)),
+                    ) {
+                        Text(strings.printerGrantPermission, fontWeight = FontWeight.Bold)
+                    }
+                } else {
+                    val (connText, connColor) = when (val c = state.connection) {
+                        is PrinterConnectionState.Connected -> "${c.deviceName} (${c.address})" to LabColors.Green
+                        is PrinterConnectionState.Connecting -> c.deviceName to LabColors.Amber
+                        is PrinterConnectionState.Error -> c.message to LabColors.Red
+                        PrinterConnectionState.Disconnected -> "—" to LabColors.TextMuted
+                    }
+                    Surface(
+                        shape = RoundedCornerShape(8.dp),
+                        color = LabColors.SurfaceAlt,
+                        border = BorderStroke(1.dp, connColor.copy(alpha = 0.45f)),
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                        ) {
+                            Text(
+                                text = connText,
+                                color = connColor,
+                                fontSize = 12.sp,
+                                fontFamily = FontFamily.Monospace,
+                                modifier = Modifier.weight(1f),
+                            )
+                            if (isConnected) {
+                                TextButton(onClick = onDisconnect, contentPadding = PaddingValues(horizontal = 8.dp)) {
+                                    Text(strings.printerDisconnect, color = LabColors.Red, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                                }
+                            }
+                        }
+                    }
+
+                    if (state.pairedDevices.isEmpty()) {
+                        Text(strings.printerNoPaired, color = LabColors.TextMuted, fontSize = 12.sp)
+                    } else {
+                        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            state.pairedDevices.take(5).forEach { dev ->
+                                val selected = state.connection is PrinterConnectionState.Connected &&
+                                    state.connection.address == dev.address
+                                OutlinedButton(
+                                    onClick = { onConnect(dev.address) },
+                                    shape = RoundedCornerShape(8.dp),
+                                    border = BorderStroke(1.dp, if (selected) LabColors.Green else LabColors.Border),
+                                    colors = ButtonDefaults.outlinedButtonColors(
+                                        containerColor = if (selected) LabColors.Green.copy(alpha = 0.14f) else LabColors.SurfaceAlt,
+                                        contentColor = LabColors.TextPrimary,
+                                    ),
+                                    modifier = Modifier.fillMaxWidth(),
+                                ) {
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                        verticalAlignment = Alignment.CenterVertically,
+                                    ) {
+                                        Text(dev.name, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                                        Text(
+                                            if (selected) "●" else strings.printerConnect,
+                                            color = if (selected) LabColors.Green else LabColors.Cyan,
+                                            fontSize = 11.sp,
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    Text(strings.printerDensity, color = LabColors.TextMuted, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
+                        val labels = listOf(strings.printerDensityLight, strings.printerDensityMedium, strings.printerDensityDark)
+                        labels.forEachIndexed { idx, lbl ->
+                            val active = state.density == idx
+                            OutlinedButton(
+                                onClick = { onSetDensity(idx) },
+                                shape = RoundedCornerShape(6.dp),
+                                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
+                                border = BorderStroke(1.dp, if (active) LabColors.Cyan else LabColors.Border),
+                                colors = ButtonDefaults.outlinedButtonColors(
+                                    containerColor = if (active) LabColors.Cyan.copy(alpha = 0.16f) else LabColors.SurfaceAlt,
+                                    contentColor = if (active) LabColors.Cyan else LabColors.TextMuted,
+                                ),
+                                modifier = Modifier.weight(1f),
+                            ) {
+                                Text(lbl, fontSize = 11.sp, maxLines = 1)
+                            }
+                        }
+                    }
+
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                        Button(
+                            onClick = onPrintScope,
+                            enabled = isConnected && !state.printing,
+                            colors = ButtonDefaults.buttonColors(containerColor = LabColors.Cyan, contentColor = Color(0xFF04101A)),
+                            modifier = Modifier.weight(1f),
+                        ) {
+                            Text(strings.printerPrintScope, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                        }
+                        Button(
+                            onClick = onPrintDmm,
+                            enabled = isConnected && !state.printing,
+                            colors = ButtonDefaults.buttonColors(containerColor = LabColors.Green, contentColor = Color.White),
+                            modifier = Modifier.weight(1f),
+                        ) {
+                            Text(strings.printerPrintDmm, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                        }
+                    }
+
+                    if (!state.statusMessage.isNullOrBlank()) {
+                        Text(state.statusMessage, color = LabColors.Cyan, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                    }
+                }
+            }
+        },
+        confirmButton = {},
         dismissButton = {
             TextButton(onClick = onDismiss) {
                 Text(strings.closeApp, color = LabColors.TextMuted)

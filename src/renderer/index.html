@@ -47,6 +47,13 @@
             <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path>
           </svg>
         </button>
+        <button class="btn-subtle" id="btnOpenPrinterModal" type="button" title="Thermodrucker (58 mm)" data-i18n-title="printer.open_btn">
+          <svg viewBox="0 0 24 24" width="16" height="16" stroke="currentColor" fill="none" stroke-width="2">
+            <polyline points="6 9 6 2 18 2 18 9"></polyline>
+            <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path>
+            <rect x="6" y="14" width="12" height="8"></rect>
+          </svg>
+        </button>
         <button class="btn-subtle" id="btnTheme" title="Design wechseln (T)" data-i18n-title="header.theme">◐</button>
         <select class="lang-select" id="selLanguage" title="Sprache" data-i18n-title="header.language">
           <option value="de">Deutsch</option>
@@ -780,6 +787,7 @@
                 <div class="preview-actions">
                   <button class="btn-action secondary" id="btnSaveScreenshotAs" data-i18n="gallery.save_png">Als PNG speichern</button>
                   <button class="btn-action secondary" id="btnCopyScreenshot" data-i18n="gallery.copy_png">Kopieren</button>
+                  <button class="btn-action secondary" id="btnPrintScreenshot" data-i18n="gallery.print">Drucken</button>
                   <button class="btn-action" id="btnOpenInApp" data-i18n="gallery.open">Öffnen</button>
                 </div>
               </div>
@@ -912,6 +920,48 @@
         <div class="fw-modal-actions">
           <button class="btn-action secondary" id="btnFwCancel" type="button" data-i18n="fw.close">Schließen</button>
           <button class="btn-action primary" id="btnStartFwFlash" type="button" disabled data-i18n="fw.flash_btn">Firmware jetzt installieren</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- THERMAL PRINTER MODAL -->
+    <div class="fw-modal-backdrop" id="printerModal" hidden>
+      <div class="fw-modal" role="dialog" aria-modal="true" aria-labelledby="printerModalTitle">
+        <div class="fw-modal-header">
+          <div>
+            <h3 id="printerModalTitle" data-i18n="printer.title">Bluetooth-Thermodrucker (58 mm)</h3>
+            <p class="fw-modal-subtitle" data-i18n="printer.subtitle">ESC/POS 384 Dots (z. B. YHK-MBP-32 / Denver MBP-32BK über Bluetooth-COM-Port)</p>
+          </div>
+          <button class="fw-modal-close" id="btnClosePrinterModal" type="button" aria-label="Close">×</button>
+        </div>
+
+        <div class="fw-channel-row">
+          <label class="fw-channel-label" for="selPrinterPort" data-i18n="printer.port_label">Drucker-Port</label>
+          <div style="display:flex; gap:8px; flex:1;">
+            <select class="fw-channel-select" id="selPrinterPort" style="flex:1;"></select>
+            <button class="btn-action secondary" id="btnRefreshPrinterPorts" type="button" data-i18n="printer.refresh">Neu laden</button>
+          </div>
+        </div>
+
+        <div class="fw-channel-row">
+          <label class="fw-channel-label" for="selPrinterDensity" data-i18n="printer.density_label">Druckstärke</label>
+          <select class="fw-channel-select" id="selPrinterDensity">
+            <option value="0" data-i18n="printer.density_light">Hell</option>
+            <option value="1" selected data-i18n="printer.density_medium">Mittel</option>
+            <option value="2" data-i18n="printer.density_dark">Dunkel</option>
+          </select>
+        </div>
+
+        <div class="printer-preview-wrap">
+          <canvas id="printerPreviewCanvas" width="384" height="240"></canvas>
+        </div>
+
+        <div class="fw-validation-box" id="printerStatusBox" hidden></div>
+
+        <div class="fw-modal-actions" style="flex-wrap:wrap;">
+          <button class="btn-action secondary" id="btnPrintScopeReceipt" type="button" data-i18n="printer.print_scope">Oszilloskop-Bon drucken</button>
+          <button class="btn-action secondary" id="btnPrintDmmReceipt" type="button" data-i18n="printer.print_dmm">Multimeter-Bon drucken</button>
+          <button class="btn-action primary" id="btnPrintGalleryReceipt" type="button" data-i18n="printer.print_gallery">Screenshot drucken</button>
         </div>
       </div>
     </div>

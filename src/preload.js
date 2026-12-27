@@ -20,6 +20,8 @@ contextBridge.exposeInMainWorld('api', {
   listSerialPorts: () => ipcRenderer.invoke('dmm:list-ports'),
   setSerialPort: (port) => ipcRenderer.invoke('dmm:set-port', port),
   getSerialPort: () => ipcRenderer.invoke('dmm:get-port'),
+  listPrinterPorts: () => ipcRenderer.invoke('printer:list-ports'),
+  printThermalRgba: (payload) => ipcRenderer.invoke('printer:print-rgba', payload),
   setLanguage: (lang) => ipcRenderer.invoke('i18n:set-language', lang),
   sendDmmCommand: (cmd) => ipcRenderer.invoke('dmm:send-command', cmd),
   getAppVersion: () => ipcRenderer.invoke('updater:get-version'),

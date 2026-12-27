@@ -7,6 +7,7 @@ const i18n = require('./i18n/main');
 const updater = require('./updater');
 const fwFlasher = require('./fw_flasher');
 const openscopeReleases = require('./openscope_releases');
+const thermalPrinter = require('./thermal_printer');
 const { createCsvSaveHandler } = require('./csv_export');
 
 let mainWindow = null;
@@ -291,4 +292,27 @@ ipcMain.handle('updater:install', async (_event, asset) => {
     },
     app
   );
+});
+
+ipcMain.handle('printer:list-ports', async () => {
+  return await thermalPrinter.listPrinterPorts();
+});
+
+ipcMain.handle('printer:print-rgba', async (_event, payload) => {
+  if (!payload || !payload.port || !payload.rgbaBase64 || !payload.width || !payload.height) {
+    return { ok: false, error: 'Missing print payload' };
+  }
+  try {
+    const rgba = Buffer.from(payload.rgbaBase64, 'base64');
+    const escpos = thermalPrinter.encodeRgbaToEscPos(rgba, payload.width, payload.height, {
+      density: payload.density === undefined ? 1 : Number(payload.density),
+      feedLines: payload.feedLines === undefined ? 8 : Number(payload.feedLines),
+      dither: payload.dither === 'floyd-steinberg' ? 'floyd-steinberg' : 'threshold'
+    });
+    return await thermalPrinter.sendToSerialPrinter(payload.port, escpos, {
+      baudRate: Number(payload.baudRate) || 9600
+    });
+  } catch (err) {
+    return { ok: false, error: err && err.message ? err.message : String(err) };
+  }
 });
