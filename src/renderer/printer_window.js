@@ -1,4 +1,4 @@
-/* global I18n, LOCALE_DE, LOCALE_FR, LOCALE_EN, ScopeMath */
+/* global I18nCore, I18nLocales, ScopeMath */
 'use strict';
 
 const PRINTER_MODE_KEY = 'open2c23t.printerMode';
@@ -6,12 +6,29 @@ const PRINTER_PORT_KEY = 'open2c23t.printerPort';
 const PRINTER_DENSITY_KEY = 'open2c23t.printerDensity';
 const PRINTER_WIDTH_KEY = 'open2c23t.printerWidth';
 
-const translator = I18n.createTranslator({ de: LOCALE_DE, fr: LOCALE_FR, en: LOCALE_EN });
+const LANGUAGES = ['de', 'fr', 'en'];
+const translator = I18nCore.createTranslator(
+  I18nLocales,
+  I18nCore.resolveLanguage(localStorage.getItem('language'), navigator.language, LANGUAGES)
+);
 const t = (key, params) => translator.t(key, params);
 
 let currentPrinterMode = localStorage.getItem(PRINTER_MODE_KEY) || 'system';
 let lastKind = new URLSearchParams(window.location.search).get('kind') || '';
 let latestSnapshot = null;
+let isPrinting = false;
+
+function setPrintButtonsDisabled(disabled) {
+  for (const id of [
+    'btnPrintTestReceipt',
+    'btnPrintScopeReceipt',
+    'btnPrintDmmReceipt',
+    'btnPrintGalleryReceipt'
+  ]) {
+    const btn = document.getElementById(id);
+    if (btn) btn.disabled = Boolean(disabled);
+  }
+}
 
 function setStatus(text, isError = false) {
   const box = document.getElementById('printerStatusBox');
@@ -59,20 +76,22 @@ function loadImage(dataUrl) {
 }
 
 async function fetchSnapshot() {
-  if (window.api && window.api.getPrinterSnapshot) {
-    const snap = await window.api.getPrinterSnapshot();
-    if (snap) {
-      latestSnapshot = snap;
-      if (snap.theme) {
-        document.documentElement.setAttribute('data-theme', snap.theme);
-      }
-      if (snap.lang && translator.lang !== snap.lang) {
-        translator.setLang(snap.lang);
-        translator.applyTranslations(document);
-        document.title = `Open2C23T – ${t('printer.title')}`;
+  try {
+    if (window.api && window.api.getPrinterSnapshot) {
+      const snap = await window.api.getPrinterSnapshot();
+      if (snap) {
+        latestSnapshot = snap;
+        if (snap.theme) {
+          document.documentElement.setAttribute('data-theme', snap.theme);
+        }
+        if (snap.lang && translator.lang !== snap.lang) {
+          translator.setLang(snap.lang);
+          I18nCore.applyTranslations(document, t);
+          document.title = `Open2C23T – ${t('printer.title')}`;
+        }
       }
     }
-  }
+  } catch (_err) { /* keep latestSnapshot */ }
   return latestSnapshot;
 }
 
@@ -339,103 +358,120 @@ function setMode(mode) {
   document.getElementById('btnPrinterModeThermal').classList.toggle('active', isThermal);
   document.getElementById('btnPrintTestReceipt').hidden = !isThermal;
   setStatus('');
+  if (isThermal) {
+    refreshPorts();
+  }
   updatePreview();
 }
 
 async function refreshPorts() {
   const sel = document.getElementById('selPrinterPort');
   if (!sel || !window.api || !window.api.listPrinterPorts) return;
-  const res = await window.api.listPrinterPorts();
-  sel.innerHTML = '';
-  const saved = localStorage.getItem(PRINTER_PORT_KEY) || '';
-  if (!res || !res.ok || !res.ports || res.ports.length === 0) {
-    const opt = document.createElement('option');
-    opt.value = '';
-    opt.textContent = t('printer.no_ports');
-    sel.appendChild(opt);
-    return;
-  }
-  res.ports.forEach((p) => {
-    const opt = document.createElement('option');
-    opt.value = p.path;
-    opt.textContent = p.label;
-    sel.appendChild(opt);
-  });
-  if (saved && res.ports.some((p) => p.path === saved)) {
-    sel.value = saved;
-  } else {
-    const bt = res.ports.find((p) => p.isBluetooth || /bluetooth|seriell|serial/i.test(p.label));
-    if (bt) sel.value = bt.path;
+  try {
+    const res = await window.api.listPrinterPorts();
+    sel.innerHTML = '';
+    const saved = localStorage.getItem(PRINTER_PORT_KEY) || '';
+    if (!res || !res.ok || !res.ports || res.ports.length === 0) {
+      const opt = document.createElement('option');
+      opt.value = '';
+      opt.textContent = t('printer.no_ports');
+      sel.appendChild(opt);
+      return;
+    }
+    res.ports.forEach((p) => {
+      const opt = document.createElement('option');
+      opt.value = p.path;
+      opt.textContent = p.label;
+      sel.appendChild(opt);
+    });
+    if (saved && res.ports.some((p) => p.path === saved)) {
+      sel.value = saved;
+    } else {
+      const bt = res.ports.find((p) => p.isBluetooth || /bluetooth|seriell|serial/i.test(p.label));
+      if (bt) sel.value = bt.path;
+    }
+  } catch (err) {
+    setStatus((err && err.message) || 'Port scan error', true);
   }
 }
 
 async function runPrint(kind) {
-  lastKind = kind;
-  const snap = await fetchSnapshot();
-  let cvs = null;
-  let dither = 'threshold';
-  let title = 'Open2C23T Lab Report';
+  if (isPrinting) return;
+  isPrinting = true;
+  setPrintButtonsDisabled(true);
+  try {
+    lastKind = kind;
+    const snap = await fetchSnapshot();
+    let cvs = null;
+    let dither = 'threshold';
+    let title = 'Open2C23T Lab Report';
 
-  if (kind === 'test') {
-    cvs = buildTestCanvas();
-    title = 'Open2C23T Test Print';
-  } else if (kind === 'scope') {
-    cvs = await buildScopeCanvas(snap);
-    title = 'Open2C23T Oscilloscope Report';
-  } else if (kind === 'gallery') {
-    cvs = await buildGalleryCanvas(snap);
-    dither = 'floyd-steinberg';
-    title = 'Open2C23T Screenshot';
-  } else {
-    cvs = buildDmmCanvas(snap);
-    title = 'Open2C23T Multimeter Report';
-  }
-
-  if (!cvs) {
-    setStatus(t('printer.no_screenshot'), true);
-    return;
-  }
-  mirrorPreview(cvs);
-
-  if (currentPrinterMode === 'system') {
-    const res = await window.api.systemPrintReport({
-      title,
-      dataUrl: cvs.toDataURL('image/png')
-    });
-    if (res && res.ok) {
-      setStatus(t('printer.system_done'), false);
-    } else if (res && res.error && res.error !== 'cancelled') {
-      setStatus(res.error, true);
+    if (kind === 'test') {
+      cvs = buildTestCanvas();
+      title = 'Open2C23T Test Print';
+    } else if (kind === 'scope') {
+      cvs = await buildScopeCanvas(snap);
+      title = 'Open2C23T Oscilloscope Report';
+    } else if (kind === 'gallery') {
+      cvs = await buildGalleryCanvas(snap);
+      dither = 'floyd-steinberg';
+      title = 'Open2C23T Screenshot';
+    } else {
+      cvs = buildDmmCanvas(snap);
+      title = 'Open2C23T Multimeter Report';
     }
-    return;
-  }
 
-  const port = document.getElementById('selPrinterPort')?.value || '';
-  const density = Number(document.getElementById('selPrinterDensity')?.value ?? 1);
-  if (!port) {
-    setStatus(t('printer.no_port_selected'), true);
-    return;
-  }
-  localStorage.setItem(PRINTER_PORT_KEY, port);
-  localStorage.setItem(PRINTER_DENSITY_KEY, String(density));
-  setStatus(t('printer.printing', { port }));
+    if (!cvs) {
+      setStatus(t('printer.no_screenshot'), true);
+      return;
+    }
+    mirrorPreview(cvs);
 
-  const ctx = cvs.getContext('2d');
-  const imgData = ctx.getImageData(0, 0, cvs.width, cvs.height);
-  const res = await window.api.printThermalRgba({
-    port,
-    width: cvs.width,
-    height: cvs.height,
-    density,
-    feedLines: 8,
-    dither,
-    rgbaBase64: rgbaToBase64(imgData.data)
-  });
+    if (currentPrinterMode === 'system') {
+      const res = await window.api.systemPrintReport({
+        title,
+        dataUrl: cvs.toDataURL('image/png')
+      });
+      if (res && res.ok) {
+        setStatus(t('printer.system_done'), false);
+      } else if (res && res.error && res.error !== 'cancelled') {
+        setStatus(res.error, true);
+      }
+      return;
+    }
 
-  if (res && res.ok) {
-    setStatus(t('printer.done', { bytes: res.bytes }), false);
-  } else {
-    setStatus((res && res.error) || 'Print error', true);
+    const port = document.getElementById('selPrinterPort')?.value || '';
+    const density = Number(document.getElementById('selPrinterDensity')?.value ?? 1);
+    if (!port) {
+      setStatus(t('printer.no_port_selected'), true);
+      return;
+    }
+    localStorage.setItem(PRINTER_PORT_KEY, port);
+    localStorage.setItem(PRINTER_DENSITY_KEY, String(density));
+    setStatus(t('printer.printing', { port }));
+
+    const ctx = cvs.getContext('2d');
+    const imgData = ctx.getImageData(0, 0, cvs.width, cvs.height);
+    const res = await window.api.printThermalRgba({
+      port,
+      width: cvs.width,
+      height: cvs.height,
+      density,
+      feedLines: 8,
+      dither,
+      rgbaBase64: rgbaToBase64(imgData.data)
+    });
+
+    if (res && res.ok) {
+      setStatus(t('printer.done', { bytes: res.bytes }), false);
+    } else {
+      setStatus((res && res.error) || 'Print error', true);
+    }
+  } catch (err) {
+    setStatus((err && err.message) || 'Print error', true);
+  } finally {
+    isPrinting = false;
+    setPrintButtonsDisabled(false);
   }
 }
 
@@ -471,7 +507,7 @@ if (window.api && window.api.onPrinterSetKind) {
   document.getElementById('selPrinterDensity').value = localStorage.getItem(PRINTER_DENSITY_KEY) || '1';
   document.getElementById('selPrinterWidth').value = localStorage.getItem(PRINTER_WIDTH_KEY) || '384';
   await fetchSnapshot();
-  translator.applyTranslations(document);
+  I18nCore.applyTranslations(document, t);
   document.title = `Open2C23T – ${t('printer.title')}`;
   setMode(currentPrinterMode);
   await refreshPorts();

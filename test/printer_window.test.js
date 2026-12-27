@@ -1,0 +1,279 @@
+'use strict';
+
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const vm = require('node:vm');
+
+const SRC = path.join(__dirname, '../src');
+
+function flushMicrotasks() {
+  return new Promise((resolve) => setImmediate(() => setImmediate(resolve)));
+}
+
+function makeFakeElement(id, tagName = 'div', attrs = {}) {
+  const listeners = new Map();
+  const classes = new Set();
+  const children = [];
+  let innerHtmlValue = '';
+  const el = {
+    id,
+    tagName: tagName.toUpperCase(),
+    value: attrs.value ?? '',
+    hidden: Boolean(attrs.hidden),
+    disabled: Boolean(attrs.disabled),
+    textContent: attrs.textContent ?? '',
+    get innerHTML() { return innerHtmlValue; },
+    set innerHTML(val) {
+      innerHtmlValue = String(val);
+      if (innerHtmlValue === '') children.length = 0;
+    },
+    width: 384,
+    height: 470,
+    style: {},
+    children,
+    attrs: { ...attrs },
+    classList: {
+      add: (...names) => names.forEach((n) => classes.add(n)),
+      remove: (...names) => names.forEach((n) => classes.delete(n)),
+      toggle: (name, force) => {
+        if (force === undefined) {
+          if (classes.has(name)) { classes.delete(name); return false; }
+          classes.add(name); return true;
+        }
+        if (force) classes.add(name);
+        else classes.delete(name);
+        return Boolean(force);
+      },
+      contains: (name) => classes.has(name)
+    },
+    addEventListener: (type, fn) => {
+      if (!listeners.has(type)) listeners.set(type, []);
+      listeners.get(type).push(fn);
+    },
+    dispatchEvent: (event) => {
+      const list = listeners.get(event.type) || [];
+      for (const fn of list) fn(event);
+    },
+    click: () => {
+      const list = listeners.get('click') || [];
+      for (const fn of list) fn({ type: 'click', target: el });
+    },
+    getAttribute: (name) => el.attrs[name] ?? null,
+    setAttribute: (name, val) => { el.attrs[name] = String(val); },
+    appendChild: (child) => {
+      children.push(child);
+      if (el.tagName === 'SELECT' && children.length === 1) {
+        el.value = child.value;
+      }
+      return child;
+    },
+    getContext: null,
+    toDataURL: () => 'data:image/png;base64,TEST'
+  };
+  return el;
+}
+
+function createPrinterWindowSandbox() {
+  const fillTexts = [];
+  const thermalCalls = [];
+  const systemCalls = [];
+  let portScanCount = 0;
+
+  const elements = new Map([
+    ['printerModalTitle', makeFakeElement('printerModalTitle', 'h2', { 'data-i18n': 'printer.title', textContent: 'Placeholder' })],
+    ['btnPrinterModeSystem', makeFakeElement('btnPrinterModeSystem', 'button')],
+    ['btnPrinterModeThermal', makeFakeElement('btnPrinterModeThermal', 'button')],
+    ['printerSystemSection', makeFakeElement('printerSystemSection', 'div')],
+    ['printerThermalSection', makeFakeElement('printerThermalSection', 'div', { hidden: true })],
+    ['selPrinterPort', makeFakeElement('selPrinterPort', 'select')],
+    ['btnRefreshPrinterPorts', makeFakeElement('btnRefreshPrinterPorts', 'button')],
+    ['btnOpenBtSettings', makeFakeElement('btnOpenBtSettings', 'button')],
+    ['selPrinterWidth', makeFakeElement('selPrinterWidth', 'select', { value: '384' })],
+    ['selPrinterDensity', makeFakeElement('selPrinterDensity', 'select', { value: '1' })],
+    ['printerPreviewCanvas', makeFakeElement('printerPreviewCanvas', 'canvas')],
+    ['printerStatusBox', makeFakeElement('printerStatusBox', 'div', { hidden: true })],
+    ['btnPrintTestReceipt', makeFakeElement('btnPrintTestReceipt', 'button', { hidden: true })],
+    ['btnPrintScopeReceipt', makeFakeElement('btnPrintScopeReceipt', 'button')],
+    ['btnPrintDmmReceipt', makeFakeElement('btnPrintDmmReceipt', 'button')],
+    ['btnPrintGalleryReceipt', makeFakeElement('btnPrintGalleryReceipt', 'button')]
+  ]);
+
+  function makeCanvasCtx(targetCanvas) {
+    return {
+      fillStyle: '#fff',
+      strokeStyle: '#000',
+      lineWidth: 1,
+      font: '',
+      textAlign: 'left',
+      scale: () => {},
+      fillRect: () => {},
+      strokeRect: () => {},
+      clearRect: () => {},
+      beginPath: () => {},
+      moveTo: () => {},
+      lineTo: () => {},
+      stroke: () => {},
+      rect: () => {},
+      clip: () => {},
+      save: () => {},
+      restore: () => {},
+      setLineDash: () => {},
+      drawImage: () => {},
+      fillText: (text) => { fillTexts.push(String(text)); },
+      getImageData: (_x, _y, w, h) => ({
+        data: new Uint8ClampedArray((w || targetCanvas.width || 1) * (h || targetCanvas.height || 1) * 4)
+      })
+    };
+  }
+
+  elements.get('printerPreviewCanvas').getContext = () => makeCanvasCtx(elements.get('printerPreviewCanvas'));
+
+  const i18nNodes = [elements.get('printerModalTitle')];
+  const docElAttrs = {};
+  const document = {
+    title: 'Open2C23T – Print',
+    documentElement: {
+      setAttribute: (k, v) => { docElAttrs[k] = v; },
+      getAttribute: (k) => docElAttrs[k]
+    },
+    getElementById: (id) => elements.get(id) || null,
+    querySelectorAll: (selector) => (selector === '[data-i18n]' ? i18nNodes : []),
+    createElement: (tag) => {
+      const el = makeFakeElement('', tag);
+      if (tag.toLowerCase() === 'canvas') {
+        el.getContext = () => makeCanvasCtx(el);
+      }
+      return el;
+    }
+  };
+
+  const storage = new Map([['language', 'de']]);
+  const localStorage = {
+    getItem: (k) => (storage.has(k) ? storage.get(k) : null),
+    setItem: (k, v) => { storage.set(k, String(v)); }
+  };
+
+  const api = {
+    getPrinterSnapshot: async () => ({
+      tab: 'dmm',
+      lang: 'de',
+      theme: 'dark',
+      fwFooter: 'FNIRSI 2C23T • HW4.0',
+      scope: { tb: '1ms', v1: '1V', v2: '1V', running: true },
+      dmm: { mode: 'DCV', val: '5.00', unit: 'V', min: '4.99', max: '5.01', avg: '5.00' },
+      gallery: { title: 'Test', dataUrl: null }
+    }),
+    listPrinterPorts: async () => {
+      portScanCount += 1;
+      return {
+        ok: true,
+        ports: [{ path: 'COM14', label: 'COM14 — YHK-MBP-32 (Bluetooth)', isBluetooth: true }]
+      };
+    },
+    printThermalRgba: async (payload) => {
+      thermalCalls.push(payload);
+      return { ok: true, bytes: 1234 };
+    },
+    systemPrintReport: async (payload) => {
+      systemCalls.push(payload);
+      return { ok: true };
+    },
+    openBluetoothSettings: async () => true,
+    onPrinterSetKind: () => {}
+  };
+
+  const sandbox = {
+    console,
+    Date,
+    Math,
+    URLSearchParams,
+    Uint8Array,
+    Uint8ClampedArray,
+    Array,
+    Buffer,
+    btoa: (bin) => Buffer.from(bin, 'binary').toString('base64'),
+    navigator: { language: 'de-DE' },
+    localStorage,
+    document,
+    Image: class FakeImage {},
+    window: {
+      location: { search: '' },
+      api
+    },
+    setTimeout,
+    clearTimeout
+  };
+  sandbox.self = sandbox;
+  sandbox.globalThis = sandbox;
+
+  const ctx = vm.createContext(sandbox);
+  for (const rel of [
+    'i18n/core.js',
+    'i18n/locales/de.js',
+    'i18n/locales/fr.js',
+    'i18n/locales/en.js',
+    'renderer/scope_math.js',
+    'renderer/printer_window.js'
+  ]) {
+    const code = fs.readFileSync(path.join(SRC, rel), 'utf8');
+    vm.runInContext(code, ctx, { filename: rel });
+  }
+
+  return {
+    sandbox,
+    document,
+    elements,
+    fillTexts,
+    thermalCalls,
+    systemCalls,
+    getPortScanCount: () => portScanCount
+  };
+}
+
+test('printer_window initializes cleanly, switches tabs, refreshes BT ports, and prints', async () => {
+  const env = createPrinterWindowSandbox();
+  await flushMicrotasks();
+
+  // 1 & 2. Translations & title applied without throwing
+  assert.equal(env.document.title, 'Open2C23T – Laborbericht drucken');
+  assert.equal(env.elements.get('printerModalTitle').textContent, 'Laborbericht drucken');
+
+  // 3. Preview canvas rendered lab report content (not blank)
+  assert.ok(env.fillTexts.includes('OPEN2C23T LAB REPORT'), 'expected preview canvas to draw report header');
+
+  // 4. Switch to Thermal tab -> updates visibility and refreshes ports
+  const scansBefore = env.getPortScanCount();
+  env.elements.get('btnPrinterModeThermal').click();
+  await flushMicrotasks();
+
+  assert.equal(env.elements.get('printerThermalSection').hidden, false);
+  assert.equal(env.elements.get('printerSystemSection').hidden, true);
+  assert.equal(env.elements.get('btnPrintTestReceipt').hidden, false);
+  assert.ok(env.getPortScanCount() > scansBefore, 'expected switching to thermal mode to refresh ports');
+
+  const portSel = env.elements.get('selPrinterPort');
+  assert.equal(portSel.children.length, 1);
+  assert.equal(portSel.children[0].value, 'COM14');
+  assert.equal(portSel.children[0].textContent, 'COM14 — YHK-MBP-32 (Bluetooth)');
+  assert.equal(portSel.value, 'COM14');
+
+  // 5. Thermal test print sends RGBA payload to COM14
+  env.elements.get('btnPrintTestReceipt').click();
+  await flushMicrotasks();
+
+  assert.equal(env.thermalCalls.length, 1);
+  assert.equal(env.thermalCalls[0].port, 'COM14');
+  assert.equal(env.thermalCalls[0].width, 384);
+  assert.ok(env.thermalCalls[0].rgbaBase64 && env.thermalCalls[0].rgbaBase64.length > 0);
+
+  // 6. Switch back to System tab and print DMM report
+  env.elements.get('btnPrinterModeSystem').click();
+  await flushMicrotasks();
+  env.elements.get('btnPrintDmmReceipt').click();
+  await flushMicrotasks();
+
+  assert.equal(env.systemCalls.length, 1);
+  assert.ok(env.systemCalls[0].dataUrl.startsWith('data:image/png'));
+});

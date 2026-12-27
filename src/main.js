@@ -373,6 +373,7 @@ ipcMain.handle('printer:system-print', async (_event, payload) => {
   let printWin = null;
   try {
     printWin = new BrowserWindow({
+      parent: (printerWindow && !printerWindow.isDestroyed()) ? printerWindow : (mainWindow || undefined),
       show: false,
       webPreferences: {
         nodeIntegration: false,
@@ -387,6 +388,9 @@ ipcMain.handle('printer:system-print', async (_event, payload) => {
         img { max-width: 100%; max-height: 265mm; height: auto; display: block; margin: 0 auto; }
       </style></head><body><img src="${payload.dataUrl}" alt="${safeTitle}"></body></html>`;
     await printWin.loadURL(`data:text/html;charset=utf-8,${encodeURIComponent(html)}`);
+    await printWin.webContents.executeJavaScript(
+      'new Promise((resolve) => { const img = document.querySelector("img"); if (!img || img.complete) return resolve(); img.onload = img.onerror = () => resolve(); })'
+    );
     const result = await new Promise((resolve) => {
       printWin.webContents.print({ silent: false, printBackground: true }, (success, failureReason) => {
         resolve({ ok: Boolean(success), error: success ? undefined : failureReason });

@@ -3868,14 +3868,19 @@ window.__getPrinterSnapshot = function () {
       ch2Vpp: document.getElementById('statCh2Vpp')?.textContent || '--',
       fallbackDataUrl
     },
-    dmm: {
-      mode: lastMiniDmmMode || 'AUTO',
-      val: lastMiniDmmVal || '--',
-      unit: lastMiniDmmUnit || '',
-      min: document.getElementById('statDmmMin')?.textContent || '--',
-      max: document.getElementById('statDmmMax')?.textContent || '--',
-      avg: document.getElementById('statDmmAvg')?.textContent || '--'
-    },
+    dmm: (() => {
+      const domDmmVal = `${document.getElementById('dmmSign')?.textContent || ''}${document.getElementById('dmmValue')?.textContent || '--'}`.trim();
+      const effectiveDmmVal = (lastMiniDmmVal && lastMiniDmmVal !== '--') ? lastMiniDmmVal : (domDmmVal && domDmmVal !== '----' ? domDmmVal : '--');
+      const effectiveDmmUnit = lastMiniDmmUnit || document.getElementById('dmmUnit')?.textContent || '';
+      return {
+        mode: lastMiniDmmMode || 'AUTO',
+        val: effectiveDmmVal,
+        unit: effectiveDmmUnit,
+        min: document.getElementById('dmmStatMin')?.textContent || '--',
+        max: document.getElementById('dmmStatMax')?.textContent || '--',
+        avg: document.getElementById('dmmStatAvg')?.textContent || '--'
+      };
+    })(),
     gallery: {
       title: document.getElementById('previewTitle')?.textContent || 'Screenshot',
       dataUrl: hasGallery ? previewImg.src : null
