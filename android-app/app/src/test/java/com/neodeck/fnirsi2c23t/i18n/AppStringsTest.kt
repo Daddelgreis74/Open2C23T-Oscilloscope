@@ -11,9 +11,13 @@ class AppStringsTest {
     fun resolvesSystemAndSavedLanguage() {
         assertEquals(AppLanguage.DE, AppLanguage.resolve(null, "de"))
         assertEquals(AppLanguage.FR, AppLanguage.resolve(null, "fr"))
+        assertEquals(AppLanguage.UK, AppLanguage.resolve(null, "uk"))
+        assertEquals(AppLanguage.RU, AppLanguage.resolve(null, "ru"))
         assertEquals(AppLanguage.EN, AppLanguage.resolve(null, "es"))
         assertEquals(AppLanguage.EN, AppLanguage.resolve("en", "de"))
         assertEquals(AppLanguage.FR, AppLanguage.resolve("fr", "de"))
+        assertEquals(AppLanguage.UK, AppLanguage.resolve("uk", "de"))
+        assertEquals(AppLanguage.RU, AppLanguage.resolve("ru", "de"))
     }
 
     @Test

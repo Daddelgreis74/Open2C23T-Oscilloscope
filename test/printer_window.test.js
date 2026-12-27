@@ -215,6 +215,8 @@ function createPrinterWindowSandbox(snapshotOverride = null) {
     'i18n/locales/de.js',
     'i18n/locales/fr.js',
     'i18n/locales/en.js',
+    'i18n/locales/uk.js',
+    'i18n/locales/ru.js',
     'renderer/scope_math.js',
     'renderer/printer_window.js'
   ]) {

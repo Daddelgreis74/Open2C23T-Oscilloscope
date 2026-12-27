@@ -4,7 +4,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 const SRC = path.join(__dirname, '../src');
-const LANGS = ['de', 'fr', 'en'];
+const LANGS = ['de', 'fr', 'en', 'uk', 'ru'];
 const locales = Object.fromEntries(LANGS.map((l) => [l, require(`../src/i18n/locales/${l}.js`)]));
 const params = (s) => [...s.matchAll(/\{(\w+)\}/g)].map((m) => m[1]).sort().join(',');
 

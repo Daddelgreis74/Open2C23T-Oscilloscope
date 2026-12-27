@@ -1,8 +1,8 @@
 // FNIRSI 2C23T Studio - Core Application Logic
 
 // i18n: German is the source language; the saved choice, then the system locale, picks the start language.
-const LANGUAGES = ['de', 'fr', 'en'];
-const DATE_LOCALES = { de: 'de-DE', fr: 'fr-FR', en: 'en-GB' };
+const LANGUAGES = ['de', 'fr', 'en', 'uk', 'ru'];
+const DATE_LOCALES = { de: 'de-DE', fr: 'fr-FR', en: 'en-GB', uk: 'uk-UA', ru: 'ru-RU' };
 const translator = I18nCore.createTranslator(
   I18nLocales,
   I18nCore.resolveLanguage(localStorage.getItem('language'), navigator.language, LANGUAGES)

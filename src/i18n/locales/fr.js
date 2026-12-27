@@ -330,5 +330,6 @@
   "fw.fetch_loaded": "Firmware {tag} téléchargé et vérifié.",
   "fw.upd_err_unknown": "Erreur inconnue signalée par le 2C23T ({code}).",
   "sidebar.collapse": "Réduire le menu",
-  "sidebar.expand": "Développer le menu"
+  "sidebar.expand": "Développer le menu",
+  "nav.awg": "Studio de formes d'onde"
 });

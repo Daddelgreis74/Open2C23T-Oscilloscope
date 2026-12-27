@@ -330,5 +330,6 @@
   "fw.fetch_loaded": "Firmware {tag} geladen und geprüft.",
   "fw.upd_err_unknown": "2C23T meldet unbekannten Update-Fehler ({code}).",
   "sidebar.collapse": "Menü einklappen",
-  "sidebar.expand": "Menü ausklappen"
+  "sidebar.expand": "Menü ausklappen",
+  "nav.awg": "Arbitrary Waveform Studio"
 });

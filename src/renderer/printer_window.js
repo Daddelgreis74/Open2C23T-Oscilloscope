@@ -6,7 +6,7 @@ const PRINTER_PORT_KEY = 'open2c23t.printerPort';
 const PRINTER_DENSITY_KEY = 'open2c23t.printerDensity';
 const PRINTER_WIDTH_KEY = 'open2c23t.printerWidth';
 
-const LANGUAGES = ['de', 'fr', 'en'];
+const LANGUAGES = ['de', 'fr', 'en', 'uk', 'ru'];
 const translator = I18nCore.createTranslator(
   I18nLocales,
   I18nCore.resolveLanguage(localStorage.getItem('language'), navigator.language, LANGUAGES)
