@@ -79,6 +79,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.neodeck.fnirsi2c23t.i18n.AppLanguage
 import com.neodeck.fnirsi2c23t.i18n.AppStrings
 import com.neodeck.fnirsi2c23t.i18n.AppStringsProvider
+import com.neodeck.fnirsi2c23t.printer.AndroidSystemPrinter
 import com.neodeck.fnirsi2c23t.printer.PrinterConnectionState
 import com.neodeck.fnirsi2c23t.protocol.InstrumentTab
 import com.neodeck.fnirsi2c23t.ui.components.MiniDevicePanel
@@ -171,8 +172,12 @@ private fun StudioTabletShell(
                 onConnect = viewModel::connectPrinter,
                 onDisconnect = viewModel::disconnectPrinter,
                 onSetDensity = viewModel::setPrinterDensity,
+                onSetPaperWidth = viewModel::setPrinterPaperWidth,
+                onPrintTest = viewModel::printTestReceipt,
                 onPrintScope = viewModel::printScopeReceipt,
                 onPrintDmm = viewModel::printDmmReceipt,
+                onRenderScopePdf = viewModel::renderScopeForSystemPrint,
+                onRenderDmmPdf = viewModel::renderDmmForSystemPrint,
             )
         }
 
@@ -631,10 +636,15 @@ private fun ThermalPrinterDialog(
     onConnect: (String) -> Unit,
     onDisconnect: () -> Unit,
     onSetDensity: (Int) -> Unit,
+    onSetPaperWidth: (Int) -> Unit,
+    onPrintTest: () -> Unit,
     onPrintScope: () -> Unit,
     onPrintDmm: () -> Unit,
+    onRenderScopePdf: () -> android.graphics.Bitmap,
+    onRenderDmmPdf: () -> android.graphics.Bitmap,
 ) {
     val context = LocalContext.current
+    var thermalMode by rememberSaveable { mutableStateOf(false) }
     val requiredPerms = remember {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             arrayOf(Manifest.permission.BLUETOOTH_CONNECT, Manifest.permission.BLUETOOTH_SCAN)
@@ -670,14 +680,67 @@ private fun ThermalPrinterDialog(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(strings.printerDialogTitle, fontWeight = FontWeight.Bold, fontSize = 16.sp)
-                IconButton(onClick = onRefresh, modifier = Modifier.size(32.dp)) {
-                    Icon(Icons.Default.Refresh, contentDescription = strings.printerRefresh, tint = LabColors.Cyan)
+                if (thermalMode) {
+                    IconButton(onClick = onRefresh, modifier = Modifier.size(32.dp)) {
+                        Icon(Icons.Default.Refresh, contentDescription = strings.printerRefresh, tint = LabColors.Cyan)
+                    }
                 }
             }
         },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                if (!hasBtPermission) {
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
+                    OutlinedButton(
+                        onClick = { thermalMode = false },
+                        shape = RoundedCornerShape(6.dp),
+                        border = BorderStroke(1.dp, if (!thermalMode) LabColors.Cyan else LabColors.Border),
+                        colors = ButtonDefaults.outlinedButtonColors(
+                            containerColor = if (!thermalMode) LabColors.Cyan.copy(alpha = 0.16f) else LabColors.SurfaceAlt,
+                            contentColor = if (!thermalMode) LabColors.Cyan else LabColors.TextMuted,
+                        ),
+                        modifier = Modifier.weight(1f),
+                    ) {
+                        Text(strings.printerModeSystem, fontSize = 11.sp, maxLines = 1)
+                    }
+                    OutlinedButton(
+                        onClick = { thermalMode = true },
+                        shape = RoundedCornerShape(6.dp),
+                        border = BorderStroke(1.dp, if (thermalMode) LabColors.Cyan else LabColors.Border),
+                        colors = ButtonDefaults.outlinedButtonColors(
+                            containerColor = if (thermalMode) LabColors.Cyan.copy(alpha = 0.16f) else LabColors.SurfaceAlt,
+                            contentColor = if (thermalMode) LabColors.Cyan else LabColors.TextMuted,
+                        ),
+                        modifier = Modifier.weight(1f),
+                    ) {
+                        Text(strings.printerModeThermal, fontSize = 11.sp, maxLines = 1)
+                    }
+                }
+
+                if (!thermalMode) {
+                    Text(strings.printerSystemHint, color = LabColors.TextMuted, fontSize = 12.sp)
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                        Button(
+                            onClick = {
+                                AndroidSystemPrinter.printBitmap(context, "Open2C23T_Scope_Report", onRenderScopePdf())
+                                onDismiss()
+                            },
+                            colors = ButtonDefaults.buttonColors(containerColor = LabColors.Cyan, contentColor = Color(0xFF04101A)),
+                            modifier = Modifier.weight(1f),
+                        ) {
+                            Text(strings.printerPrintScope, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                        }
+                        Button(
+                            onClick = {
+                                AndroidSystemPrinter.printBitmap(context, "Open2C23T_DMM_Report", onRenderDmmPdf())
+                                onDismiss()
+                            },
+                            colors = ButtonDefaults.buttonColors(containerColor = LabColors.Green, contentColor = Color.White),
+                            modifier = Modifier.weight(1f),
+                        ) {
+                            Text(strings.printerPrintDmm, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                        }
+                    }
+                } else if (!hasBtPermission) {
                     Text(strings.printerPermissionNeeded, color = LabColors.Amber, fontSize = 12.sp)
                     Button(
                         onClick = { permLauncher.launch(requiredPerms) },
@@ -752,10 +815,30 @@ private fun ThermalPrinterDialog(
                         }
                     }
 
+                    Text(strings.printerPaperWidth, color = LabColors.TextMuted, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
+                        listOf(384 to strings.printerWidth58, 576 to strings.printerWidth80).forEach { (wPx, lbl) ->
+                            val active = state.paperWidthPx == wPx
+                            OutlinedButton(
+                                onClick = { onSetPaperWidth(wPx) },
+                                shape = RoundedCornerShape(6.dp),
+                                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
+                                border = BorderStroke(1.dp, if (active) LabColors.Cyan else LabColors.Border),
+                                colors = ButtonDefaults.outlinedButtonColors(
+                                    containerColor = if (active) LabColors.Cyan.copy(alpha = 0.16f) else LabColors.SurfaceAlt,
+                                    contentColor = if (active) LabColors.Cyan else LabColors.TextMuted,
+                                ),
+                                modifier = Modifier.weight(1f),
+                            ) {
+                                Text(lbl, fontSize = 11.sp, maxLines = 1)
+                            }
+                        }
+                    }
+
                     Text(strings.printerDensity, color = LabColors.TextMuted, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
-                        val labels = listOf(strings.printerDensityLight, strings.printerDensityMedium, strings.printerDensityDark)
-                        labels.forEachIndexed { idx, lbl ->
+                        val labels = listOf(1 to strings.printerDensityMedium, 0 to strings.printerDensityLight, 2 to strings.printerDensityDark)
+                        labels.forEach { (idx, lbl) ->
                             val active = state.density == idx
                             OutlinedButton(
                                 onClick = { onSetDensity(idx) },
@@ -773,14 +856,26 @@ private fun ThermalPrinterDialog(
                         }
                     }
 
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
+                        OutlinedButton(
+                            onClick = onPrintTest,
+                            enabled = isConnected && !state.printing,
+                            shape = RoundedCornerShape(8.dp),
+                            border = BorderStroke(1.dp, LabColors.Border),
+                            colors = ButtonDefaults.outlinedButtonColors(
+                                containerColor = LabColors.SurfaceAlt,
+                                contentColor = LabColors.TextPrimary,
+                            ),
+                        ) {
+                            Text(strings.printerTestPrint, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                        }
                         Button(
                             onClick = onPrintScope,
                             enabled = isConnected && !state.printing,
                             colors = ButtonDefaults.buttonColors(containerColor = LabColors.Cyan, contentColor = Color(0xFF04101A)),
                             modifier = Modifier.weight(1f),
                         ) {
-                            Text(strings.printerPrintScope, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                            Text(strings.printerPrintScope, fontSize = 11.sp, fontWeight = FontWeight.Bold, maxLines = 1)
                         }
                         Button(
                             onClick = onPrintDmm,
@@ -788,7 +883,7 @@ private fun ThermalPrinterDialog(
                             colors = ButtonDefaults.buttonColors(containerColor = LabColors.Green, contentColor = Color.White),
                             modifier = Modifier.weight(1f),
                         ) {
-                            Text(strings.printerPrintDmm, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                            Text(strings.printerPrintDmm, fontSize = 11.sp, fontWeight = FontWeight.Bold, maxLines = 1)
                         }
                     }
 

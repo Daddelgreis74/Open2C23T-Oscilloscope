@@ -22,6 +22,8 @@ contextBridge.exposeInMainWorld('api', {
   getSerialPort: () => ipcRenderer.invoke('dmm:get-port'),
   listPrinterPorts: () => ipcRenderer.invoke('printer:list-ports'),
   printThermalRgba: (payload) => ipcRenderer.invoke('printer:print-rgba', payload),
+  systemPrintReport: (payload) => ipcRenderer.invoke('printer:system-print', payload),
+  openBluetoothSettings: () => ipcRenderer.invoke('printer:open-bt-settings'),
   setLanguage: (lang) => ipcRenderer.invoke('i18n:set-language', lang),
   sendDmmCommand: (cmd) => ipcRenderer.invoke('dmm:send-command', cmd),
   getAppVersion: () => ipcRenderer.invoke('updater:get-version'),

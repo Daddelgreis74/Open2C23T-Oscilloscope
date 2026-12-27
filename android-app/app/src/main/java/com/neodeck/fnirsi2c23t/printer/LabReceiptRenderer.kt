@@ -10,20 +10,72 @@ import android.graphics.Typeface
 import com.neodeck.fnirsi2c23t.viewmodel.DmmUiState
 import com.neodeck.fnirsi2c23t.viewmodel.ScopeUiState
 import java.util.Locale
+import kotlin.math.PI
+import kotlin.math.roundToInt
+import kotlin.math.sin
 
 object LabReceiptRenderer {
-    private const val WIDTH = 384
+    private const val BASE_WIDTH = 384f
     private const val COUNTS_PER_DIV = 20000f / 754f
+
+    fun renderTestReceipt(
+        widthPx: Int = 384,
+        timestamp: String,
+    ): Bitmap {
+        val scale = widthPx / BASE_WIDTH
+        val heightPx = (210f * scale).roundToInt().coerceAtLeast(100)
+        val bmp = Bitmap.createBitmap(widthPx, heightPx, Bitmap.Config.ARGB_8888)
+        val c = Canvas(bmp)
+        c.scale(scale, scale)
+        c.drawColor(Color.WHITE)
+
+        val border = Paint().apply {
+            color = Color.BLACK
+            strokeWidth = 2f
+            style = Paint.Style.STROKE
+        }
+        val title = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = Color.BLACK
+            textSize = 20f
+            textAlign = Paint.Align.CENTER
+            typeface = Typeface.create(Typeface.MONOSPACE, Typeface.BOLD)
+        }
+        val sub = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = Color.BLACK
+            textSize = 14f
+            textAlign = Paint.Align.CENTER
+            typeface = Typeface.create(Typeface.MONOSPACE, Typeface.NORMAL)
+        }
+
+        c.drawRect(8f, 8f, BASE_WIDTH - 8f, 202f, border)
+        c.drawText("OPEN2C23T TEST PRINT", BASE_WIDTH / 2f, 48f, title)
+        c.drawText("ESC/POS OK • $widthPx dots", BASE_WIDTH / 2f, 78f, sub)
+        c.drawText(timestamp, BASE_WIDTH / 2f, 102f, sub)
+
+        val path = Path()
+        for (x in 28..(BASE_WIDTH.toInt() - 28)) {
+            val t = ((x - 28).toDouble() / (BASE_WIDTH - 56)) * PI * 4.0
+            val py = (148.0 - sin(t) * 24.0).toFloat()
+            if (x == 28) path.moveTo(x.toFloat(), py) else path.lineTo(x.toFloat(), py)
+        }
+        c.drawPath(path, border)
+        sub.textSize = 12f
+        c.drawText("Universal ESC/POS Ready", BASE_WIDTH / 2f, 188f, sub)
+        return bmp
+    }
 
     fun renderScopeReceipt(
         scope: ScopeUiState,
         firmwareVersion: String,
         hardwareRev: String,
         timestamp: String,
+        widthPx: Int = 384,
     ): Bitmap {
-        val height = 470
-        val bmp = Bitmap.createBitmap(WIDTH, height, Bitmap.Config.ARGB_8888)
+        val scale = widthPx / BASE_WIDTH
+        val heightPx = (470f * scale).roundToInt().coerceAtLeast(200)
+        val bmp = Bitmap.createBitmap(widthPx, heightPx, Bitmap.Config.ARGB_8888)
         val c = Canvas(bmp)
+        c.scale(scale, scale)
         c.drawColor(Color.WHITE)
 
         val titlePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -52,13 +104,12 @@ object LabReceiptRenderer {
         y += 18f
         c.drawText("OSCILLOSCOPE  $timestamp", 12f, y, subPaint)
         y += 8f
-        c.drawLine(12f, y, WIDTH - 12f, y, linePaint)
+        c.drawLine(12f, y, BASE_WIDTH - 12f, y, linePaint)
         y += 10f
 
-        // 12x8 Waveform Graticule Box (360 x 240)
         val gx = 12f
         val gy = y
-        val gw = WIDTH - 24f
+        val gw = BASE_WIDTH - 24f
         val gh = 240f
         c.drawRect(gx, gy, gx + gw, gy + gh, linePaint)
 
@@ -141,7 +192,7 @@ object LabReceiptRenderer {
         val trigEdge = if (scope.triggerEdge == 0) "RISE" else "FALL"
         c.drawText("TRIG: $trigMode CH${scope.triggerSource} $trigEdge", 12f, y, subPaint)
         y += 14f
-        c.drawLine(12f, y, WIDTH - 12f, y, linePaint)
+        c.drawLine(12f, y, BASE_WIDTH - 12f, y, linePaint)
         y += 18f
         val fw = listOf(firmwareVersion, hardwareRev).filter { it.isNotBlank() }.joinToString(" ").ifBlank { "2C23T" }
         c.drawText("FNIRSI 2C23T • FW $fw", 12f, y, subPaint)
@@ -187,11 +238,15 @@ object LabReceiptRenderer {
         firmwareVersion: String,
         hardwareRev: String,
         timestamp: String,
+        widthPx: Int = 384,
     ): Bitmap {
         val hasTrend = dmm.trend.size >= 2
-        val height = if (hasTrend) 420 else 280
-        val bmp = Bitmap.createBitmap(WIDTH, height, Bitmap.Config.ARGB_8888)
+        val baseH = if (hasTrend) 420f else 280f
+        val scale = widthPx / BASE_WIDTH
+        val heightPx = (baseH * scale).roundToInt().coerceAtLeast(150)
+        val bmp = Bitmap.createBitmap(widthPx, heightPx, Bitmap.Config.ARGB_8888)
         val c = Canvas(bmp)
+        c.scale(scale, scale)
         c.drawColor(Color.WHITE)
 
         val titlePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -226,7 +281,7 @@ object LabReceiptRenderer {
         y += 18f
         c.drawText("MULTIMETER   $timestamp", 12f, y, subPaint)
         y += 8f
-        c.drawLine(12f, y, WIDTH - 12f, y, linePaint)
+        c.drawLine(12f, y, BASE_WIDTH - 12f, y, linePaint)
         y += 22f
 
         val flags = buildList {
@@ -240,9 +295,9 @@ object LabReceiptRenderer {
         y += 50f
 
         val reading = "${dmm.valueText} ${dmm.unitText}".trim()
-        c.drawText(reading, WIDTH / 2f, y, bigPaint)
+        c.drawText(reading, BASE_WIDTH / 2f, y, bigPaint)
         y += 22f
-        c.drawLine(12f, y, WIDTH - 12f, y, linePaint)
+        c.drawLine(12f, y, BASE_WIDTH - 12f, y, linePaint)
         y += 22f
 
         val unit = dmm.unitText
@@ -260,7 +315,7 @@ object LabReceiptRenderer {
         if (hasTrend) {
             val gx = 12f
             val gy = y
-            val gw = WIDTH - 24f
+            val gw = BASE_WIDTH - 24f
             val gh = 120f
             c.drawRect(gx, gy, gx + gw, gy + gh, linePaint)
 
@@ -286,7 +341,7 @@ object LabReceiptRenderer {
             y += 6f
         }
 
-        c.drawLine(12f, y, WIDTH - 12f, y, linePaint)
+        c.drawLine(12f, y, BASE_WIDTH - 12f, y, linePaint)
         y += 18f
         val fw = listOf(firmwareVersion, hardwareRev).filter { it.isNotBlank() }.joinToString(" ").ifBlank { "2C23T" }
         c.drawText("FNIRSI 2C23T • FW $fw", 12f, y, subPaint)

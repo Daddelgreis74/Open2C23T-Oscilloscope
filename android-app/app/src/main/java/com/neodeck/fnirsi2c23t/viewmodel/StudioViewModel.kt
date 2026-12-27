@@ -111,6 +111,7 @@ data class PrinterUiState(
     val pairedDevices: List<ThermalPrinterDevice> = emptyList(),
     val connection: PrinterConnectionState = PrinterConnectionState.Disconnected,
     val density: Int = 1,
+    val paperWidthPx: Int = 384,
     val printing: Boolean = false,
     val statusMessage: String? = null,
 )
@@ -133,7 +134,10 @@ class StudioViewModel(application: Application) : AndroidViewModel(application) 
     private val _uiState = MutableStateFlow(
         StudioUiState(
             language = AppLanguage.resolve(prefs.getString(KEY_APP_LANG, null)),
-            printer = PrinterUiState(density = prefs.getInt(KEY_PRINTER_DENSITY, 1).coerceIn(0, 2)),
+            printer = PrinterUiState(
+                density = prefs.getInt(KEY_PRINTER_DENSITY, 1).coerceIn(0, 2),
+                paperWidthPx = if (prefs.getInt(KEY_PRINTER_WIDTH, 384) == 576) 576 else 384,
+            ),
         )
     )
     val uiState: StateFlow<StudioUiState> = _uiState.asStateFlow()
@@ -200,6 +204,81 @@ class StudioViewModel(application: Application) : AndroidViewModel(application) 
         _uiState.update { it.copy(printer = it.printer.copy(density = clamped)) }
     }
 
+    fun setPrinterPaperWidth(widthPx: Int) {
+        val safe = if (widthPx == 576) 576 else 384
+        prefs.edit().putInt(KEY_PRINTER_WIDTH, safe).apply()
+        _uiState.update { it.copy(printer = it.printer.copy(paperWidthPx = safe)) }
+    }
+
+    fun renderScopeForSystemPrint(): android.graphics.Bitmap {
+        val snap = _uiState.value
+        return LabReceiptRenderer.renderScopeReceipt(
+            scope = snap.scope,
+            firmwareVersion = snap.firmwareVersion,
+            hardwareRev = snap.hardwareRev,
+            timestamp = currentTimestamp(),
+            widthPx = 960,
+        )
+    }
+
+    fun renderDmmForSystemPrint(): android.graphics.Bitmap {
+        val snap = _uiState.value
+        val strings = AppStringsProvider.forLanguage(snap.language)
+        val modeLabel = strings.dmmFunctionLabels[snap.dmm.activeFunction] ?: snap.dmm.activeFunction.name
+        return LabReceiptRenderer.renderDmmReceipt(
+            dmm = snap.dmm,
+            modeLabel = modeLabel,
+            firmwareVersion = snap.firmwareVersion,
+            hardwareRev = snap.hardwareRev,
+            timestamp = currentTimestamp(),
+            widthPx = 960,
+        )
+    }
+
+    private fun buildEscPosPayload(bmp: android.graphics.Bitmap, widthPx: Int, density: Int): ByteArray {
+        val raster = ThermalEscPosEncoder.bitmapToEscPosRaster(bmp, targetWidth = widthPx, feedLines = 8)
+        return if (density == 0 || density == 2) {
+            ThermalEscPosEncoder.setDensity(density) + raster
+        } else {
+            raster
+        }
+    }
+
+    fun printTestReceipt() {
+        val snap = _uiState.value
+        if (snap.printer.printing) return
+        val strings = AppStringsProvider.forLanguage(snap.language)
+        _uiState.update { it.copy(printer = it.printer.copy(printing = true, statusMessage = strings.printerPrinting)) }
+        viewModelScope.launch {
+            try {
+                if (thermalPrinter.connectionState.value !is PrinterConnectionState.Connected) {
+                    val savedAddr = prefs.getString(KEY_PRINTER_ADDR, null)
+                    if (!savedAddr.isNullOrBlank()) thermalPrinter.connect(savedAddr)
+                }
+                val bmp = LabReceiptRenderer.renderTestReceipt(
+                    widthPx = snap.printer.paperWidthPx,
+                    timestamp = currentTimestamp(),
+                )
+                val payload = buildEscPosPayload(bmp, snap.printer.paperWidthPx, snap.printer.density)
+                bmp.recycle()
+                val res = thermalPrinter.sendBytes(payload)
+                _uiState.update {
+                    it.copy(
+                        printer = it.printer.copy(
+                            printing = false,
+                            statusMessage = res.fold(
+                                onSuccess = { strings.printerDone },
+                                onFailure = { err -> err.message ?: "Print error" },
+                            ),
+                        )
+                    )
+                }
+            } catch (e: Exception) {
+                _uiState.update { it.copy(printer = it.printer.copy(printing = false, statusMessage = e.message)) }
+            }
+        }
+    }
+
     fun connectPrinter(address: String) {
         prefs.edit().putString(KEY_PRINTER_ADDR, address).apply()
         viewModelScope.launch {
@@ -234,9 +313,9 @@ class StudioViewModel(application: Application) : AndroidViewModel(application) 
                     firmwareVersion = snap.firmwareVersion,
                     hardwareRev = snap.hardwareRev,
                     timestamp = currentTimestamp(),
+                    widthPx = snap.printer.paperWidthPx,
                 )
-                val payload = ThermalEscPosEncoder.setDensity(snap.printer.density) +
-                    ThermalEscPosEncoder.bitmapToEscPosRaster(bmp, targetWidth = 384, feedLines = 8)
+                val payload = buildEscPosPayload(bmp, snap.printer.paperWidthPx, snap.printer.density)
                 bmp.recycle()
                 val res = thermalPrinter.sendBytes(payload)
                 _uiState.update {
@@ -276,9 +355,9 @@ class StudioViewModel(application: Application) : AndroidViewModel(application) 
                     firmwareVersion = snap.firmwareVersion,
                     hardwareRev = snap.hardwareRev,
                     timestamp = currentTimestamp(),
+                    widthPx = snap.printer.paperWidthPx,
                 )
-                val payload = ThermalEscPosEncoder.setDensity(snap.printer.density) +
-                    ThermalEscPosEncoder.bitmapToEscPosRaster(bmp, targetWidth = 384, feedLines = 8)
+                val payload = buildEscPosPayload(bmp, snap.printer.paperWidthPx, snap.printer.density)
                 bmp.recycle()
                 val res = thermalPrinter.sendBytes(payload)
                 _uiState.update {
@@ -890,5 +969,6 @@ class StudioViewModel(application: Application) : AndroidViewModel(application) 
         private const val KEY_APP_LANG = "app_lang"
         private const val KEY_PRINTER_ADDR = "bt_printer_addr"
         private const val KEY_PRINTER_DENSITY = "bt_printer_density"
+        private const val KEY_PRINTER_WIDTH = "bt_printer_width"
     }
 }

@@ -3835,10 +3835,15 @@ if (window.api && window.api.getAppVersion) {
 setTimeout(() => runUpdateCheck(true), 4000);
 
 // ==========================================
-// 6. BLUETOOTH / SERIAL THERMAL PRINTER (58mm / 384-dot ESC/POS)
+// 6. UNIVERSAL PRINTER: A4 / PDF & ESC/POS THERMAL (58mm / 80mm)
 // ==========================================
+const PRINTER_MODE_KEY = 'open2c23t.printerMode';
 const PRINTER_PORT_KEY = 'open2c23t.printerPort';
 const PRINTER_DENSITY_KEY = 'open2c23t.printerDensity';
+const PRINTER_WIDTH_KEY = 'open2c23t.printerWidth';
+
+let currentPrinterMode = localStorage.getItem(PRINTER_MODE_KEY) || 'system';
+let lastPrinterPreviewKind = 'dmm';
 
 function setPrinterStatus(text, isError = false) {
   const box = document.getElementById('printerStatusBox');
@@ -3874,15 +3879,26 @@ function getPrinterFwFooter() {
   return fw && fw !== '--' ? `FNIRSI 2C23T • ${fw}` : 'FNIRSI 2C23T • Open2C23T';
 }
 
-function buildScopeReceiptCanvas() {
-  const W = 384;
-  const H = 470;
+function getTargetReportWidth() {
+  if (currentPrinterMode === 'system') return 960;
+  const selWidth = document.getElementById('selPrinterWidth');
+  const v = Number(selWidth ? selWidth.value : (localStorage.getItem(PRINTER_WIDTH_KEY) || 384));
+  return v === 576 ? 576 : 384;
+}
+
+function buildScopeReceiptCanvas(widthPx = getTargetReportWidth()) {
+  const W = widthPx;
+  const s = W / 384;
+  const H = Math.round(470 * s);
   const cvs = document.createElement('canvas');
   cvs.width = W;
   cvs.height = H;
   const c = cvs.getContext('2d');
+  c.scale(s, s);
+  const VW = 384;
+
   c.fillStyle = '#ffffff';
-  c.fillRect(0, 0, W, H);
+  c.fillRect(0, 0, VW, 470);
   c.fillStyle = '#000000';
   c.strokeStyle = '#000000';
 
@@ -3894,11 +3910,10 @@ function buildScopeReceiptCanvas() {
   c.fillText(`OSCILLOSCOPE  ${formatReceiptTimestamp()}`, 12, y);
   y += 8;
   c.lineWidth = 2;
-  c.beginPath(); c.moveTo(12, y); c.lineTo(W - 12, y); c.stroke();
+  c.beginPath(); c.moveTo(12, y); c.lineTo(VW - 12, y); c.stroke();
   y += 10;
 
-  // 12x8 Graticule box (360 x 240)
-  const gx = 12, gy = y, gw = W - 24, gh = 240;
+  const gx = 12, gy = y, gw = VW - 24, gh = 240;
   c.lineWidth = 2;
   c.strokeRect(gx, gy, gw, gh);
   c.lineWidth = 1;
@@ -3938,7 +3953,6 @@ function buildScopeReceiptCanvas() {
 
   if (liveScopeWave1 && liveScopeWave1.length > 1) drawTrace(liveScopeWave1, false, 3, 1.5);
   if (liveScopeWave2 && liveScopeWave2.length > 1) drawTrace(liveScopeWave2, true, 2.5, -1.5);
-
   if ((!liveScopeWave1 || liveScopeWave1.length < 2) && (!liveScopeWave2 || liveScopeWave2.length < 2) && scopeCanvas) {
     c.drawImage(scopeCanvas, gx + 1, gy + 1, gw - 2, gh - 2);
   }
@@ -3961,21 +3975,25 @@ function buildScopeReceiptCanvas() {
   c.fillText(`  Freq: ${document.getElementById('statCh2Freq')?.textContent || '--'}  Vpp: ${document.getElementById('statCh2Vpp')?.textContent || '--'}`, 12, y);
   y += 24;
   c.lineWidth = 2;
-  c.beginPath(); c.moveTo(12, y); c.lineTo(W - 12, y); c.stroke();
+  c.beginPath(); c.moveTo(12, y); c.lineTo(VW - 12, y); c.stroke();
   y += 20;
   c.fillText(getPrinterFwFooter(), 12, y);
   return cvs;
 }
 
-function buildDmmReceiptCanvas() {
-  const W = 384;
-  const H = 310;
+function buildDmmReceiptCanvas(widthPx = getTargetReportWidth()) {
+  const W = widthPx;
+  const s = W / 384;
+  const H = Math.round(310 * s);
   const cvs = document.createElement('canvas');
   cvs.width = W;
   cvs.height = H;
   const c = cvs.getContext('2d');
+  c.scale(s, s);
+  const VW = 384;
+
   c.fillStyle = '#ffffff';
-  c.fillRect(0, 0, W, H);
+  c.fillRect(0, 0, VW, 310);
   c.fillStyle = '#000000';
   c.strokeStyle = '#000000';
 
@@ -3987,7 +4005,7 @@ function buildDmmReceiptCanvas() {
   c.fillText(`MULTIMETER   ${formatReceiptTimestamp()}`, 12, y);
   y += 8;
   c.lineWidth = 2;
-  c.beginPath(); c.moveTo(12, y); c.lineTo(W - 12, y); c.stroke();
+  c.beginPath(); c.moveTo(12, y); c.lineTo(VW - 12, y); c.stroke();
   y += 24;
 
   const mode = lastMiniDmmMode || 'AUTO';
@@ -3998,12 +4016,12 @@ function buildDmmReceiptCanvas() {
   const val = `${lastMiniDmmVal || '--'} ${lastMiniDmmUnit || ''}`.trim();
   c.font = 'bold 42px Cascadia Code, Consolas, monospace';
   c.textAlign = 'center';
-  c.fillText(val, W / 2, y);
+  c.fillText(val, VW / 2, y);
   c.textAlign = 'left';
   y += 22;
 
   c.lineWidth = 2;
-  c.beginPath(); c.moveTo(12, y); c.lineTo(W - 12, y); c.stroke();
+  c.beginPath(); c.moveTo(12, y); c.lineTo(VW - 12, y); c.stroke();
   y += 24;
 
   const minTxt = document.getElementById('statDmmMin')?.textContent || '--';
@@ -4015,18 +4033,59 @@ function buildDmmReceiptCanvas() {
   c.fillText(`AVG: ${avgTxt}`, 12, y); y += 24;
 
   c.lineWidth = 2;
-  c.beginPath(); c.moveTo(12, y); c.lineTo(W - 12, y); c.stroke();
+  c.beginPath(); c.moveTo(12, y); c.lineTo(VW - 12, y); c.stroke();
   y += 20;
   c.font = '13px Cascadia Code, Consolas, monospace';
   c.fillText(getPrinterFwFooter(), 12, y);
   return cvs;
 }
 
-function buildGalleryReceiptCanvas() {
+function buildTestReceiptCanvas(widthPx = getTargetReportWidth()) {
+  const W = widthPx;
+  const s = W / 384;
+  const H = Math.round(210 * s);
+  const cvs = document.createElement('canvas');
+  cvs.width = W;
+  cvs.height = H;
+  const c = cvs.getContext('2d');
+  c.scale(s, s);
+  const VW = 384;
+
+  c.fillStyle = '#ffffff';
+  c.fillRect(0, 0, VW, 210);
+  c.fillStyle = '#000000';
+  c.strokeStyle = '#000000';
+  c.lineWidth = 2;
+  c.strokeRect(8, 8, VW - 16, 194);
+
+  c.textAlign = 'center';
+  c.font = 'bold 20px Cascadia Code, Consolas, monospace';
+  c.fillText('OPEN2C23T TEST PRINT', VW / 2, 48);
+  c.font = '14px Cascadia Code, Consolas, monospace';
+  c.fillText(`ESC/POS OK • ${W} dots`, VW / 2, 78);
+  c.fillText(formatReceiptTimestamp(), VW / 2, 102);
+
+  // Simple sine wave check pattern
+  c.beginPath();
+  for (let x = 28; x <= VW - 28; x++) {
+    const t = ((x - 28) / (VW - 56)) * Math.PI * 4;
+    const py = 148 - Math.sin(t) * 24;
+    if (x === 28) c.moveTo(x, py);
+    else c.lineTo(x, py);
+  }
+  c.stroke();
+
+  c.font = '12px Cascadia Code, Consolas, monospace';
+  c.fillText('Universal ESC/POS Ready', VW / 2, 188);
+  return cvs;
+}
+
+function buildGalleryReceiptCanvas(widthPx = getTargetReportWidth()) {
   const imgEl = document.getElementById('previewImage');
   if (!imgEl || !imgEl.naturalWidth || !imgEl.naturalHeight) return null;
-  const W = 384;
-  const imgH = Math.round((imgEl.naturalHeight / imgEl.naturalWidth) * (W - 16));
+  const W = widthPx;
+  const pad = Math.round(W * 0.03);
+  const imgH = Math.round((imgEl.naturalHeight / imgEl.naturalWidth) * (W - pad * 2));
   const H = imgH + 64;
   const cvs = document.createElement('canvas');
   cvs.width = W;
@@ -4035,12 +4094,12 @@ function buildGalleryReceiptCanvas() {
   c.fillStyle = '#ffffff';
   c.fillRect(0, 0, W, H);
   c.fillStyle = '#000000';
-  c.font = 'bold 13px Cascadia Code, Consolas, monospace';
+  c.font = 'bold 14px Cascadia Code, Consolas, monospace';
   const title = document.getElementById('previewTitle')?.textContent || 'Screenshot';
-  c.fillText(`2C23T  ${title}`, 8, 18);
-  c.drawImage(imgEl, 8, 26, W - 16, imgH);
+  c.fillText(`2C23T  ${title}`, pad, 20);
+  c.drawImage(imgEl, pad, 28, W - pad * 2, imgH);
   c.font = '12px Cascadia Code, Consolas, monospace';
-  c.fillText(formatReceiptTimestamp(), 8, H - 12);
+  c.fillText(formatReceiptTimestamp(), pad, H - 12);
   return cvs;
 }
 
@@ -4052,6 +4111,39 @@ function mirrorReceiptPreview(srcCanvas) {
   const ctx = prev.getContext('2d');
   ctx.clearRect(0, 0, prev.width, prev.height);
   ctx.drawImage(srcCanvas, 0, 0);
+}
+
+function refreshCurrentPrinterPreview() {
+  if (lastPrinterPreviewKind === 'gallery') {
+    const c = buildGalleryReceiptCanvas();
+    if (c) mirrorReceiptPreview(c);
+  } else if (lastPrinterPreviewKind === 'scope') {
+    mirrorReceiptPreview(buildScopeReceiptCanvas());
+  } else if (lastPrinterPreviewKind === 'test') {
+    mirrorReceiptPreview(buildTestReceiptCanvas());
+  } else {
+    mirrorReceiptPreview(buildDmmReceiptCanvas());
+  }
+}
+
+function setPrinterMode(mode) {
+  currentPrinterMode = mode === 'thermal' ? 'thermal' : 'system';
+  localStorage.setItem(PRINTER_MODE_KEY, currentPrinterMode);
+
+  const isThermal = currentPrinterMode === 'thermal';
+  const sysSec = document.getElementById('printerSystemSection');
+  const thmSec = document.getElementById('printerThermalSection');
+  const btnSys = document.getElementById('btnPrinterModeSystem');
+  const btnThm = document.getElementById('btnPrinterModeThermal');
+  const btnTest = document.getElementById('btnPrintTestReceipt');
+
+  if (sysSec) sysSec.hidden = isThermal;
+  if (thmSec) thmSec.hidden = !isThermal;
+  if (btnSys) btnSys.classList.toggle('active', !isThermal);
+  if (btnThm) btnThm.classList.toggle('active', isThermal);
+  if (btnTest) btnTest.hidden = !isThermal;
+  setPrinterStatus('');
+  refreshCurrentPrinterPreview();
 }
 
 async function refreshPrinterPorts() {
@@ -4076,17 +4168,33 @@ async function refreshPrinterPorts() {
   if (saved && res.ports.some((p) => p.path === saved)) {
     sel.value = saved;
   } else {
-    const btPort = res.ports.find((p) => /bluetooth|seriell|serial/i.test(p.label));
+    const btPort = res.ports.find((p) => p.isBluetooth || /bluetooth|seriell|serial/i.test(p.label));
     if (btPort) sel.value = btPort.path;
   }
 }
 
-async function printReceiptCanvas(srcCanvas, dither = 'threshold') {
+async function printReceiptCanvas(srcCanvas, dither = 'threshold', title = 'Open2C23T Lab Report') {
   if (!srcCanvas) {
     setPrinterStatus(t('printer.no_screenshot'), true);
     return;
   }
   mirrorReceiptPreview(srcCanvas);
+
+  if (currentPrinterMode === 'system') {
+    const res = await window.api.systemPrintReport({
+      title,
+      dataUrl: srcCanvas.toDataURL('image/png')
+    });
+    if (res && res.ok) {
+      const msg = t('printer.system_done');
+      setPrinterStatus(msg, false);
+      showToast(msg);
+    } else if (res && res.error && res.error !== 'cancelled') {
+      setPrinterStatus(res.error, true);
+    }
+    return;
+  }
+
   const selPort = document.getElementById('selPrinterPort');
   const selDensity = document.getElementById('selPrinterDensity');
   const port = selPort ? selPort.value : '';
@@ -4124,22 +4232,18 @@ async function openPrinterModal(previewMode = null) {
   const modal = document.getElementById('printerModal');
   if (!modal) return;
   modal.hidden = false;
-  setPrinterStatus('');
   const selDensity = document.getElementById('selPrinterDensity');
   if (selDensity) {
     selDensity.value = localStorage.getItem(PRINTER_DENSITY_KEY) || '1';
   }
-  await refreshPrinterPorts();
-  const activeNav = document.querySelector('.nav-item.active');
-  const mode = previewMode || (activeNav ? activeNav.dataset.tab : 'dmm');
-  if (mode === 'gallery') {
-    const c = buildGalleryReceiptCanvas();
-    if (c) mirrorReceiptPreview(c);
-  } else if (mode === 'scope') {
-    mirrorReceiptPreview(buildScopeReceiptCanvas());
-  } else {
-    mirrorReceiptPreview(buildDmmReceiptCanvas());
+  const selWidth = document.getElementById('selPrinterWidth');
+  if (selWidth) {
+    selWidth.value = localStorage.getItem(PRINTER_WIDTH_KEY) || '384';
   }
+  const activeNav = document.querySelector('.nav-item.active');
+  lastPrinterPreviewKind = previewMode || (activeNav ? activeNav.dataset.tab : 'dmm');
+  setPrinterMode(currentPrinterMode);
+  await refreshPrinterPorts();
 }
 
 document.getElementById('btnOpenPrinterModal')?.addEventListener('click', () => openPrinterModal());
@@ -4147,13 +4251,35 @@ document.getElementById('btnClosePrinterModal')?.addEventListener('click', () =>
   const modal = document.getElementById('printerModal');
   if (modal) modal.hidden = true;
 });
+document.getElementById('btnPrinterModeSystem')?.addEventListener('click', () => setPrinterMode('system'));
+document.getElementById('btnPrinterModeThermal')?.addEventListener('click', () => setPrinterMode('thermal'));
 document.getElementById('btnRefreshPrinterPorts')?.addEventListener('click', () => refreshPrinterPorts());
+document.getElementById('btnOpenBtSettings')?.addEventListener('click', () => {
+  if (window.api && window.api.openBluetoothSettings) window.api.openBluetoothSettings();
+});
 document.getElementById('selPrinterPort')?.addEventListener('change', (e) => {
   if (e.target.value) localStorage.setItem(PRINTER_PORT_KEY, e.target.value);
 });
 document.getElementById('selPrinterDensity')?.addEventListener('change', (e) => {
   localStorage.setItem(PRINTER_DENSITY_KEY, e.target.value);
 });
-document.getElementById('btnPrintScopeReceipt')?.addEventListener('click', () => printReceiptCanvas(buildScopeReceiptCanvas(), 'threshold'));
-document.getElementById('btnPrintDmmReceipt')?.addEventListener('click', () => printReceiptCanvas(buildDmmReceiptCanvas(), 'threshold'));
-document.getElementById('btnPrintGalleryReceipt')?.addEventListener('click', () => printReceiptCanvas(buildGalleryReceiptCanvas(), 'floyd-steinberg'));
+document.getElementById('selPrinterWidth')?.addEventListener('change', (e) => {
+  localStorage.setItem(PRINTER_WIDTH_KEY, e.target.value);
+  refreshCurrentPrinterPreview();
+});
+document.getElementById('btnPrintTestReceipt')?.addEventListener('click', () => {
+  lastPrinterPreviewKind = 'test';
+  printReceiptCanvas(buildTestReceiptCanvas(), 'threshold', 'Open2C23T Test Print');
+});
+document.getElementById('btnPrintScopeReceipt')?.addEventListener('click', () => {
+  lastPrinterPreviewKind = 'scope';
+  printReceiptCanvas(buildScopeReceiptCanvas(), 'threshold', 'Open2C23T Oscilloscope Report');
+});
+document.getElementById('btnPrintDmmReceipt')?.addEventListener('click', () => {
+  lastPrinterPreviewKind = 'dmm';
+  printReceiptCanvas(buildDmmReceiptCanvas(), 'threshold', 'Open2C23T Multimeter Report');
+});
+document.getElementById('btnPrintGalleryReceipt')?.addEventListener('click', () => {
+  lastPrinterPreviewKind = 'gallery';
+  printReceiptCanvas(buildGalleryReceiptCanvas(), 'floyd-steinberg', 'Open2C23T Screenshot');
+});

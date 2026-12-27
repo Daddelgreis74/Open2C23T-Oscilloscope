@@ -924,32 +924,54 @@
       </div>
     </div>
 
-    <!-- THERMAL PRINTER MODAL -->
+    <!-- THERMAL & SYSTEM PRINTER MODAL -->
     <div class="fw-modal-backdrop" id="printerModal" hidden>
       <div class="fw-modal" role="dialog" aria-modal="true" aria-labelledby="printerModalTitle">
         <div class="fw-modal-header">
           <div>
-            <h3 id="printerModalTitle" data-i18n="printer.title">Bluetooth-Thermodrucker (58 mm)</h3>
-            <p class="fw-modal-subtitle" data-i18n="printer.subtitle">ESC/POS 384 Dots (z. B. YHK-MBP-32 / Denver MBP-32BK über Bluetooth-COM-Port)</p>
+            <h3 id="printerModalTitle" data-i18n="printer.title">Laborbericht drucken</h3>
+            <p class="fw-modal-subtitle" data-i18n="printer.subtitle">Standard-Drucker / PDF (A4) oder universelle ESC/POS-Thermodrucker (58 mm & 80 mm)</p>
           </div>
           <button class="fw-modal-close" id="btnClosePrinterModal" type="button" aria-label="Close">×</button>
         </div>
 
-        <div class="fw-channel-row">
-          <label class="fw-channel-label" for="selPrinterPort" data-i18n="printer.port_label">Drucker-Port</label>
-          <div style="display:flex; gap:8px; flex:1;">
-            <select class="fw-channel-select" id="selPrinterPort" style="flex:1;"></select>
-            <button class="btn-action secondary" id="btnRefreshPrinterPorts" type="button" data-i18n="printer.refresh">Neu laden</button>
-          </div>
+        <div class="printer-mode-tabs">
+          <button class="btn-action secondary active" id="btnPrinterModeSystem" type="button" data-i18n="printer.mode_system">Standard-Drucker / PDF (A4)</button>
+          <button class="btn-action secondary" id="btnPrinterModeThermal" type="button" data-i18n="printer.mode_thermal">Thermodrucker (58/80 mm)</button>
         </div>
 
-        <div class="fw-channel-row">
-          <label class="fw-channel-label" for="selPrinterDensity" data-i18n="printer.density_label">Druckstärke</label>
-          <select class="fw-channel-select" id="selPrinterDensity">
-            <option value="0" data-i18n="printer.density_light">Hell</option>
-            <option value="1" selected data-i18n="printer.density_medium">Mittel</option>
-            <option value="2" data-i18n="printer.density_dark">Dunkel</option>
-          </select>
+        <div id="printerSystemSection">
+          <p class="printer-hint" data-i18n="printer.hint_system">Funktioniert mit jedem installierten Drucker (HP, Epson, Canon, Brother, WLAN) sowie „Als PDF speichern“.</p>
+        </div>
+
+        <div id="printerThermalSection" hidden>
+          <p class="printer-hint" data-i18n="printer.hint_thermal">Universelles ESC/POS (58/80 mm, Bluetooth & USB). Eingehende Dummy-Ports werden automatisch ausgeblendet.</p>
+          <div class="fw-channel-row">
+            <label class="fw-channel-label" for="selPrinterPort" data-i18n="printer.port_label">Drucker-Port</label>
+            <div style="display:flex; gap:6px; flex:1;">
+              <select class="fw-channel-select" id="selPrinterPort" style="flex:1;"></select>
+              <button class="btn-action secondary" id="btnRefreshPrinterPorts" type="button" data-i18n="printer.refresh">Neu laden</button>
+              <button class="btn-action secondary" id="btnOpenBtSettings" type="button" data-i18n="printer.open_bt">Bluetooth öffnen</button>
+            </div>
+          </div>
+
+          <div style="display:grid; grid-template-columns: 1fr 1fr; gap:10px; margin-top:8px;">
+            <div class="fw-channel-row" style="margin-top:0;">
+              <label class="fw-channel-label" for="selPrinterWidth" data-i18n="printer.width_label">Papierbreite</label>
+              <select class="fw-channel-select" id="selPrinterWidth">
+                <option value="384" selected data-i18n="printer.width_58">58 mm (384 Dots)</option>
+                <option value="576" data-i18n="printer.width_80">80 mm (576 Dots)</option>
+              </select>
+            </div>
+            <div class="fw-channel-row" style="margin-top:0;">
+              <label class="fw-channel-label" for="selPrinterDensity" data-i18n="printer.density_label">Druckstärke</label>
+              <select class="fw-channel-select" id="selPrinterDensity">
+                <option value="1" selected data-i18n="printer.density_standard">Standard (Universal)</option>
+                <option value="0" data-i18n="printer.density_light">Hell (WalkPrint)</option>
+                <option value="2" data-i18n="printer.density_dark">Dunkel (WalkPrint)</option>
+              </select>
+            </div>
+          </div>
         </div>
 
         <div class="printer-preview-wrap">
@@ -959,8 +981,9 @@
         <div class="fw-validation-box" id="printerStatusBox" hidden></div>
 
         <div class="fw-modal-actions" style="flex-wrap:wrap;">
-          <button class="btn-action secondary" id="btnPrintScopeReceipt" type="button" data-i18n="printer.print_scope">Oszilloskop-Bon drucken</button>
-          <button class="btn-action secondary" id="btnPrintDmmReceipt" type="button" data-i18n="printer.print_dmm">Multimeter-Bon drucken</button>
+          <button class="btn-action secondary" id="btnPrintTestReceipt" type="button" data-i18n="printer.test_print" hidden>Testdruck</button>
+          <button class="btn-action secondary" id="btnPrintScopeReceipt" type="button" data-i18n="printer.print_scope">Oszilloskop drucken</button>
+          <button class="btn-action secondary" id="btnPrintDmmReceipt" type="button" data-i18n="printer.print_dmm">Multimeter drucken</button>
           <button class="btn-action primary" id="btnPrintGalleryReceipt" type="button" data-i18n="printer.print_gallery">Screenshot drucken</button>
         </div>
       </div>

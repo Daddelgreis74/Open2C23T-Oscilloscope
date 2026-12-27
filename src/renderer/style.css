@@ -2644,6 +2644,25 @@ body.light-theme select.btn-remote-key option {
   }
 }
 
+.printer-mode-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.printer-mode-tabs .btn-action.active {
+  background: rgba(56, 189, 248, 0.2);
+  border-color: #38bdf8;
+  color: #38bdf8;
+}
+
+.printer-hint {
+  margin: 0;
+  font-size: 12px;
+  color: var(--text-muted);
+  line-height: 1.4;
+}
+
 .printer-preview-wrap {
   display: flex;
   justify-content: center;

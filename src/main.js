@@ -298,6 +298,50 @@ ipcMain.handle('printer:list-ports', async () => {
   return await thermalPrinter.listPrinterPorts();
 });
 
+ipcMain.handle('printer:open-bt-settings', async () => {
+  if (process.platform === 'win32') {
+    await shell.openExternal('ms-settings:bluetooth');
+    return true;
+  }
+  return false;
+});
+
+ipcMain.handle('printer:system-print', async (_event, payload) => {
+  if (!payload || !payload.dataUrl) {
+    return { ok: false, error: 'Missing report image' };
+  }
+  let printWin = null;
+  try {
+    printWin = new BrowserWindow({
+      show: false,
+      webPreferences: {
+        nodeIntegration: false,
+        contextIsolation: true
+      }
+    });
+    const safeTitle = String(payload.title || 'Open2C23T Lab Report').replace(/[<>&"]/g, '');
+    const html = `<!doctype html><html><head><meta charset="utf-8"><title>${safeTitle}</title>
+      <style>
+        @page { size: A4 portrait; margin: 12mm; }
+        html, body { margin: 0; padding: 0; background: #fff; text-align: center; }
+        img { max-width: 100%; max-height: 265mm; height: auto; display: block; margin: 0 auto; }
+      </style></head><body><img src="${payload.dataUrl}" alt="${safeTitle}"></body></html>`;
+    await printWin.loadURL(`data:text/html;charset=utf-8,${encodeURIComponent(html)}`);
+    const result = await new Promise((resolve) => {
+      printWin.webContents.print({ silent: false, printBackground: true }, (success, failureReason) => {
+        resolve({ ok: Boolean(success), error: success ? undefined : failureReason });
+      });
+    });
+    return result;
+  } catch (err) {
+    return { ok: false, error: err && err.message ? err.message : String(err) };
+  } finally {
+    if (printWin && !printWin.isDestroyed()) {
+      printWin.close();
+    }
+  }
+});
+
 ipcMain.handle('printer:print-rgba', async (_event, payload) => {
   if (!payload || !payload.port || !payload.rgbaBase64 || !payload.width || !payload.height) {
     return { ok: false, error: 'Missing print payload' };

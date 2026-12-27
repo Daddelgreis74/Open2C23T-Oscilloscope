@@ -1,5 +1,6 @@
 'use strict';
 
+const { execFile } = require('child_process');
 const { SerialPort } = require('serialport');
 
 const CMD_INIT = Buffer.from([0x1B, 0x40]); // ESC @
@@ -39,7 +40,6 @@ function encodeRgbaToEscPos(rgbaBytes, width, height, options = {}) {
     const g = rgbaBytes[o + 1];
     const b = rgbaBytes[o + 2];
     const a = rgbaBytes[o + 3];
-    // Composite transparent pixels over white thermal paper
     if (a < 255) {
       const af = a / 255;
       const cr = Math.round(r * af + 255 * (1 - af));
@@ -104,33 +104,120 @@ function encodeRgbaToEscPos(rgbaBytes, width, height, options = {}) {
     }
   }
 
-  const parts = [setDensity(density), CMD_INIT, CMD_ALIGN_CENTER, rasterHeader, rasterData];
+  // Only emit WalkPrint-specific ESC #N density command when explicitly overridden (0 = Light, 2 = Dark).
+  // Density 1 (Universal Standard) emits 100% pure standard ESC/POS compatible with all brands.
+  const parts = [];
+  if (density === 0 || density === 2) {
+    parts.push(setDensity(density));
+  }
+  parts.push(CMD_INIT, CMD_ALIGN_CENTER, rasterHeader, rasterData);
   if (feedLines > 0) parts.push(feedPaper(feedLines));
   return Buffer.concat(parts);
 }
 
-function filterPrinterPorts(ports) {
+function parseRegBinaryUtf8(hexStr) {
+  if (!hexStr || typeof hexStr !== 'string') return '';
+  const clean = hexStr.replace(/[^0-9A-Fa-f]/g, '');
+  if (clean.length < 2 || clean.length % 2 !== 0) return '';
+  const buf = Buffer.from(clean, 'hex');
+  const zeroIdx = buf.indexOf(0);
+  const slice = zeroIdx >= 0 ? buf.subarray(0, zeroIdx) : buf;
+  return slice.toString('utf8').trim();
+}
+
+function parseBtPortMac(pnpId) {
+  const s = String(pnpId || '').toUpperCase();
+  if (!s.includes('BTHENUM') || !s.includes('00001101')) return null;
+  // Windows outgoing SPP format: ...&0&<12-hex-MAC>_C00000000
+  const m = s.match(/&([0-9A-F]{12})_C[0-9A-F]+/);
+  if (!m) return null;
+  const mac = m[1];
+  return { mac, incoming: mac === '000000000000' };
+}
+
+function parseBluetoothDevicesRegOutput(stdout) {
+  const map = {};
+  if (!stdout) return map;
+  let currentMac = null;
+  for (const rawLine of String(stdout).split(/\r?\n/)) {
+    const line = rawLine.trim();
+    const keyMatch = line.match(/\\Devices\\([0-9A-Fa-f]{12})\s*$/);
+    if (keyMatch) {
+      currentMac = keyMatch[1].toUpperCase();
+      continue;
+    }
+    if (currentMac) {
+      const valMatch = line.match(/^Name\s+REG_BINARY\s+([0-9A-Fa-f]+)\s*$/i);
+      if (valMatch) {
+        const decoded = parseRegBinaryUtf8(valMatch[1]);
+        if (decoded) map[currentMac] = decoded;
+      }
+    }
+  }
+  return map;
+}
+
+function readWindowsBluetoothDeviceNames() {
+  if (process.platform !== 'win32') return Promise.resolve({});
+  return new Promise((resolve) => {
+    execFile(
+      'reg.exe',
+      ['query', 'HKLM\\SYSTEM\\CurrentControlSet\\Services\\BTHPORT\\Parameters\\Devices', '/s', '/v', 'Name'],
+      { windowsHide: true, timeout: 4000 },
+      (err, stdout) => {
+        if (err) {
+          resolve({});
+          return;
+        }
+        resolve(parseBluetoothDevicesRegOutput(stdout));
+      }
+    );
+  });
+}
+
+function filterPrinterPorts(ports, btNamesByMac = {}) {
   if (!Array.isArray(ports)) return [];
-  return ports
-    .filter((p) => {
-      if (!p || !p.path) return false;
-      const vid = String(p.vendorId || '').toUpperCase();
-      const pid = String(p.productId || '').toUpperCase();
-      if (vid === '2E3C' && pid === '5720') return false;
-      return true;
-    })
-    .map((p) => {
+  const results = [];
+  for (const p of ports) {
+    if (!p || !p.path) continue;
+    const vid = String(p.vendorId || '').toUpperCase();
+    const pid = String(p.productId || '').toUpperCase();
+    // Always exclude the FNIRSI 2C23T USB-CDC port
+    if (vid === '2E3C' && pid === '5720') continue;
+
+    const btInfo = parseBtPortMac(p.pnpId);
+    // Hide useless Windows "Incoming" Bluetooth SPP dummy ports (000000000000 MAC)
+    if (btInfo && btInfo.incoming) continue;
+
+    let isBluetooth = false;
+    let label = '';
+    if (btInfo && !btInfo.incoming) {
+      isBluetooth = true;
+      const friendlyBtName = btNamesByMac[btInfo.mac];
+      label = friendlyBtName
+        ? `${p.path} — ${friendlyBtName} (Bluetooth)`
+        : `${p.path} — Bluetooth SPP (${btInfo.mac})`;
+    } else {
       const detail = String(p.friendlyName || p.manufacturer || p.pnpId || '').trim();
-      const label = detail && !detail.includes(p.path) ? `${p.path} — ${detail}` : (detail || p.path);
-      return { path: String(p.path), label };
-    })
-    .sort((a, b) => a.path.localeCompare(b.path, undefined, { numeric: true }));
+      label = detail && !detail.includes(p.path) ? `${p.path} — ${detail}` : (detail || p.path);
+    }
+
+    results.push({ path: String(p.path), label, isBluetooth });
+  }
+
+  return results.sort((a, b) => {
+    if (a.isBluetooth !== b.isBluetooth) return a.isBluetooth ? -1 : 1;
+    return a.path.localeCompare(b.path, undefined, { numeric: true });
+  });
 }
 
 async function listPrinterPorts() {
   try {
-    const ports = await SerialPort.list();
-    return { ok: true, ports: filterPrinterPorts(ports) };
+    const [ports, btNames] = await Promise.all([
+      SerialPort.list(),
+      readWindowsBluetoothDeviceNames()
+    ]);
+    return { ok: true, ports: filterPrinterPorts(ports, btNames) };
   } catch (err) {
     return { ok: false, ports: [], error: err && err.message ? err.message : String(err) };
   }
@@ -184,6 +271,9 @@ module.exports = {
   setDensity,
   feedPaper,
   encodeRgbaToEscPos,
+  parseRegBinaryUtf8,
+  parseBtPortMac,
+  parseBluetoothDevicesRegOutput,
   filterPrinterPorts,
   listPrinterPorts,
   sendToSerialPrinter
