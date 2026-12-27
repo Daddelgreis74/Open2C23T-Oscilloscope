@@ -4251,6 +4251,11 @@ document.getElementById('btnClosePrinterModal')?.addEventListener('click', () =>
   const modal = document.getElementById('printerModal');
   if (modal) modal.hidden = true;
 });
+document.getElementById('printerModal')?.addEventListener('click', (e) => {
+  if (e.target && e.target.id === 'printerModal') {
+    e.target.hidden = true;
+  }
+});
 document.getElementById('btnPrinterModeSystem')?.addEventListener('click', () => setPrinterMode('system'));
 document.getElementById('btnPrinterModeThermal')?.addEventListener('click', () => setPrinterMode('thermal'));
 document.getElementById('btnRefreshPrinterPorts')?.addEventListener('click', () => refreshPrinterPorts());

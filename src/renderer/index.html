@@ -925,15 +925,13 @@
     </div>
 
     <!-- THERMAL & SYSTEM PRINTER MODAL -->
-    <div class="fw-modal-backdrop" id="printerModal" hidden>
-      <div class="fw-modal" role="dialog" aria-modal="true" aria-labelledby="printerModalTitle">
+    <div class="modal-overlay" id="printerModal" hidden>
+      <div class="modal-box fw-modal-box printer-modal-box" role="dialog" aria-modal="true" aria-labelledby="printerModalTitle">
         <div class="fw-modal-header">
-          <div>
-            <h3 id="printerModalTitle" data-i18n="printer.title">Laborbericht drucken</h3>
-            <p class="fw-modal-subtitle" data-i18n="printer.subtitle">Standard-Drucker / PDF (A4) oder universelle ESC/POS-Thermodrucker (58 mm & 80 mm)</p>
-          </div>
-          <button class="fw-modal-close" id="btnClosePrinterModal" type="button" aria-label="Close">×</button>
+          <h3 id="printerModalTitle" data-i18n="printer.title">Laborbericht drucken</h3>
+          <button class="btn-subtle" id="btnClosePrinterModal" type="button" aria-label="Close">✕</button>
         </div>
+        <p class="fw-modal-subtitle" data-i18n="printer.subtitle">Standard-Drucker / PDF (A4) oder universelle ESC/POS-Thermodrucker (58 mm & 80 mm)</p>
 
         <div class="printer-mode-tabs">
           <button class="btn-action secondary active" id="btnPrinterModeSystem" type="button" data-i18n="printer.mode_system">Standard-Drucker / PDF (A4)</button>
@@ -944,26 +942,26 @@
           <p class="printer-hint" data-i18n="printer.hint_system">Funktioniert mit jedem installierten Drucker (HP, Epson, Canon, Brother, WLAN) sowie „Als PDF speichern“.</p>
         </div>
 
-        <div id="printerThermalSection" hidden>
+        <div id="printerThermalSection" class="printer-thermal-section" hidden>
           <p class="printer-hint" data-i18n="printer.hint_thermal">Universelles ESC/POS (58/80 mm, Bluetooth & USB). Eingehende Dummy-Ports werden automatisch ausgeblendet.</p>
-          <div class="fw-channel-row">
+          <div class="printer-field">
             <label class="fw-channel-label" for="selPrinterPort" data-i18n="printer.port_label">Drucker-Port</label>
-            <div style="display:flex; gap:6px; flex:1;">
-              <select class="fw-channel-select" id="selPrinterPort" style="flex:1;"></select>
+            <div style="display:flex; gap:6px; flex-wrap:wrap;">
+              <select class="fw-channel-select" id="selPrinterPort" style="flex:1; min-width:200px;"></select>
               <button class="btn-action secondary" id="btnRefreshPrinterPorts" type="button" data-i18n="printer.refresh">Neu laden</button>
               <button class="btn-action secondary" id="btnOpenBtSettings" type="button" data-i18n="printer.open_bt">Bluetooth öffnen</button>
             </div>
           </div>
 
-          <div style="display:grid; grid-template-columns: 1fr 1fr; gap:10px; margin-top:8px;">
-            <div class="fw-channel-row" style="margin-top:0;">
+          <div class="printer-options-grid">
+            <div class="printer-field">
               <label class="fw-channel-label" for="selPrinterWidth" data-i18n="printer.width_label">Papierbreite</label>
               <select class="fw-channel-select" id="selPrinterWidth">
                 <option value="384" selected data-i18n="printer.width_58">58 mm (384 Dots)</option>
                 <option value="576" data-i18n="printer.width_80">80 mm (576 Dots)</option>
               </select>
             </div>
-            <div class="fw-channel-row" style="margin-top:0;">
+            <div class="printer-field">
               <label class="fw-channel-label" for="selPrinterDensity" data-i18n="printer.density_label">Druckstärke</label>
               <select class="fw-channel-select" id="selPrinterDensity">
                 <option value="1" selected data-i18n="printer.density_standard">Standard (Universal)</option>
@@ -980,7 +978,7 @@
 
         <div class="fw-validation-box" id="printerStatusBox" hidden></div>
 
-        <div class="fw-modal-actions" style="flex-wrap:wrap;">
+        <div class="fw-modal-actions" style="flex-wrap:wrap; justify-content:flex-end;">
           <button class="btn-action secondary" id="btnPrintTestReceipt" type="button" data-i18n="printer.test_print" hidden>Testdruck</button>
           <button class="btn-action secondary" id="btnPrintScopeReceipt" type="button" data-i18n="printer.print_scope">Oszilloskop drucken</button>
           <button class="btn-action secondary" id="btnPrintDmmReceipt" type="button" data-i18n="printer.print_dmm">Multimeter drucken</button>

@@ -2644,6 +2644,13 @@ body.light-theme select.btn-remote-key option {
   }
 }
 
+.printer-modal-box {
+  width: 580px;
+  max-width: 92vw;
+  max-height: 90vh;
+  overflow-y: auto;
+}
+
 .printer-mode-tabs {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -2654,6 +2661,28 @@ body.light-theme select.btn-remote-key option {
   background: rgba(56, 189, 248, 0.2);
   border-color: #38bdf8;
   color: #38bdf8;
+}
+
+.printer-thermal-section {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.printer-thermal-section[hidden] {
+  display: none;
+}
+
+.printer-field {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.printer-options-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
 }
 
 .printer-hint {
@@ -2671,8 +2700,8 @@ body.light-theme select.btn-remote-key option {
   border-radius: 10px;
   background: rgba(2, 6, 23, 0.55);
   border: 1px solid var(--border-subtle);
-  overflow: auto;
-  max-height: 280px;
+  overflow: hidden;
+  max-height: 270px;
 }
 
 #printerPreviewCanvas {
@@ -2680,5 +2709,8 @@ body.light-theme select.btn-remote-key option {
   border-radius: 4px;
   box-shadow: 0 6px 22px rgba(0, 0, 0, 0.45);
   max-width: 100%;
+  max-height: 244px;
+  width: auto;
   height: auto;
+  display: block;
 }
