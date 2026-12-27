@@ -11,6 +11,7 @@ const thermalPrinter = require('./thermal_printer');
 const { createCsvSaveHandler } = require('./csv_export');
 
 let mainWindow = null;
+let printerWindow = null;
 let pollTimer = null;
 let previousStatusJson = '';
 
@@ -296,6 +297,65 @@ ipcMain.handle('updater:install', async (_event, asset) => {
 
 ipcMain.handle('printer:list-ports', async () => {
   return await thermalPrinter.listPrinterPorts();
+});
+
+ipcMain.handle('printer:open-window', (_event, opts = {}) => {
+  const kind = opts && typeof opts.kind === 'string' ? opts.kind : '';
+  if (printerWindow && !printerWindow.isDestroyed()) {
+    if (printerWindow.isMinimized()) printerWindow.restore();
+    printerWindow.show();
+    printerWindow.focus();
+    if (kind) {
+      printerWindow.webContents.send('printer:set-kind', kind);
+    }
+    return true;
+  }
+
+  printerWindow = new BrowserWindow({
+    parent: mainWindow || undefined,
+    width: 620,
+    height: 700,
+    minWidth: 500,
+    minHeight: 560,
+    show: false,
+    autoHideMenuBar: true,
+    backgroundColor: '#0f172a',
+    title: 'Open2C23T – Print',
+    icon: path.join(__dirname, '../build/icon.png'),
+    webPreferences: {
+      preload: path.join(__dirname, 'preload.js'),
+      nodeIntegration: false,
+      contextIsolation: true
+    }
+  });
+  printerWindow.setMenuBarVisibility(false);
+  printerWindow.once('ready-to-show', () => {
+    if (printerWindow && !printerWindow.isDestroyed()) {
+      printerWindow.show();
+      printerWindow.focus();
+    }
+  });
+  printerWindow.on('closed', () => {
+    printerWindow = null;
+  });
+  const filePath = path.join(__dirname, 'renderer', 'printer_window.html');
+  if (kind) {
+    printerWindow.loadFile(filePath, { query: { kind } });
+  } else {
+    printerWindow.loadFile(filePath);
+  }
+  return true;
+});
+
+ipcMain.handle('printer:get-snapshot', async () => {
+  if (!mainWindow || mainWindow.isDestroyed()) return null;
+  try {
+    return await mainWindow.webContents.executeJavaScript(
+      'window.__getPrinterSnapshot ? window.__getPrinterSnapshot() : null'
+    );
+  } catch (_err) {
+    return null;
+  }
 });
 
 ipcMain.handle('printer:open-bt-settings', async () => {
