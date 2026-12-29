@@ -174,8 +174,17 @@ class StudioViewModel(application: Application) : AndroidViewModel(application) 
     )
 
     init {
-        usbClient.register()
-        usbClient.connectBestDevice()
+        try {
+            usbClient.register()
+        } catch (_: Exception) {
+        }
+        viewModelScope.launch {
+            try {
+                usbClient.connectBestDevice()
+            } catch (e: Exception) {
+                _uiState.update { it.copy(connection = UsbConnectionState.Error(e.message ?: "USB init error")) }
+            }
+        }
         checkForUpdate(silent = true)
         viewModelScope.launch {
             thermalPrinter.connectionState.collect { pState ->
@@ -481,8 +490,14 @@ class StudioViewModel(application: Application) : AndroidViewModel(application) 
         _uiState.update { it.copy(language = lang) }
     }
 
-    fun connectUsb() {
-        usbClient.connectBestDevice()
+    fun connectUsb(device: android.hardware.usb.UsbDevice? = null) {
+        viewModelScope.launch {
+            try {
+                usbClient.connectBestDevice(device)
+            } catch (e: Exception) {
+                _uiState.update { it.copy(connection = UsbConnectionState.Error(e.message ?: "USB connect error")) }
+            }
+        }
     }
 
     fun disconnectUsb() {
@@ -736,6 +751,14 @@ class StudioViewModel(application: Application) : AndroidViewModel(application) 
     }
 
     private fun handleTelemetryLine(line: String) {
+        try {
+            handleTelemetryLineUnsafe(line)
+        } catch (_: Exception) {
+            // Ignore malformed serial telemetry frames instead of crashing
+        }
+    }
+
+    private fun handleTelemetryLineUnsafe(line: String) {
         val event = OpenScopeProtocol.parseLine(line) ?: return
         val now = nowMs()
         val msSinceExplicit = if (lastExplicitModeAtMs == 0L) Long.MAX_VALUE else (now - lastExplicitModeAtMs)

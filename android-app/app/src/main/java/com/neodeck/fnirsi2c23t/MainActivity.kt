@@ -3,9 +3,12 @@ package com.neodeck.fnirsi2c23t
 import android.Manifest
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.hardware.usb.UsbDevice
+import android.hardware.usb.UsbManager
 import android.os.Build
 import android.os.Bundle
 import android.view.WindowManager
+import androidx.core.content.IntentCompat
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
@@ -19,6 +22,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -28,8 +32,10 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -50,6 +56,9 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.NavigationRail
 import androidx.compose.material3.NavigationRailItem
 import androidx.compose.material3.NavigationRailItemDefaults
@@ -101,6 +110,7 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         applyImmersiveFullscreen()
+        extractUsbDevice(intent)?.let { viewModel.connectUsb(it) }
         setContent {
             FnirsiLabTheme {
                 val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -126,15 +136,29 @@ class MainActivity : ComponentActivity() {
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
-        viewModel.connectUsb()
+        setIntent(intent)
+        viewModel.connectUsb(extractUsbDevice(intent))
+    }
+
+    private fun extractUsbDevice(intent: Intent?): UsbDevice? {
+        if (intent == null) return null
+        return try {
+            IntentCompat.getParcelableExtra(intent, UsbManager.EXTRA_DEVICE, UsbDevice::class.java)
+        } catch (_: Exception) {
+            null
+        }
     }
 
     private fun applyImmersiveFullscreen() {
-        WindowCompat.setDecorFitsSystemWindows(window, false)
-        val controller = WindowCompat.getInsetsController(window, window.decorView)
-        controller.systemBarsBehavior =
-            WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
-        controller.hide(WindowInsetsCompat.Type.systemBars())
+        try {
+            WindowCompat.setDecorFitsSystemWindows(window, false)
+            val controller = WindowCompat.getInsetsController(window, window.decorView)
+            controller.systemBarsBehavior =
+                WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+            controller.hide(WindowInsetsCompat.Type.systemBars())
+        } catch (_: Exception) {
+            // Ignore system bar controller issues on specific OEM ROMs
+        }
     }
 }
 
@@ -146,144 +170,450 @@ private fun StudioTabletShell(
 ) {
     val strings = AppStringsProvider.forLanguage(state.language)
     var showRemotePanel by rememberSaveable { mutableStateOf(true) }
+    var compactRemoteSelected by rememberSaveable { mutableStateOf(false) }
 
-    Column(
+    BoxWithConstraints(
         modifier = Modifier
             .fillMaxSize()
-            .background(LabColors.Bg)
-            .displayCutoutPadding(),
+            .background(LabColors.Bg),
     ) {
-        TopLabBar(
-            state = state,
-            strings = strings,
-            onOpenUpdate = viewModel::openUpdateDialog,
-            onOpenPrinter = viewModel::openPrinterDialog,
-            onConnect = viewModel::connectUsb,
-            onDisconnect = viewModel::disconnectUsb,
-            onCloseApp = onCloseApp,
-        )
+        val isCompact = maxWidth < 720.dp
 
-        if (state.printer.dialogOpen) {
-            ThermalPrinterDialog(
-                state = state.printer,
-                strings = strings,
-                onDismiss = viewModel::closePrinterDialog,
-                onRefresh = viewModel::refreshPairedPrinters,
-                onConnect = viewModel::connectPrinter,
-                onDisconnect = viewModel::disconnectPrinter,
-                onSetDensity = viewModel::setPrinterDensity,
-                onSetPaperWidth = viewModel::setPrinterPaperWidth,
-                onPrintTest = viewModel::printTestReceipt,
-                onPrintScope = viewModel::printScopeReceipt,
-                onPrintDmm = viewModel::printDmmReceipt,
-                onRenderScopePdf = viewModel::renderScopeForSystemPrint,
-                onRenderDmmPdf = viewModel::renderDmmForSystemPrint,
-            )
-        }
-
-        if (state.update.dialogOpen) {
-            UpdateDialog(
-                state = state.update,
-                strings = strings,
-                onDismiss = viewModel::closeUpdateDialog,
-                onCheckNow = { viewModel.checkForUpdate(silent = false) },
-                onDownloadInstall = viewModel::downloadAndInstallUpdate,
-            )
-        }
-
-        Row(modifier = Modifier.fillMaxSize()) {
-            NavigationRail(
-                containerColor = LabColors.Surface,
-                modifier = Modifier.fillMaxHeight(),
-            ) {
-                Spacer(Modifier.height(12.dp))
-                NavigationRailItem(
-                    selected = state.selectedTab == InstrumentTab.DMM,
-                    onClick = { viewModel.selectTab(InstrumentTab.DMM) },
-                    icon = { Icon(Icons.Default.ElectricBolt, contentDescription = strings.navDmm) },
-                    label = { Text(strings.navDmm) },
-                    colors = railItemColors(),
-                )
-                NavigationRailItem(
-                    selected = state.selectedTab == InstrumentTab.SCOPE,
-                    onClick = { viewModel.selectTab(InstrumentTab.SCOPE) },
-                    icon = { Icon(Icons.AutoMirrored.Filled.ShowChart, contentDescription = strings.navScope) },
-                    label = { Text(strings.navScope) },
-                    colors = railItemColors(),
-                )
-                NavigationRailItem(
-                    selected = state.selectedTab == InstrumentTab.GENERATOR,
-                    onClick = { viewModel.selectTab(InstrumentTab.GENERATOR) },
-                    icon = { Icon(Icons.Default.Waves, contentDescription = strings.navGen) },
-                    label = { Text(strings.navGen) },
-                    colors = railItemColors(),
-                )
-                NavigationRailItem(
-                    selected = showRemotePanel,
-                    onClick = { showRemotePanel = !showRemotePanel },
-                    icon = { Icon(Icons.Default.SettingsRemote, contentDescription = strings.navRemote) },
-                    label = { Text(strings.navRemote) },
-                    colors = railItemColors(),
-                )
-                Spacer(Modifier.weight(1f))
-                LanguageSwitcher(
-                    current = state.language,
-                    onSelect = viewModel::setLanguage,
-                )
-                Spacer(Modifier.height(10.dp))
-            }
-
-            AnimatedVisibility(visible = showRemotePanel) {
-                MiniDevicePanel(
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .then(
+                    if (isCompact) {
+                        Modifier.statusBarsPadding().navigationBarsPadding().displayCutoutPadding()
+                    } else {
+                        Modifier.displayCutoutPadding()
+                    }
+                ),
+        ) {
+            if (isCompact) {
+                CompactTopBar(
                     state = state,
                     strings = strings,
-                    onKey = viewModel::sendScopeKey,
-                    onScreenshot = viewModel::triggerScreenshot,
-                    onOpenSettings = viewModel::openDeviceSettings,
-                    onCollapse = { showRemotePanel = false },
+                    onOpenUpdate = viewModel::openUpdateDialog,
+                    onOpenPrinter = viewModel::openPrinterDialog,
+                    onCycleLanguage = {
+                        val entries = AppLanguage.entries
+                        val next = entries[(entries.indexOf(state.language) + 1) % entries.size]
+                        viewModel.setLanguage(next)
+                    },
+                    onConnect = { viewModel.connectUsb() },
+                    onDisconnect = viewModel::disconnectUsb,
+                    onCloseApp = onCloseApp,
+                )
+            } else {
+                TopLabBar(
+                    state = state,
+                    strings = strings,
+                    onOpenUpdate = viewModel::openUpdateDialog,
+                    onOpenPrinter = viewModel::openPrinterDialog,
+                    onConnect = { viewModel.connectUsb() },
+                    onDisconnect = viewModel::disconnectUsb,
+                    onCloseApp = onCloseApp,
                 )
             }
 
-            Box(modifier = Modifier.weight(1f).fillMaxHeight()) {
-                when (state.selectedTab) {
-                    InstrumentTab.DMM -> DmmTabletScreen(
-                        state = state.dmm,
-                        strings = strings,
-                        onSelectFunction = viewModel::selectDmmFunction,
-                        onToggleHold = viewModel::toggleHold,
-                        onToggleRel = viewModel::toggleRel,
-                        onToggleRange = viewModel::toggleAutoRange,
-                        onToggleBuzzer = viewModel::toggleBuzzer,
-                        onResetStats = viewModel::resetDmmStats,
-                    )
+            if (state.printer.dialogOpen) {
+                ThermalPrinterDialog(
+                    state = state.printer,
+                    strings = strings,
+                    onDismiss = viewModel::closePrinterDialog,
+                    onRefresh = viewModel::refreshPairedPrinters,
+                    onConnect = viewModel::connectPrinter,
+                    onDisconnect = viewModel::disconnectPrinter,
+                    onSetDensity = viewModel::setPrinterDensity,
+                    onSetPaperWidth = viewModel::setPrinterPaperWidth,
+                    onPrintTest = viewModel::printTestReceipt,
+                    onPrintScope = viewModel::printScopeReceipt,
+                    onPrintDmm = viewModel::printDmmReceipt,
+                    onRenderScopePdf = viewModel::renderScopeForSystemPrint,
+                    onRenderDmmPdf = viewModel::renderDmmForSystemPrint,
+                )
+            }
 
-                    InstrumentTab.SCOPE -> ScopeTabletScreen(
-                        state = state.scope,
-                        strings = strings,
-                        onKey = viewModel::sendScopeKey,
-                        onScreenshot = viewModel::triggerScreenshot,
-                        onSetShowCh1 = viewModel::setScopeShowCh1,
-                        onSetShowCh2 = viewModel::setScopeShowCh2,
-                        onSetCh1Offset = viewModel::setScopeCh1Offset,
-                        onSetCh2Offset = viewModel::setScopeCh2Offset,
-                        onSetXOffset = viewModel::setScopeXOffset,
-                        onSetXZoom = viewModel::setScopeXZoom,
-                        onResetView = viewModel::resetScopeView,
-                        onSetTrigger = viewModel::setScopeTrigger,
-                        onToggleCoupling = viewModel::toggleScopeCoupling,
-                        onOpenSettings = viewModel::openDeviceSettings,
-                    )
+            if (state.update.dialogOpen) {
+                UpdateDialog(
+                    state = state.update,
+                    strings = strings,
+                    onDismiss = viewModel::closeUpdateDialog,
+                    onCheckNow = { viewModel.checkForUpdate(silent = false) },
+                    onDownloadInstall = viewModel::downloadAndInstallUpdate,
+                )
+            }
 
-                    InstrumentTab.GENERATOR -> GeneratorTabletScreen(
-                        state = state.generator,
-                        strings = strings,
-                        onToggleRun = viewModel::setGeneratorRunning,
-                        onSelectWave = viewModel::setGeneratorWave,
-                        onSetFrequency = viewModel::setGeneratorFrequency,
-                        onSetAmplitude = viewModel::setGeneratorAmplitude,
-                        onSetDuty = viewModel::setGeneratorDuty,
-                        onSetSweep = viewModel::setGeneratorSweep,
-                        onSetFm = viewModel::setGeneratorFm,
+            if (isCompact) {
+                Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
+                    if (compactRemoteSelected) {
+                        MiniDevicePanel(
+                            state = state,
+                            strings = strings,
+                            onKey = viewModel::sendScopeKey,
+                            onScreenshot = viewModel::triggerScreenshot,
+                            onOpenSettings = viewModel::openDeviceSettings,
+                            onCollapse = { compactRemoteSelected = false },
+                            fullWidth = true,
+                        )
+                    } else {
+                        when (state.selectedTab) {
+                            InstrumentTab.DMM -> DmmTabletScreen(
+                                state = state.dmm,
+                                strings = strings,
+                                onSelectFunction = viewModel::selectDmmFunction,
+                                onToggleHold = viewModel::toggleHold,
+                                onToggleRel = viewModel::toggleRel,
+                                onToggleRange = viewModel::toggleAutoRange,
+                                onToggleBuzzer = viewModel::toggleBuzzer,
+                                onResetStats = viewModel::resetDmmStats,
+                                isCompact = true,
+                            )
+
+                            InstrumentTab.SCOPE -> ScopeTabletScreen(
+                                state = state.scope,
+                                strings = strings,
+                                onKey = viewModel::sendScopeKey,
+                                onScreenshot = viewModel::triggerScreenshot,
+                                onSetShowCh1 = viewModel::setScopeShowCh1,
+                                onSetShowCh2 = viewModel::setScopeShowCh2,
+                                onSetCh1Offset = viewModel::setScopeCh1Offset,
+                                onSetCh2Offset = viewModel::setScopeCh2Offset,
+                                onSetXOffset = viewModel::setScopeXOffset,
+                                onSetXZoom = viewModel::setScopeXZoom,
+                                onResetView = viewModel::resetScopeView,
+                                onSetTrigger = viewModel::setScopeTrigger,
+                                onToggleCoupling = viewModel::toggleScopeCoupling,
+                                onOpenSettings = viewModel::openDeviceSettings,
+                                isCompact = true,
+                            )
+
+                            InstrumentTab.GENERATOR -> GeneratorTabletScreen(
+                                state = state.generator,
+                                strings = strings,
+                                onToggleRun = viewModel::setGeneratorRunning,
+                                onSelectWave = viewModel::setGeneratorWave,
+                                onSetFrequency = viewModel::setGeneratorFrequency,
+                                onSetAmplitude = viewModel::setGeneratorAmplitude,
+                                onSetDuty = viewModel::setGeneratorDuty,
+                                onSetSweep = viewModel::setGeneratorSweep,
+                                onSetFm = viewModel::setGeneratorFm,
+                                isCompact = true,
+                            )
+                        }
+                    }
+                }
+
+                NavigationBar(
+                    containerColor = LabColors.Surface,
+                    tonalElevation = 0.dp,
+                ) {
+                    NavigationBarItem(
+                        selected = !compactRemoteSelected && state.selectedTab == InstrumentTab.DMM,
+                        onClick = {
+                            compactRemoteSelected = false
+                            viewModel.selectTab(InstrumentTab.DMM)
+                        },
+                        icon = { Icon(Icons.Default.ElectricBolt, contentDescription = strings.navDmm) },
+                        label = { Text(strings.navDmm, maxLines = 1) },
+                        colors = navBarItemColors(),
+                    )
+                    NavigationBarItem(
+                        selected = !compactRemoteSelected && state.selectedTab == InstrumentTab.SCOPE,
+                        onClick = {
+                            compactRemoteSelected = false
+                            viewModel.selectTab(InstrumentTab.SCOPE)
+                        },
+                        icon = { Icon(Icons.AutoMirrored.Filled.ShowChart, contentDescription = strings.navScope) },
+                        label = { Text(strings.navScope, maxLines = 1) },
+                        colors = navBarItemColors(),
+                    )
+                    NavigationBarItem(
+                        selected = !compactRemoteSelected && state.selectedTab == InstrumentTab.GENERATOR,
+                        onClick = {
+                            compactRemoteSelected = false
+                            viewModel.selectTab(InstrumentTab.GENERATOR)
+                        },
+                        icon = { Icon(Icons.Default.Waves, contentDescription = strings.navGen) },
+                        label = { Text(strings.navGen, maxLines = 1) },
+                        colors = navBarItemColors(),
+                    )
+                    NavigationBarItem(
+                        selected = compactRemoteSelected,
+                        onClick = { compactRemoteSelected = true },
+                        icon = { Icon(Icons.Default.SettingsRemote, contentDescription = strings.navRemote) },
+                        label = { Text(strings.navRemote, maxLines = 1) },
+                        colors = navBarItemColors(),
+                    )
+                }
+            } else {
+                Row(modifier = Modifier.fillMaxSize()) {
+                    NavigationRail(
+                        containerColor = LabColors.Surface,
+                        modifier = Modifier.fillMaxHeight(),
+                    ) {
+                        Spacer(Modifier.height(12.dp))
+                        NavigationRailItem(
+                            selected = state.selectedTab == InstrumentTab.DMM,
+                            onClick = { viewModel.selectTab(InstrumentTab.DMM) },
+                            icon = { Icon(Icons.Default.ElectricBolt, contentDescription = strings.navDmm) },
+                            label = { Text(strings.navDmm) },
+                            colors = railItemColors(),
+                        )
+                        NavigationRailItem(
+                            selected = state.selectedTab == InstrumentTab.SCOPE,
+                            onClick = { viewModel.selectTab(InstrumentTab.SCOPE) },
+                            icon = { Icon(Icons.AutoMirrored.Filled.ShowChart, contentDescription = strings.navScope) },
+                            label = { Text(strings.navScope) },
+                            colors = railItemColors(),
+                        )
+                        NavigationRailItem(
+                            selected = state.selectedTab == InstrumentTab.GENERATOR,
+                            onClick = { viewModel.selectTab(InstrumentTab.GENERATOR) },
+                            icon = { Icon(Icons.Default.Waves, contentDescription = strings.navGen) },
+                            label = { Text(strings.navGen) },
+                            colors = railItemColors(),
+                        )
+                        NavigationRailItem(
+                            selected = showRemotePanel,
+                            onClick = { showRemotePanel = !showRemotePanel },
+                            icon = { Icon(Icons.Default.SettingsRemote, contentDescription = strings.navRemote) },
+                            label = { Text(strings.navRemote) },
+                            colors = railItemColors(),
+                        )
+                        Spacer(Modifier.weight(1f))
+                        LanguageSwitcher(
+                            current = state.language,
+                            onSelect = viewModel::setLanguage,
+                        )
+                        Spacer(Modifier.height(10.dp))
+                    }
+
+                    AnimatedVisibility(visible = showRemotePanel) {
+                        MiniDevicePanel(
+                            state = state,
+                            strings = strings,
+                            onKey = viewModel::sendScopeKey,
+                            onScreenshot = viewModel::triggerScreenshot,
+                            onOpenSettings = viewModel::openDeviceSettings,
+                            onCollapse = { showRemotePanel = false },
+                        )
+                    }
+
+                    Box(modifier = Modifier.weight(1f).fillMaxHeight()) {
+                        when (state.selectedTab) {
+                            InstrumentTab.DMM -> DmmTabletScreen(
+                                state = state.dmm,
+                                strings = strings,
+                                onSelectFunction = viewModel::selectDmmFunction,
+                                onToggleHold = viewModel::toggleHold,
+                                onToggleRel = viewModel::toggleRel,
+                                onToggleRange = viewModel::toggleAutoRange,
+                                onToggleBuzzer = viewModel::toggleBuzzer,
+                                onResetStats = viewModel::resetDmmStats,
+                            )
+
+                            InstrumentTab.SCOPE -> ScopeTabletScreen(
+                                state = state.scope,
+                                strings = strings,
+                                onKey = viewModel::sendScopeKey,
+                                onScreenshot = viewModel::triggerScreenshot,
+                                onSetShowCh1 = viewModel::setScopeShowCh1,
+                                onSetShowCh2 = viewModel::setScopeShowCh2,
+                                onSetCh1Offset = viewModel::setScopeCh1Offset,
+                                onSetCh2Offset = viewModel::setScopeCh2Offset,
+                                onSetXOffset = viewModel::setScopeXOffset,
+                                onSetXZoom = viewModel::setScopeXZoom,
+                                onResetView = viewModel::resetScopeView,
+                                onSetTrigger = viewModel::setScopeTrigger,
+                                onToggleCoupling = viewModel::toggleScopeCoupling,
+                                onOpenSettings = viewModel::openDeviceSettings,
+                            )
+
+                            InstrumentTab.GENERATOR -> GeneratorTabletScreen(
+                                state = state.generator,
+                                strings = strings,
+                                onToggleRun = viewModel::setGeneratorRunning,
+                                onSelectWave = viewModel::setGeneratorWave,
+                                onSetFrequency = viewModel::setGeneratorFrequency,
+                                onSetAmplitude = viewModel::setGeneratorAmplitude,
+                                onSetDuty = viewModel::setGeneratorDuty,
+                                onSetSweep = viewModel::setGeneratorSweep,
+                                onSetFm = viewModel::setGeneratorFm,
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun CompactTopBar(
+    state: StudioUiState,
+    strings: AppStrings,
+    onOpenUpdate: () -> Unit,
+    onOpenPrinter: () -> Unit,
+    onCycleLanguage: () -> Unit,
+    onConnect: () -> Unit,
+    onDisconnect: () -> Unit,
+    onCloseApp: () -> Unit,
+) {
+    Surface(
+        color = LabColors.Surface,
+        border = BorderStroke(1.dp, LabColors.Border),
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 12.dp, vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween,
+            ) {
+                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text(
+                        text = "OPEN2C23T",
+                        color = LabColors.Cyan,
+                        fontSize = 15.sp,
+                        fontWeight = FontWeight.Bold,
+                        letterSpacing = 0.8.sp,
+                        maxLines = 1,
+                    )
+                    Text(
+                        text = buildString {
+                            append("v${BuildConfig.VERSION_NAME}")
+                            if (state.firmwareVersion.isNotEmpty()) {
+                                append(" · FW ${state.firmwareVersion}")
+                            }
+                        },
+                        color = if (state.firmwareVersion.isNotEmpty()) LabColors.Green else LabColors.TextMuted,
+                        fontSize = 10.sp,
+                        fontFamily = FontFamily.Monospace,
+                        maxLines = 1,
+                    )
+                }
+
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    val printerConnected = state.printer.connection is PrinterConnectionState.Connected
+                    IconButton(
+                        onClick = onOpenPrinter,
+                        colors = IconButtonDefaults.iconButtonColors(
+                            containerColor = if (printerConnected) LabColors.Green.copy(alpha = 0.16f) else LabColors.SurfaceAlt,
+                            contentColor = if (printerConnected) LabColors.Green else LabColors.TextPrimary,
+                        ),
+                        modifier = Modifier.size(34.dp),
+                    ) {
+                        Icon(Icons.Default.Print, contentDescription = strings.printerBtn, modifier = Modifier.size(18.dp))
+                    }
+
+                    val hasUpdate = state.update.available != null
+                    IconButton(
+                        onClick = onOpenUpdate,
+                        colors = IconButtonDefaults.iconButtonColors(
+                            containerColor = if (hasUpdate) LabColors.Green.copy(alpha = 0.16f) else LabColors.SurfaceAlt,
+                            contentColor = if (hasUpdate) LabColors.Green else LabColors.TextPrimary,
+                        ),
+                        modifier = Modifier.size(34.dp),
+                    ) {
+                        Icon(Icons.Default.SystemUpdate, contentDescription = strings.updateBtn, modifier = Modifier.size(18.dp))
+                    }
+
+                    Surface(
+                        shape = RoundedCornerShape(8.dp),
+                        color = LabColors.SurfaceAlt,
+                        border = BorderStroke(1.dp, LabColors.Border),
+                        modifier = Modifier
+                            .height(34.dp)
+                            .clickable(onClick = onCycleLanguage),
+                    ) {
+                        Box(
+                            contentAlignment = Alignment.Center,
+                            modifier = Modifier.padding(horizontal = 9.dp),
+                        ) {
+                            Text(
+                                text = state.language.badge,
+                                color = LabColors.Cyan,
+                                fontSize = 11.sp,
+                                fontFamily = FontFamily.Monospace,
+                                fontWeight = FontWeight.Bold,
+                            )
+                        }
+                    }
+
+                    IconButton(
+                        onClick = onCloseApp,
+                        colors = IconButtonDefaults.iconButtonColors(
+                            containerColor = LabColors.Red.copy(alpha = 0.18f),
+                            contentColor = LabColors.Red,
+                        ),
+                        modifier = Modifier.size(34.dp),
+                    ) {
+                        Icon(Icons.Default.Close, contentDescription = strings.closeApp, modifier = Modifier.size(18.dp))
+                    }
+                }
+            }
+
+            val (statusLabel, statusColor) = when (val c = state.connection) {
+                is UsbConnectionState.Connected -> c.deviceName to LabColors.Green
+                is UsbConnectionState.RequestingPermission -> strings.usbRequestingPermission to LabColors.Amber
+                is UsbConnectionState.Error -> c.message to LabColors.Red
+                UsbConnectionState.Disconnected -> strings.usbDisconnected to LabColors.TextMuted
+            }
+            val connected = state.connection is UsbConnectionState.Connected
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Surface(
+                    shape = RoundedCornerShape(8.dp),
+                    color = LabColors.SurfaceAlt,
+                    border = BorderStroke(1.dp, statusColor.copy(alpha = 0.45f)),
+                    modifier = Modifier.weight(1f).height(34.dp),
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        Icon(Icons.Default.Usb, contentDescription = null, tint = statusColor, modifier = Modifier.size(15.dp))
+                        Text(
+                            text = statusLabel,
+                            color = statusColor,
+                            fontSize = 11.sp,
+                            fontFamily = FontFamily.Monospace,
+                            fontWeight = FontWeight.SemiBold,
+                            maxLines = 1,
+                        )
+                    }
+                }
+
+                Button(
+                    onClick = if (connected) onDisconnect else onConnect,
+                    shape = RoundedCornerShape(8.dp),
+                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 0.dp),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = if (connected) LabColors.Red else LabColors.Green,
+                        contentColor = Color.White,
+                    ),
+                    modifier = Modifier.height(34.dp),
+                ) {
+                    Text(
+                        text = if (connected) strings.usbDisconnect else strings.usbConnect,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 12.sp,
+                        maxLines = 1,
                     )
                 }
             }
@@ -904,6 +1234,15 @@ private fun ThermalPrinterDialog(
 
 @Composable
 private fun railItemColors() = NavigationRailItemDefaults.colors(
+    selectedIconColor = LabColors.Cyan,
+    selectedTextColor = LabColors.Cyan,
+    indicatorColor = LabColors.Cyan.copy(alpha = 0.18f),
+    unselectedIconColor = LabColors.TextMuted,
+    unselectedTextColor = LabColors.TextMuted,
+)
+
+@Composable
+private fun navBarItemColors() = NavigationBarItemDefaults.colors(
     selectedIconColor = LabColors.Cyan,
     selectedTextColor = LabColors.Cyan,
     indicatorColor = LabColors.Cyan.copy(alpha = 0.18f),

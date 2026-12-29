@@ -3,9 +3,11 @@ package com.neodeck.fnirsi2c23t.ui.screens
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -38,6 +40,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.neodeck.fnirsi2c23t.i18n.AppStrings
@@ -68,31 +71,109 @@ fun ScopeTabletScreen(
     onSetTrigger: (Int, Int, Int) -> Unit,
     onToggleCoupling: (Int) -> Unit,
     onOpenSettings: () -> Unit,
+    isCompact: Boolean = false,
 ) {
+    if (isCompact) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .padding(12.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            ScopeDisplayCard(
+                state = state,
+                strings = strings,
+                compact = true,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(310.dp),
+            )
+            ScopeControlsCard(
+                state = state,
+                strings = strings,
+                onKey = onKey,
+                onScreenshot = onScreenshot,
+                onSetShowCh1 = onSetShowCh1,
+                onSetShowCh2 = onSetShowCh2,
+                onSetCh1Offset = onSetCh1Offset,
+                onSetCh2Offset = onSetCh2Offset,
+                onSetXOffset = onSetXOffset,
+                onSetXZoom = onSetXZoom,
+                onResetView = onResetView,
+                onSetTrigger = onSetTrigger,
+                onToggleCoupling = onToggleCoupling,
+                onOpenSettings = onOpenSettings,
+                scrollable = false,
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
+        return
+    }
+
     Row(
         modifier = Modifier
             .fillMaxSize()
             .padding(16.dp),
         horizontalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        // Left: 12x8 Oscilloscope canvas + telemetry strip
-        Card(
+        ScopeDisplayCard(
+            state = state,
+            strings = strings,
+            compact = false,
             modifier = Modifier
                 .weight(2.3f)
                 .fillMaxHeight(),
-            shape = RoundedCornerShape(16.dp),
+        )
+        ScopeControlsCard(
+            state = state,
+            strings = strings,
+            onKey = onKey,
+            onScreenshot = onScreenshot,
+            onSetShowCh1 = onSetShowCh1,
+            onSetShowCh2 = onSetShowCh2,
+            onSetCh1Offset = onSetCh1Offset,
+            onSetCh2Offset = onSetCh2Offset,
+            onSetXOffset = onSetXOffset,
+            onSetXZoom = onSetXZoom,
+            onResetView = onResetView,
+            onSetTrigger = onSetTrigger,
+            onToggleCoupling = onToggleCoupling,
+            onOpenSettings = onOpenSettings,
+            scrollable = true,
+            modifier = Modifier
+                .weight(1.05f)
+                .fillMaxHeight(),
+        )
+    }
+}
+
+@Composable
+private fun ScopeDisplayCard(
+    state: ScopeUiState,
+    strings: AppStrings,
+    compact: Boolean,
+    modifier: Modifier = Modifier,
+) {
+        Card(
+            modifier = modifier,
+            shape = RoundedCornerShape(if (compact) 14.dp else 16.dp),
             colors = CardDefaults.cardColors(containerColor = LabColors.Surface),
             border = BorderStroke(1.dp, LabColors.Border),
         ) {
             Column(
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(14.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
+                    .padding(if (compact) 10.dp else 14.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
+                    modifier = if (compact) {
+                        Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())
+                    } else {
+                        Modifier.fillMaxWidth()
+                    },
+                    horizontalArrangement = if (compact) Arrangement.spacedBy(14.dp) else Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     ScopeMetricPill("TB", state.timebase, LabColors.TextPrimary)
@@ -178,27 +259,43 @@ fun ScopeTabletScreen(
                             text = strings.scopeWaiting,
                             color = LabColors.TextMuted,
                             fontFamily = FontFamily.Monospace,
+                            fontSize = if (compact) 12.sp else 14.sp,
                             modifier = Modifier.align(Alignment.Center),
                         )
                     }
                 }
             }
         }
+}
 
-        // Right: Scrollable touch controls & Y/X offsets
+@Composable
+private fun ScopeControlsCard(
+    state: ScopeUiState,
+    strings: AppStrings,
+    onKey: (String) -> Unit,
+    onScreenshot: () -> Unit,
+    onSetShowCh1: (Boolean) -> Unit,
+    onSetShowCh2: (Boolean) -> Unit,
+    onSetCh1Offset: (Float) -> Unit,
+    onSetCh2Offset: (Float) -> Unit,
+    onSetXOffset: (Float) -> Unit,
+    onSetXZoom: (Float) -> Unit,
+    onResetView: () -> Unit,
+    onSetTrigger: (Int, Int, Int) -> Unit,
+    onToggleCoupling: (Int) -> Unit,
+    onOpenSettings: () -> Unit,
+    scrollable: Boolean,
+    modifier: Modifier = Modifier,
+) {
         Card(
-            modifier = Modifier
-                .weight(1.05f)
-                .fillMaxHeight(),
+            modifier = modifier,
             shape = RoundedCornerShape(16.dp),
             colors = CardDefaults.cardColors(containerColor = LabColors.Surface),
             border = BorderStroke(1.dp, LabColors.Border),
         ) {
             Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .verticalScroll(rememberScrollState())
-                    .padding(16.dp),
+                modifier = (if (scrollable) Modifier.fillMaxSize().verticalScroll(rememberScrollState()) else Modifier.fillMaxWidth())
+                    .padding(14.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 Text(
@@ -215,6 +312,7 @@ fun ScopeTabletScreen(
                         modifier = Modifier
                             .weight(1f)
                             .height(48.dp),
+                        contentPadding = PaddingValues(horizontal = 6.dp),
                         shape = RoundedCornerShape(10.dp),
                         colors = ButtonDefaults.buttonColors(
                             containerColor = if (state.running) LabColors.Red else LabColors.Green,
@@ -225,6 +323,8 @@ fun ScopeTabletScreen(
                             text = if (state.running) strings.scopeStopHold else strings.scopeRunLive,
                             fontSize = 12.sp,
                             fontWeight = FontWeight.Bold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
                         )
                     }
 
@@ -233,6 +333,7 @@ fun ScopeTabletScreen(
                         modifier = Modifier
                             .weight(1f)
                             .height(48.dp),
+                        contentPadding = PaddingValues(horizontal = 6.dp),
                         shape = RoundedCornerShape(10.dp),
                         colors = ButtonDefaults.buttonColors(
                             containerColor = LabColors.Cyan.copy(alpha = 0.2f),
@@ -240,7 +341,7 @@ fun ScopeTabletScreen(
                         ),
                         border = BorderStroke(1.dp, LabColors.Cyan),
                     ) {
-                        Text(strings.scopeAutoSetup, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                        Text(strings.scopeAutoSetup, fontSize = 12.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                 }
 
@@ -381,14 +482,15 @@ fun ScopeTabletScreen(
                         val active = state.triggerMode == modeId
                         OutlinedButton(
                             onClick = { onSetTrigger(modeId, state.triggerSource, state.triggerEdge) },
-                            modifier = Modifier.weight(1f).height(34.dp),
+                            modifier = Modifier.weight(1f).height(36.dp),
+                            contentPadding = PaddingValues(horizontal = 4.dp),
                             shape = RoundedCornerShape(8.dp),
                             border = BorderStroke(1.dp, if (active) LabColors.Cyan else LabColors.Border),
                             colors = ButtonDefaults.outlinedButtonColors(
                                 containerColor = if (active) LabColors.Cyan.copy(alpha = 0.16f) else Color.Transparent,
                             ),
                         ) {
-                            Text(label, fontSize = 10.sp, fontWeight = FontWeight.Bold, color = if (active) LabColors.Cyan else LabColors.TextPrimary)
+                            Text(label, fontSize = 10.sp, fontWeight = FontWeight.Bold, maxLines = 1, color = if (active) LabColors.Cyan else LabColors.TextPrimary)
                         }
                     }
                 }
@@ -399,50 +501,55 @@ fun ScopeTabletScreen(
                         val tint = if (srcId == 1) CH1_TRACE_COLOR else CH2_TRACE_COLOR
                         OutlinedButton(
                             onClick = { onSetTrigger(state.triggerMode, srcId, state.triggerEdge) },
-                            modifier = Modifier.weight(1f).height(34.dp),
+                            modifier = Modifier.weight(1f).height(36.dp),
+                            contentPadding = PaddingValues(horizontal = 4.dp),
                             shape = RoundedCornerShape(8.dp),
                             border = BorderStroke(1.dp, if (active) tint else LabColors.Border),
                             colors = ButtonDefaults.outlinedButtonColors(
                                 containerColor = if (active) tint.copy(alpha = 0.14f) else Color.Transparent,
                             ),
                         ) {
-                            Text(label, fontSize = 10.sp, fontWeight = FontWeight.Bold, color = if (active) tint else LabColors.TextPrimary)
+                            Text(label, fontSize = 10.sp, fontWeight = FontWeight.Bold, maxLines = 1, color = if (active) tint else LabColors.TextPrimary)
                         }
                     }
                     OutlinedButton(
                         onClick = { onSetTrigger(state.triggerMode, state.triggerSource, if (state.triggerEdge == 0) 1 else 0) },
-                        modifier = Modifier.weight(0.9f).height(34.dp),
+                        modifier = Modifier.weight(0.9f).height(36.dp),
+                        contentPadding = PaddingValues(horizontal = 4.dp),
                         shape = RoundedCornerShape(8.dp),
                         border = BorderStroke(1.dp, LabColors.Border),
                     ) {
-                        Text(if (state.triggerEdge == 0) "EDGE ↑" else "EDGE ↓", fontSize = 10.sp, fontWeight = FontWeight.Bold, color = LabColors.TextPrimary)
+                        Text(if (state.triggerEdge == 0) "EDGE ↑" else "EDGE ↓", fontSize = 10.sp, fontWeight = FontWeight.Bold, maxLines = 1, color = LabColors.TextPrimary)
                     }
                 }
 
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     OutlinedButton(
                         onClick = { onToggleCoupling(1) },
-                        modifier = Modifier.weight(1f).height(34.dp),
+                        modifier = Modifier.weight(1f).height(36.dp),
+                        contentPadding = PaddingValues(horizontal = 4.dp),
                         shape = RoundedCornerShape(8.dp),
                         border = BorderStroke(1.dp, CH1_TRACE_COLOR.copy(alpha = 0.7f)),
                     ) {
-                        Text(if (state.ch1Dc) "CH1 DC" else "CH1 AC", fontSize = 10.sp, fontWeight = FontWeight.Bold, color = CH1_TRACE_COLOR)
+                        Text(if (state.ch1Dc) "CH1 DC" else "CH1 AC", fontSize = 10.sp, fontWeight = FontWeight.Bold, maxLines = 1, color = CH1_TRACE_COLOR)
                     }
                     OutlinedButton(
                         onClick = { onToggleCoupling(2) },
-                        modifier = Modifier.weight(1f).height(34.dp),
+                        modifier = Modifier.weight(1f).height(36.dp),
+                        contentPadding = PaddingValues(horizontal = 4.dp),
                         shape = RoundedCornerShape(8.dp),
                         border = BorderStroke(1.dp, CH2_TRACE_COLOR.copy(alpha = 0.7f)),
                     ) {
-                        Text(if (state.ch2Dc) "CH2 DC" else "CH2 AC", fontSize = 10.sp, fontWeight = FontWeight.Bold, color = CH2_TRACE_COLOR)
+                        Text(if (state.ch2Dc) "CH2 DC" else "CH2 AC", fontSize = 10.sp, fontWeight = FontWeight.Bold, maxLines = 1, color = CH2_TRACE_COLOR)
                     }
                     OutlinedButton(
                         onClick = onOpenSettings,
-                        modifier = Modifier.weight(1f).height(34.dp),
+                        modifier = Modifier.weight(1f).height(36.dp),
+                        contentPadding = PaddingValues(horizontal = 4.dp),
                         shape = RoundedCornerShape(8.dp),
                         border = BorderStroke(1.dp, LabColors.Border),
                     ) {
-                        Text("⚙ Set.", fontSize = 10.sp, fontWeight = FontWeight.Bold, color = LabColors.TextPrimary)
+                        Text("⚙ Set.", fontSize = 10.sp, fontWeight = FontWeight.Bold, maxLines = 1, color = LabColors.TextPrimary)
                     }
                 }
 
@@ -451,22 +558,22 @@ fun ScopeTabletScreen(
                 Text(strings.scopeNavTitle, color = LabColors.TextMuted, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
 
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedButton(onClick = { onKey("CH1") }, modifier = Modifier.weight(1f).height(40.dp)) {
-                        Text("HW CH1", color = CH1_TRACE_COLOR, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                    OutlinedButton(onClick = { onKey("CH1") }, contentPadding = PaddingValues(horizontal = 4.dp), modifier = Modifier.weight(1f).height(40.dp)) {
+                        Text("HW CH1", color = CH1_TRACE_COLOR, fontSize = 11.sp, fontWeight = FontWeight.Bold, maxLines = 1)
                     }
-                    OutlinedButton(onClick = { onKey("CH2") }, modifier = Modifier.weight(1f).height(40.dp)) {
-                        Text("HW CH2", color = CH2_TRACE_COLOR, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                    OutlinedButton(onClick = { onKey("CH2") }, contentPadding = PaddingValues(horizontal = 4.dp), modifier = Modifier.weight(1f).height(40.dp)) {
+                        Text("HW CH2", color = CH2_TRACE_COLOR, fontSize = 11.sp, fontWeight = FontWeight.Bold, maxLines = 1)
                     }
-                    OutlinedButton(onClick = { onKey("MOVE") }, modifier = Modifier.weight(1f).height(40.dp)) {
-                        Text("MOVE", color = LabColors.TextPrimary, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                    OutlinedButton(onClick = { onKey("MOVE") }, contentPadding = PaddingValues(horizontal = 4.dp), modifier = Modifier.weight(1f).height(40.dp)) {
+                        Text("MOVE", color = LabColors.TextPrimary, fontSize = 11.sp, fontWeight = FontWeight.Bold, maxLines = 1)
                     }
                 }
 
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedButton(onClick = { onKey("LEFT") }, modifier = Modifier.weight(1f).height(44.dp)) { Text("◀") }
-                    OutlinedButton(onClick = { onKey("UP") }, modifier = Modifier.weight(1f).height(44.dp)) { Text("▲") }
-                    OutlinedButton(onClick = { onKey("DOWN") }, modifier = Modifier.weight(1f).height(44.dp)) { Text("▼") }
-                    OutlinedButton(onClick = { onKey("RIGHT") }, modifier = Modifier.weight(1f).height(44.dp)) { Text("▶") }
+                    OutlinedButton(onClick = { onKey("LEFT") }, contentPadding = PaddingValues(0.dp), modifier = Modifier.weight(1f).height(44.dp)) { Text("◀") }
+                    OutlinedButton(onClick = { onKey("UP") }, contentPadding = PaddingValues(0.dp), modifier = Modifier.weight(1f).height(44.dp)) { Text("▲") }
+                    OutlinedButton(onClick = { onKey("DOWN") }, contentPadding = PaddingValues(0.dp), modifier = Modifier.weight(1f).height(44.dp)) { Text("▼") }
+                    OutlinedButton(onClick = { onKey("RIGHT") }, contentPadding = PaddingValues(0.dp), modifier = Modifier.weight(1f).height(44.dp)) { Text("▶") }
                 }
 
                 OutlinedButton(
@@ -476,11 +583,10 @@ fun ScopeTabletScreen(
                         .height(44.dp),
                     border = BorderStroke(1.dp, LabColors.Border),
                 ) {
-                    Text(strings.scopeScreenshot, color = LabColors.TextPrimary, fontSize = 12.sp)
+                    Text(strings.scopeScreenshot, color = LabColors.TextPrimary, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
             }
         }
-    }
 }
 
 @Composable

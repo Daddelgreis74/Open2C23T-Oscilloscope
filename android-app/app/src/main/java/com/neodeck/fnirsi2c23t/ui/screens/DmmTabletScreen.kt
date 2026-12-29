@@ -3,9 +3,11 @@ package com.neodeck.fnirsi2c23t.ui.screens
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -18,7 +20,9 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -56,7 +60,113 @@ fun DmmTabletScreen(
     onToggleRange: () -> Unit,
     onToggleBuzzer: () -> Unit,
     onResetStats: () -> Unit,
+    isCompact: Boolean = false,
 ) {
+    if (isCompact) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .padding(12.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            OledDisplayCard(state = state, strings = strings, compact = true)
+
+            TrendPlotCard(
+                samples = state.trend,
+                unit = state.unitText,
+                strings = strings,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(175.dp),
+            )
+
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(14.dp),
+                colors = CardDefaults.cardColors(containerColor = LabColors.Surface),
+                border = BorderStroke(1.dp, LabColors.Border),
+            ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(12.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    DmmQuickControlsRows(
+                        state = state,
+                        strings = strings,
+                        onToggleHold = onToggleHold,
+                        onToggleRel = onToggleRel,
+                        onToggleRange = onToggleRange,
+                        onToggleBuzzer = onToggleBuzzer,
+                        onResetStats = onResetStats,
+                    )
+                }
+            }
+
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(14.dp),
+                colors = CardDefaults.cardColors(containerColor = LabColors.Surface),
+                border = BorderStroke(1.dp, LabColors.Border),
+            ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(12.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    Text(
+                        text = strings.dmmRangeTitle,
+                        color = LabColors.TextMuted,
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        letterSpacing = 0.8.sp,
+                    )
+                    DmmFunction.entries.chunked(2).forEach { pair ->
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            pair.forEach { fn ->
+                                val selected = state.activeFunction == fn
+                                OutlinedButton(
+                                    onClick = { onSelectFunction(fn) },
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .height(48.dp),
+                                    contentPadding = PaddingValues(horizontal = 8.dp),
+                                    shape = RoundedCornerShape(10.dp),
+                                    border = BorderStroke(
+                                        width = if (selected) 2.dp else 1.dp,
+                                        color = if (selected) LabColors.Cyan else LabColors.Border,
+                                    ),
+                                    colors = ButtonDefaults.outlinedButtonColors(
+                                        containerColor = if (selected) LabColors.Cyan.copy(alpha = 0.16f) else LabColors.SurfaceAlt,
+                                        contentColor = if (selected) LabColors.Cyan else LabColors.TextPrimary,
+                                    ),
+                                ) {
+                                    Text(
+                                        text = strings.dmmFunctionLabels[fn] ?: fn.label,
+                                        fontSize = 13.sp,
+                                        fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                }
+                            }
+                            if (pair.size == 1) {
+                                Spacer(Modifier.weight(1f))
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        return
+    }
+
     val gridState = rememberLazyGridState()
     LaunchedEffect(state.activeFunction) {
         val idx = DmmFunction.entries.indexOf(state.activeFunction)
@@ -78,7 +188,7 @@ fun DmmTabletScreen(
                 .fillMaxHeight(),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
-            OledDisplayCard(state = state, strings = strings)
+            OledDisplayCard(state = state, strings = strings, compact = false)
             TrendPlotCard(
                 samples = state.trend,
                 unit = state.unitText,
@@ -147,49 +257,15 @@ fun DmmTabletScreen(
                     modifier = Modifier.fillMaxWidth(),
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        ToggleActionBtn(strings.dmmHold, state.hold, LabColors.Amber, Modifier.weight(1f), onToggleHold)
-                        ToggleActionBtn(strings.dmmRel, state.relEnabled, LabColors.Cyan, Modifier.weight(1f), onToggleRel)
-                        ToggleActionBtn(
-                            label = if (state.autoRange) strings.dmmRangeAuto else strings.dmmRangeMan,
-                            active = !state.autoRange,
-                            activeColor = LabColors.Amber,
-                            modifier = Modifier.weight(1.3f),
-                            onClick = onToggleRange,
-                        )
-                    }
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        ToggleActionBtn(
-                            label = if (state.buzzerEnabled) strings.dmmBuzzerOn else strings.dmmBuzzerOff,
-                            active = state.buzzerEnabled,
-                            activeColor = LabColors.Green,
-                            modifier = Modifier.weight(1.1f),
-                            onClick = onToggleBuzzer,
-                        )
-                        OutlinedButton(
-                            onClick = onResetStats,
-                            modifier = Modifier
-                                .weight(1f)
-                                .height(48.dp),
-                            shape = RoundedCornerShape(10.dp),
-                            border = BorderStroke(1.dp, LabColors.Border),
-                        ) {
-                            Text(
-                                text = strings.dmmReset,
-                                color = LabColors.TextMuted,
-                                fontSize = 12.sp,
-                                fontWeight = FontWeight.SemiBold,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                        }
-                    }
+                    DmmQuickControlsRows(
+                        state = state,
+                        strings = strings,
+                        onToggleHold = onToggleHold,
+                        onToggleRel = onToggleRel,
+                        onToggleRange = onToggleRange,
+                        onToggleBuzzer = onToggleBuzzer,
+                        onResetStats = onResetStats,
+                    )
                 }
             }
         }
@@ -197,10 +273,66 @@ fun DmmTabletScreen(
 }
 
 @Composable
-private fun OledDisplayCard(state: DmmUiState, strings: AppStrings) {
+private fun DmmQuickControlsRows(
+    state: DmmUiState,
+    strings: AppStrings,
+    onToggleHold: () -> Unit,
+    onToggleRel: () -> Unit,
+    onToggleRange: () -> Unit,
+    onToggleBuzzer: () -> Unit,
+    onResetStats: () -> Unit,
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        ToggleActionBtn(strings.dmmHold, state.hold, LabColors.Amber, Modifier.weight(1f), onToggleHold)
+        ToggleActionBtn(strings.dmmRel, state.relEnabled, LabColors.Cyan, Modifier.weight(1f), onToggleRel)
+        ToggleActionBtn(
+            label = if (state.autoRange) strings.dmmRangeAuto else strings.dmmRangeMan,
+            active = !state.autoRange,
+            activeColor = LabColors.Amber,
+            modifier = Modifier.weight(1.3f),
+            onClick = onToggleRange,
+        )
+    }
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        ToggleActionBtn(
+            label = if (state.buzzerEnabled) strings.dmmBuzzerOn else strings.dmmBuzzerOff,
+            active = state.buzzerEnabled,
+            activeColor = LabColors.Green,
+            modifier = Modifier.weight(1.1f),
+            onClick = onToggleBuzzer,
+        )
+        OutlinedButton(
+            onClick = onResetStats,
+            modifier = Modifier
+                .weight(1f)
+                .height(48.dp),
+            contentPadding = PaddingValues(horizontal = 6.dp),
+            shape = RoundedCornerShape(10.dp),
+            border = BorderStroke(1.dp, LabColors.Border),
+        ) {
+            Text(
+                text = strings.dmmReset,
+                color = LabColors.TextMuted,
+                fontSize = 11.sp,
+                fontWeight = FontWeight.SemiBold,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+    }
+}
+
+@Composable
+private fun OledDisplayCard(state: DmmUiState, strings: AppStrings, compact: Boolean = false) {
     Card(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(if (compact) 14.dp else 16.dp),
         colors = CardDefaults.cardColors(containerColor = LabColors.OledBg),
         border = BorderStroke(
             width = if (state.beepActive) 2.dp else 1.dp,
@@ -210,11 +342,13 @@ private fun OledDisplayCard(state: DmmUiState, strings: AppStrings) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(20.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp),
+                .padding(if (compact) 14.dp else 20.dp),
+            verticalArrangement = Arrangement.spacedBy(if (compact) 10.dp else 14.dp),
         ) {
             Row(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState()),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -226,21 +360,21 @@ private fun OledDisplayCard(state: DmmUiState, strings: AppStrings) {
                 Text(
                     text = strings.dmmFunctionLabels[state.activeFunction] ?: state.activeFunction.label,
                     color = LabColors.TextPrimary,
-                    fontSize = 13.sp,
+                    fontSize = if (compact) 12.sp else 13.sp,
                     fontWeight = FontWeight.SemiBold,
                     maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
+                    softWrap = false,
                 )
                 if (state.hold) StatusTag("HOLD", LabColors.Amber)
                 if (state.relEnabled) StatusTag("REL Δ", LabColors.Cyan)
                 if (state.beepActive) StatusTag("BEEP", LabColors.Amber)
-                Spacer(Modifier.weight(1f))
                 Text(
                     text = state.statusText,
                     color = if (state.statusText == "OK") LabColors.Green else LabColors.TextMuted,
                     fontSize = 12.sp,
                     fontFamily = FontFamily.Monospace,
                     fontWeight = FontWeight.Bold,
+                    maxLines = 1,
                 )
             }
 
@@ -252,20 +386,20 @@ private fun OledDisplayCard(state: DmmUiState, strings: AppStrings) {
                 Text(
                     text = state.valueText,
                     color = if (state.beepActive) LabColors.Amber else LabColors.Cyan,
-                    fontSize = 76.sp,
+                    fontSize = if (compact) 52.sp else 76.sp,
                     fontFamily = FontFamily.Monospace,
                     fontWeight = FontWeight.Bold,
                     maxLines = 1,
                 )
                 if (state.unitText.isNotEmpty()) {
-                    Spacer(Modifier.width(12.dp))
+                    Spacer(Modifier.width(if (compact) 8.dp else 12.dp))
                     Text(
                         text = state.unitText,
                         color = LabColors.TextPrimary,
-                        fontSize = 32.sp,
+                        fontSize = if (compact) 24.sp else 32.sp,
                         fontFamily = FontFamily.Monospace,
                         fontWeight = FontWeight.SemiBold,
-                        modifier = Modifier.padding(bottom = 12.dp),
+                        modifier = Modifier.padding(bottom = if (compact) 8.dp else 12.dp),
                     )
                 }
             }
@@ -303,20 +437,26 @@ private fun TrendPlotCard(
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
                     text = strings.dmmTrendTitle,
                     color = LabColors.TextMuted,
-                    fontSize = 12.sp,
+                    fontSize = 11.sp,
                     fontWeight = FontWeight.SemiBold,
-                    letterSpacing = 1.sp,
+                    letterSpacing = 0.8.sp,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f),
                 )
                 Text(
                     text = if (samples.isEmpty()) strings.dmmTrendWaiting else strings.dmmTrendPoints(samples.size, unit),
                     color = LabColors.Cyan,
-                    fontSize = 12.sp,
+                    fontSize = 11.sp,
                     fontFamily = FontFamily.Monospace,
+                    maxLines = 1,
+                    softWrap = false,
                 )
             }
             Spacer(Modifier.height(10.dp))
@@ -398,6 +538,7 @@ private fun ToggleActionBtn(
     Button(
         onClick = onClick,
         modifier = modifier.height(48.dp),
+        contentPadding = PaddingValues(horizontal = 6.dp),
         shape = RoundedCornerShape(10.dp),
         colors = ButtonDefaults.buttonColors(
             containerColor = if (active) activeColor.copy(alpha = 0.22f) else LabColors.SurfaceAlt,
@@ -405,7 +546,7 @@ private fun ToggleActionBtn(
         ),
         border = BorderStroke(1.dp, if (active) activeColor else LabColors.Border),
     ) {
-        Text(label, fontSize = 12.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+        Text(label, fontSize = 11.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 

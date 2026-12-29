@@ -24,6 +24,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -128,6 +129,7 @@ fun MiniDevicePanel(
     onOpenSettings: () -> Unit,
     onCollapse: () -> Unit,
     modifier: Modifier = Modifier,
+    fullWidth: Boolean = false,
 ) {
     var longPressMode by rememberSaveable { mutableStateOf(false) }
     val haptic = LocalHapticFeedback.current
@@ -135,51 +137,57 @@ fun MiniDevicePanel(
 
     Surface(
         color = LabColors.Surface,
-        border = BorderStroke(1.dp, LabColors.Border),
-        modifier = modifier
-            .width(248.dp)
-            .fillMaxHeight(),
+        border = if (fullWidth) null else BorderStroke(1.dp, LabColors.Border),
+        modifier = if (fullWidth) {
+            modifier.fillMaxSize()
+        } else {
+            modifier
+                .width(248.dp)
+                .fillMaxHeight()
+        },
     ) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
-                .padding(8.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp),
+                .padding(horizontal = if (fullWidth) 16.dp else 8.dp, vertical = 10.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+            horizontalAlignment = if (fullWidth) Alignment.CenterHorizontally else Alignment.Start,
         ) {
             // Compact header row
             Row(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = if (fullWidth) Modifier.widthIn(max = 320.dp).fillMaxWidth() else Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween,
             ) {
                 Text(
                     text = strings.remoteTitle,
                     color = LabColors.Cyan,
-                    fontSize = 11.sp,
+                    fontSize = if (fullWidth) 13.sp else 11.sp,
                     fontWeight = FontWeight.Bold,
                     letterSpacing = 0.6.sp,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.padding(start = 4.dp),
                 )
-                IconButton(
-                    onClick = onCollapse,
-                    modifier = Modifier.size(28.dp),
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.ChevronLeft,
-                        contentDescription = null,
-                        tint = LabColors.TextMuted,
-                        modifier = Modifier.size(18.dp),
-                    )
+                if (!fullWidth) {
+                    IconButton(
+                        onClick = onCollapse,
+                        modifier = Modifier.size(28.dp),
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.ChevronLeft,
+                            contentDescription = null,
+                            tint = LabColors.TextMuted,
+                            modifier = Modifier.size(18.dp),
+                        )
+                    }
                 }
             }
 
             // Photorealistic interactive FNIRSI 2C23T device stage
             BoxWithConstraints(
-                modifier = Modifier
-                    .fillMaxWidth()
+                modifier = (if (fullWidth) Modifier.widthIn(max = 320.dp).fillMaxWidth() else Modifier.fillMaxWidth())
                     .aspectRatio(440f / 760f)
                     .clip(RoundedCornerShape(10.dp))
                     .background(Color(0xFF0B1120))

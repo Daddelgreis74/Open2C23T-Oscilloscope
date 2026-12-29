@@ -3,6 +3,7 @@ package com.neodeck.fnirsi2c23t.ui.screens
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -30,6 +31,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.neodeck.fnirsi2c23t.i18n.AppStrings
@@ -58,7 +60,104 @@ fun GeneratorTabletScreen(
     onSetDuty: (Int) -> Unit,
     onSetSweep: (Int, Int, Int, Int) -> Unit,
     onSetFm: (Int, Int, Int) -> Unit,
+    isCompact: Boolean = false,
 ) {
+    if (isCompact) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .padding(12.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Button(
+                onClick = { onToggleRun(!state.running) },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(54.dp),
+                shape = RoundedCornerShape(14.dp),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = if (state.running) LabColors.Red else LabColors.Green,
+                    contentColor = Color.White,
+                ),
+            ) {
+                Text(
+                    text = if (state.running) strings.genOutputStop else strings.genOutputStart,
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+
+            GeneratorControlsCard(
+                state = state,
+                strings = strings,
+                onSetFrequency = onSetFrequency,
+                onSetAmplitude = onSetAmplitude,
+                onSetDuty = onSetDuty,
+                onSetSweep = onSetSweep,
+                onSetFm = onSetFm,
+                compact = true,
+                modifier = Modifier.fillMaxWidth(),
+            )
+
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(14.dp),
+                colors = CardDefaults.cardColors(containerColor = LabColors.Surface),
+                border = BorderStroke(1.dp, LabColors.Border),
+            ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(12.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    Text(
+                        text = strings.genWaveTitle,
+                        color = LabColors.TextMuted,
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        letterSpacing = 0.8.sp,
+                    )
+                    GeneratorWave.entries.chunked(2).forEach { pair ->
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            pair.forEach { wave ->
+                                val selected = state.wave == wave
+                                OutlinedButton(
+                                    onClick = { onSelectWave(wave) },
+                                    modifier = Modifier.weight(1f).height(48.dp),
+                                    contentPadding = PaddingValues(horizontal = 8.dp),
+                                    shape = RoundedCornerShape(10.dp),
+                                    border = BorderStroke(if (selected) 2.dp else 1.dp, if (selected) LabColors.Cyan else LabColors.Border),
+                                    colors = ButtonDefaults.outlinedButtonColors(
+                                        containerColor = if (selected) LabColors.Cyan.copy(alpha = 0.16f) else LabColors.SurfaceAlt,
+                                        contentColor = if (selected) LabColors.Cyan else LabColors.TextPrimary,
+                                    ),
+                                ) {
+                                    Text(
+                                        text = strings.genWaveLabels[wave] ?: wave.label,
+                                        fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                }
+                            }
+                            if (pair.size == 1) {
+                                Spacer(Modifier.weight(1f))
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        return
+    }
+
     Row(
         modifier = Modifier
             .fillMaxSize()
@@ -135,20 +234,44 @@ fun GeneratorTabletScreen(
         }
 
         // Right: Frequency, Amplitude, Duty
-        Card(
+        GeneratorControlsCard(
+            state = state,
+            strings = strings,
+            onSetFrequency = onSetFrequency,
+            onSetAmplitude = onSetAmplitude,
+            onSetDuty = onSetDuty,
+            onSetSweep = onSetSweep,
+            onSetFm = onSetFm,
+            compact = false,
             modifier = Modifier
                 .weight(1.2f)
                 .fillMaxHeight(),
-            shape = RoundedCornerShape(16.dp),
+        )
+    }
+}
+
+@Composable
+private fun GeneratorControlsCard(
+    state: GeneratorUiState,
+    strings: AppStrings,
+    onSetFrequency: (Int) -> Unit,
+    onSetAmplitude: (Float) -> Unit,
+    onSetDuty: (Int) -> Unit,
+    onSetSweep: (Int, Int, Int, Int) -> Unit,
+    onSetFm: (Int, Int, Int) -> Unit,
+    compact: Boolean,
+    modifier: Modifier = Modifier,
+) {
+        Card(
+            modifier = modifier,
+            shape = RoundedCornerShape(if (compact) 14.dp else 16.dp),
             colors = CardDefaults.cardColors(containerColor = LabColors.Surface),
             border = BorderStroke(1.dp, LabColors.Border),
         ) {
             Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .verticalScroll(rememberScrollState())
-                    .padding(20.dp),
-                verticalArrangement = Arrangement.spacedBy(16.dp),
+                modifier = (if (compact) Modifier.fillMaxWidth() else Modifier.fillMaxSize().verticalScroll(rememberScrollState()))
+                    .padding(if (compact) 14.dp else 20.dp),
+                verticalArrangement = Arrangement.spacedBy(if (compact) 12.dp else 16.dp),
             ) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -159,27 +282,48 @@ fun GeneratorTabletScreen(
                     Text(
                         text = formatFrequency(state.frequencyHz),
                         color = LabColors.Cyan,
-                        fontSize = 36.sp,
+                        fontSize = if (compact) 30.sp else 36.sp,
                         fontFamily = FontFamily.Monospace,
                         fontWeight = FontWeight.Bold,
                     )
                 }
 
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    FREQ_PRESETS.forEach { (hz, label) ->
-                        OutlinedButton(
-                            onClick = { onSetFrequency(hz) },
-                            modifier = Modifier.weight(1f).height(46.dp),
-                            shape = RoundedCornerShape(10.dp),
-                            border = BorderStroke(
-                                1.dp,
-                                if (state.frequencyHz == hz) LabColors.Cyan else LabColors.Border,
-                            ),
+                if (compact) {
+                    FREQ_PRESETS.chunked(3).forEach { rowPresets ->
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
                         ) {
-                            Text(label, fontSize = 12.sp, color = LabColors.TextPrimary, maxLines = 1)
+                            rowPresets.forEach { (hz, label) ->
+                                OutlinedButton(
+                                    onClick = { onSetFrequency(hz) },
+                                    modifier = Modifier.weight(1f).height(42.dp),
+                                    contentPadding = PaddingValues(horizontal = 4.dp),
+                                    shape = RoundedCornerShape(10.dp),
+                                    border = BorderStroke(1.dp, if (state.frequencyHz == hz) LabColors.Cyan else LabColors.Border),
+                                ) {
+                                    Text(label, fontSize = 12.sp, color = LabColors.TextPrimary, maxLines = 1)
+                                }
+                            }
+                        }
+                    }
+                } else {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        FREQ_PRESETS.forEach { (hz, label) ->
+                            OutlinedButton(
+                                onClick = { onSetFrequency(hz) },
+                                modifier = Modifier.weight(1f).height(46.dp),
+                                shape = RoundedCornerShape(10.dp),
+                                border = BorderStroke(
+                                    1.dp,
+                                    if (state.frequencyHz == hz) LabColors.Cyan else LabColors.Border,
+                                ),
+                            ) {
+                                Text(label, fontSize = 12.sp, color = LabColors.TextPrimary, maxLines = 1)
+                            }
                         }
                     }
                 }
@@ -249,34 +393,66 @@ fun GeneratorTabletScreen(
                             OutlinedButton(
                                 onClick = { onSetSweep(if (state.sweepMode == 0) 1 else state.sweepMode, cfg.first, cfg.second, cfg.third) },
                                 modifier = Modifier.weight(1f).height(38.dp),
+                                contentPadding = PaddingValues(horizontal = 4.dp),
                                 shape = RoundedCornerShape(10.dp),
                                 border = BorderStroke(1.dp, LabColors.Border),
                             ) {
-                                Text(label, fontSize = 11.sp, color = LabColors.TextPrimary, maxLines = 1)
+                                Text(label, fontSize = if (compact) 10.sp else 11.sp, color = LabColors.TextPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             }
                         }
                     }
-                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        listOf(0 to strings.genFmOff, 1 to strings.genFmOn).forEach { (mode, label) ->
-                            val active = state.fmMode == mode
-                            OutlinedButton(
-                                onClick = { onSetFm(mode, state.fmWave, state.fmHz) },
-                                modifier = Modifier.weight(1f).height(40.dp),
-                                shape = RoundedCornerShape(10.dp),
-                                border = BorderStroke(if (active) 2.dp else 1.dp, if (active) LabColors.Green else LabColors.Border),
-                            ) {
-                                Text(label, fontSize = 12.sp, color = if (active) LabColors.Green else LabColors.TextPrimary, maxLines = 1)
+                    if (compact) {
+                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            listOf(0 to strings.genFmOff, 1 to strings.genFmOn).forEach { (mode, label) ->
+                                val active = state.fmMode == mode
+                                OutlinedButton(
+                                    onClick = { onSetFm(mode, state.fmWave, state.fmHz) },
+                                    modifier = Modifier.weight(1f).height(40.dp),
+                                    contentPadding = PaddingValues(horizontal = 4.dp),
+                                    shape = RoundedCornerShape(10.dp),
+                                    border = BorderStroke(if (active) 2.dp else 1.dp, if (active) LabColors.Green else LabColors.Border),
+                                ) {
+                                    Text(label, fontSize = 12.sp, color = if (active) LabColors.Green else LabColors.TextPrimary, maxLines = 1)
+                                }
                             }
                         }
-                        listOf(0 to strings.genFmSine, 1 to strings.genFmTri, 2 to strings.genFmSq).forEach { (w, label) ->
-                            val active = state.fmWave == w
-                            OutlinedButton(
-                                onClick = { onSetFm(state.fmMode, w, state.fmHz) },
-                                modifier = Modifier.weight(1f).height(40.dp),
-                                shape = RoundedCornerShape(10.dp),
-                                border = BorderStroke(if (active) 2.dp else 1.dp, if (active) LabColors.Amber else LabColors.Border),
-                            ) {
-                                Text(label, fontSize = 11.sp, color = if (active) LabColors.Amber else LabColors.TextPrimary, maxLines = 1)
+                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            listOf(0 to strings.genFmSine, 1 to strings.genFmTri, 2 to strings.genFmSq).forEach { (w, label) ->
+                                val active = state.fmWave == w
+                                OutlinedButton(
+                                    onClick = { onSetFm(state.fmMode, w, state.fmHz) },
+                                    modifier = Modifier.weight(1f).height(40.dp),
+                                    contentPadding = PaddingValues(horizontal = 4.dp),
+                                    shape = RoundedCornerShape(10.dp),
+                                    border = BorderStroke(if (active) 2.dp else 1.dp, if (active) LabColors.Amber else LabColors.Border),
+                                ) {
+                                    Text(label, fontSize = 11.sp, color = if (active) LabColors.Amber else LabColors.TextPrimary, maxLines = 1)
+                                }
+                            }
+                        }
+                    } else {
+                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            listOf(0 to strings.genFmOff, 1 to strings.genFmOn).forEach { (mode, label) ->
+                                val active = state.fmMode == mode
+                                OutlinedButton(
+                                    onClick = { onSetFm(mode, state.fmWave, state.fmHz) },
+                                    modifier = Modifier.weight(1f).height(40.dp),
+                                    shape = RoundedCornerShape(10.dp),
+                                    border = BorderStroke(if (active) 2.dp else 1.dp, if (active) LabColors.Green else LabColors.Border),
+                                ) {
+                                    Text(label, fontSize = 12.sp, color = if (active) LabColors.Green else LabColors.TextPrimary, maxLines = 1)
+                                }
+                            }
+                            listOf(0 to strings.genFmSine, 1 to strings.genFmTri, 2 to strings.genFmSq).forEach { (w, label) ->
+                                val active = state.fmWave == w
+                                OutlinedButton(
+                                    onClick = { onSetFm(state.fmMode, w, state.fmHz) },
+                                    modifier = Modifier.weight(1f).height(40.dp),
+                                    shape = RoundedCornerShape(10.dp),
+                                    border = BorderStroke(if (active) 2.dp else 1.dp, if (active) LabColors.Amber else LabColors.Border),
+                                ) {
+                                    Text(label, fontSize = 11.sp, color = if (active) LabColors.Amber else LabColors.TextPrimary, maxLines = 1)
+                                }
                             }
                         }
                     }
@@ -294,7 +470,6 @@ fun GeneratorTabletScreen(
                 }
             }
         }
-    }
 }
 
 private fun formatFrequency(hz: Int): String = when {

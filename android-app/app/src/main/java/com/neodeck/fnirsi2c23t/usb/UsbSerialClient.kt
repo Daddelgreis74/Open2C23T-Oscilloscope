@@ -65,53 +65,66 @@ class UsbSerialClient(
 
     private val usbReceiver = object : BroadcastReceiver() {
         override fun onReceive(ctx: Context, intent: Intent) {
-            when (intent.action) {
-                ACTION_USB_PERMISSION -> {
-                    val device = IntentCompat.getParcelableExtra(
-                        intent,
-                        UsbManager.EXTRA_DEVICE,
-                        UsbDevice::class.java,
-                    )
-                    val granted = intent.getBooleanExtra(UsbManager.EXTRA_PERMISSION_GRANTED, false)
-                    if (granted && device != null) {
-                        openDriverForDevice(device)
-                    } else {
-                        onStateChanged(UsbConnectionState.Error("USB permission denied"))
+            try {
+                when (intent.action) {
+                    ACTION_USB_PERMISSION -> {
+                        val device = IntentCompat.getParcelableExtra(
+                            intent,
+                            UsbManager.EXTRA_DEVICE,
+                            UsbDevice::class.java,
+                        )
+                        val granted = intent.getBooleanExtra(UsbManager.EXTRA_PERMISSION_GRANTED, false)
+                        if (granted && device != null) {
+                            openDriverForDevice(device)
+                        } else {
+                            onStateChanged(UsbConnectionState.Error("USB permission denied"))
+                        }
+                    }
+
+                    UsbManager.ACTION_USB_DEVICE_ATTACHED -> {
+                        val device = IntentCompat.getParcelableExtra(
+                            intent,
+                            UsbManager.EXTRA_DEVICE,
+                            UsbDevice::class.java,
+                        )
+                        connectBestDevice(device)
+                    }
+
+                    UsbManager.ACTION_USB_DEVICE_DETACHED -> {
+                        val device = IntentCompat.getParcelableExtra(
+                            intent,
+                            UsbManager.EXTRA_DEVICE,
+                            UsbDevice::class.java,
+                        )
+                        if (device == null || serialPort?.driver?.device?.deviceId == device.deviceId) {
+                            disconnect()
+                        }
                     }
                 }
-
-                UsbManager.ACTION_USB_DEVICE_ATTACHED -> {
-                    connectBestDevice()
-                }
-
-                UsbManager.ACTION_USB_DEVICE_DETACHED -> {
-                    val device = IntentCompat.getParcelableExtra(
-                        intent,
-                        UsbManager.EXTRA_DEVICE,
-                        UsbDevice::class.java,
-                    )
-                    if (device == null || serialPort?.driver?.device?.deviceId == device.deviceId) {
-                        disconnect()
-                    }
-                }
+            } catch (e: Exception) {
+                onStateChanged(UsbConnectionState.Error(e.message ?: "USB event error"))
             }
         }
     }
 
     fun register() {
         if (receiverRegistered) return
-        val filter = IntentFilter().apply {
-            addAction(ACTION_USB_PERMISSION)
-            addAction(UsbManager.ACTION_USB_DEVICE_ATTACHED)
-            addAction(UsbManager.ACTION_USB_DEVICE_DETACHED)
+        try {
+            val filter = IntentFilter().apply {
+                addAction(ACTION_USB_PERMISSION)
+                addAction(UsbManager.ACTION_USB_DEVICE_ATTACHED)
+                addAction(UsbManager.ACTION_USB_DEVICE_DETACHED)
+            }
+            ContextCompat.registerReceiver(
+                context,
+                usbReceiver,
+                filter,
+                ContextCompat.RECEIVER_NOT_EXPORTED,
+            )
+            receiverRegistered = true
+        } catch (e: Exception) {
+            onStateChanged(UsbConnectionState.Error(e.message ?: "USB receiver error"))
         }
-        ContextCompat.registerReceiver(
-            context,
-            usbReceiver,
-            filter,
-            ContextCompat.RECEIVER_NOT_EXPORTED,
-        )
-        receiverRegistered = true
     }
 
     fun unregister() {
@@ -119,7 +132,7 @@ class UsbSerialClient(
         if (receiverRegistered) {
             try {
                 context.unregisterReceiver(usbReceiver)
-            } catch (_: IllegalArgumentException) {
+            } catch (_: Exception) {
                 // Already unregistered
             }
             receiverRegistered = false
@@ -127,57 +140,83 @@ class UsbSerialClient(
         scope.cancel()
     }
 
-    fun connectBestDevice() {
-        val drivers = findAllDrivers()
-        val target = drivers.firstOrNull {
-            it.device.vendorId == OpenScopeProtocol.USB_VID &&
-                it.device.productId == OpenScopeProtocol.USB_PID
-        } ?: drivers.firstOrNull()
+    fun connectBestDevice(preferredDevice: UsbDevice? = null) {
+        try {
+            val drivers = findAllDrivers()
+            val target = (preferredDevice?.let { pref ->
+                drivers.firstOrNull { it.device.deviceId == pref.deviceId }
+            }) ?: drivers.firstOrNull {
+                it.device.vendorId == OpenScopeProtocol.USB_VID &&
+                    it.device.productId == OpenScopeProtocol.USB_PID
+            } ?: drivers.firstOrNull()
 
-        if (target == null) {
-            onStateChanged(UsbConnectionState.Disconnected)
-            return
-        }
-
-        val device = target.device
-        if (!usbManager.hasPermission(device)) {
-            onStateChanged(UsbConnectionState.RequestingPermission(formatDeviceLabel(device)))
-            val permIntent = Intent(ACTION_USB_PERMISSION).setPackage(context.packageName)
-            val flags = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_MUTABLE
-            } else {
-                PendingIntent.FLAG_UPDATE_CURRENT
+            if (target == null) {
+                onStateChanged(UsbConnectionState.Disconnected)
+                return
             }
-            val pi = PendingIntent.getBroadcast(context, 0, permIntent, flags)
-            usbManager.requestPermission(device, pi)
-            return
-        }
 
-        openDriverForDevice(device)
+            val device = target.device
+            if (!usbManager.hasPermission(device)) {
+                onStateChanged(UsbConnectionState.RequestingPermission(formatDeviceLabel(device)))
+                val permIntent = Intent(ACTION_USB_PERMISSION).setPackage(context.packageName)
+                val flags = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                    PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_MUTABLE
+                } else {
+                    PendingIntent.FLAG_UPDATE_CURRENT
+                }
+                val pi = PendingIntent.getBroadcast(context, 0, permIntent, flags)
+                usbManager.requestPermission(device, pi)
+                return
+            }
+
+            openDriverForDevice(device)
+        } catch (e: Exception) {
+            onStateChanged(UsbConnectionState.Error(e.message ?: "USB connect error"))
+        }
     }
 
     private fun findAllDrivers(): List<UsbSerialDriver> {
-        val custom = customProber.findAllDrivers(usbManager)
+        val custom = try {
+            customProber.findAllDrivers(usbManager)
+        } catch (_: Exception) {
+            emptyList()
+        }
         if (custom.isNotEmpty()) return custom
-        return UsbSerialProber.getDefaultProber().findAllDrivers(usbManager)
+        return try {
+            UsbSerialProber.getDefaultProber().findAllDrivers(usbManager)
+        } catch (_: Exception) {
+            emptyList()
+        }
     }
 
     private fun openDriverForDevice(device: UsbDevice) {
         disconnect()
-        val driver = customProber.probeDevice(device)
-            ?: UsbSerialProber.getDefaultProber().probeDevice(device)
-            ?: run {
-                onStateChanged(UsbConnectionState.Error("No CDC-ACM driver for ${formatDeviceLabel(device)}"))
-                return
-            }
+        val driver = try {
+            customProber.probeDevice(device)
+                ?: UsbSerialProber.getDefaultProber().probeDevice(device)
+        } catch (e: Exception) {
+            onStateChanged(UsbConnectionState.Error(e.message ?: "USB probe failed"))
+            return
+        } ?: run {
+            onStateChanged(UsbConnectionState.Error("No CDC-ACM driver for ${formatDeviceLabel(device)}"))
+            return
+        }
 
-        val connection = usbManager.openDevice(device) ?: run {
+        val connection = try {
+            usbManager.openDevice(device)
+        } catch (e: Exception) {
+            onStateChanged(UsbConnectionState.Error(e.message ?: "Unable to open USB device"))
+            return
+        } ?: run {
             onStateChanged(UsbConnectionState.Error("Unable to open USB device"))
             return
         }
 
         val port = driver.ports.firstOrNull() ?: run {
-            connection.close()
+            try {
+                connection.close()
+            } catch (_: Exception) {
+            }
             onStateChanged(UsbConnectionState.Error("No serial port exposed on USB device"))
             return
         }
@@ -190,18 +229,24 @@ class UsbSerialClient(
                 UsbSerialPort.STOPBITS_1,
                 UsbSerialPort.PARITY_NONE,
             )
-            port.dtr = true
-            port.rts = true
+            try {
+                port.dtr = true
+            } catch (_: Exception) {
+            }
+            try {
+                port.rts = true
+            } catch (_: Exception) {
+            }
             serialPort = port
             onStateChanged(UsbConnectionState.Connected(formatDeviceLabel(device)))
             startWriteLoop(port)
             startReadLoop(port)
             sendCommand("VER?")
             sendCommand("DMM:?")
-        } catch (e: IOException) {
+        } catch (e: Exception) {
             try {
                 port.close()
-            } catch (_: IOException) {
+            } catch (_: Exception) {
             }
             onStateChanged(UsbConnectionState.Error(e.message ?: "USB serial open failed"))
         }
@@ -221,7 +266,7 @@ class UsbSerialClient(
                     val payload = (command + "\n").toByteArray(StandardCharsets.US_ASCII)
                     port.write(payload, 300)
                 }
-            } catch (_: IOException) {
+            } catch (_: Exception) {
                 if (isActive) {
                     disconnect()
                 }
@@ -251,7 +296,7 @@ class UsbSerialClient(
                             }
                         }
                     }
-                } catch (_: IOException) {
+                } catch (_: Exception) {
                     if (isActive) {
                         disconnect()
                     }
@@ -279,7 +324,7 @@ class UsbSerialClient(
         if (port != null) {
             try {
                 port.close()
-            } catch (_: IOException) {
+            } catch (_: Exception) {
             }
         }
         onStateChanged(UsbConnectionState.Disconnected)
