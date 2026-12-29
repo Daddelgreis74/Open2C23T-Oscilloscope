@@ -21,7 +21,7 @@ function findBrowser() {
   throw new Error('Neither Chrome nor Edge was found.');
 }
 
-function makeInjectedScript() {
+function makeMainInjectedScript() {
   return `
 <style>
   *, *::before, *::after {
@@ -31,8 +31,10 @@ function makeInjectedScript() {
 </style>
 <script>
 (function () {
-  localStorage.setItem('lang', 'de');
+  localStorage.setItem('language', 'en');
   localStorage.setItem('theme', 'dark');
+  localStorage.setItem('sidebarCollapsed', 'false');
+  localStorage.setItem('sidebarRemoteCollapsed', 'false');
 
   let fakeNow = Date.now() - 56000;
   const RealDate = Date;
@@ -61,7 +63,7 @@ function makeInjectedScript() {
       drive: 'E:\\\\',
       label: 'OPEN2C23T',
       hw: 'HW4.0 (Gowin GW1N-UV2 FPGA)',
-      firmware: 'v1.5.0',
+      firmware: 'v1.9.8',
       model: 'FNIRSI 2C23T'
     }),
     onStatusChange: (cb) => listeners.status.push(cb),
@@ -82,9 +84,19 @@ function makeInjectedScript() {
     listSerialPorts: () => Promise.resolve(['COM4']),
     setSerialPort: () => Promise.resolve('AUTO'),
     getSerialPort: () => Promise.resolve('AUTO'),
+    listPrinterPorts: () => Promise.resolve({
+      ok: true,
+      ports: [{ path: 'COM14', label: 'COM14 — YHK-MBP-32 (Bluetooth)', isBluetooth: true }]
+    }),
+    printThermalRgba: () => Promise.resolve({ ok: true, bytes: 18432 }),
+    systemPrintReport: () => Promise.resolve({ ok: true }),
+    openBluetoothSettings: () => Promise.resolve(true),
+    openPrinterWindow: () => Promise.resolve(true),
+    getPrinterSnapshot: () => Promise.resolve(null),
+    onPrinterSetKind: () => {},
     setLanguage: () => Promise.resolve(),
     sendDmmCommand: () => Promise.resolve({ ok: true }),
-    getAppVersion: () => Promise.resolve('1.5.0'),
+    getAppVersion: () => Promise.resolve('1.9.8'),
     checkForUpdates: () => Promise.resolve({ available: false }),
     installUpdate: () => Promise.resolve(),
     onUpdateProgress: (cb) => listeners.updProg.push(cb)
@@ -119,13 +131,14 @@ function makeInjectedScript() {
         drive: 'E:\\\\',
         label: 'OPEN2C23T',
         hw: 'HW4.0 (Gowin GW1N-UV2 FPGA)',
-        firmware: 'v1.5.0'
+        firmware: 'v1.9.8'
       }));
       listeners.dmmStatus.forEach((cb) => cb({ connected: true, port: 'COM4' }));
-      emitLine('$VER,v1.5.0,HW4.0');
+      emitLine('$VER,v1.9.8,HW4.0');
 
       if (view === 'dmm') {
-        emitLog('info', 'Verbunden mit COM4 (115200 Baud)');
+        emitLine('$MODE,DMM');
+        emitLog('info', 'Connected to COM4 (115200 baud)');
         const vals = [
           '5.012', '5.018', '5.024', '5.031', '5.028',
           '5.035', '5.041', '5.046', '5.039', '5.034',
@@ -137,7 +150,7 @@ function makeInjectedScript() {
           emitLine('$DMM,DCV,' + v + ',V,OK');
         });
         emitLine('$DMMSTATE,0,0,');
-        emitLog('rx', 'RX <- $VER,v1.5.0,HW4.0');
+        emitLog('rx', 'RX <- $VER,v1.9.8,HW4.0');
         emitLog('rx', 'RX <- $DMM,DCV,5.031,V,OK');
         emitLog('rx', 'RX <- $DMM,DCV,5.032,V,OK');
         emitLog('rx', 'RX <- $DMMSTATE,0,0,');
@@ -155,9 +168,73 @@ function makeInjectedScript() {
         if (tabBtn) tabBtn.click();
         const ecgBtn = document.querySelector('[data-preset="ecg"]');
         if (ecgBtn) ecgBtn.click();
+        emitLine('$MODE,GEN');
+        emitLine('$GEN,1,1000,0,2500');
       }
-    }, 80);
+    }, 100);
   });
+})();
+</script>
+`;
+}
+
+function makePrinterInjectedScript() {
+  return `
+<style>
+  *, *::before, *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+</style>
+<script>
+(function () {
+  localStorage.setItem('language', 'en');
+  localStorage.setItem('theme', 'dark');
+  localStorage.setItem('open2c23t.printerMode', 'thermal');
+  localStorage.setItem('open2c23t.printerPort', 'COM14');
+  localStorage.setItem('open2c23t.printerWidth', '384');
+  localStorage.setItem('open2c23t.printerDensity', '1');
+
+  const wave1 = [];
+  const wave2 = [];
+  for (let i = 0; i < 300; i++) {
+    wave1.push(Math.max(8, Math.min(247, Math.round(128 + 52 * Math.sin((i / 300) * Math.PI * 4)))));
+    wave2.push(Math.max(8, Math.min(247, Math.round(128 + 36 * Math.sin((i / 300) * Math.PI * 8 + 0.6)))));
+  }
+
+  window.api = {
+    getPrinterSnapshot: () => Promise.resolve({
+      tab: 'scope',
+      lang: 'en',
+      theme: 'dark',
+      fwFooter: 'FNIRSI 2C23T • HW4.0',
+      scope: {
+        tb: '500uS',
+        v1: '1V',
+        v2: '1V',
+        running: true,
+        wave1,
+        wave2,
+        offsetCh1: 1.5,
+        offsetCh2: -1.5,
+        ch1Freq: '1.000 kHz',
+        ch1Vpp: '3.30 Vpp',
+        ch2Freq: '2.000 kHz',
+        ch2Vpp: '2.40 Vpp',
+        fallbackDataUrl: null
+      },
+      dmm: { mode: 'DCV', val: '5.032', unit: 'V', min: '5.012', max: '5.046', avg: '5.030' },
+      gallery: { title: 'Screenshot', dataUrl: null }
+    }),
+    listPrinterPorts: () => Promise.resolve({
+      ok: true,
+      ports: [{ path: 'COM14', label: 'COM14 — YHK-MBP-32 (Bluetooth)', isBluetooth: true }]
+    }),
+    printThermalRgba: () => Promise.resolve({ ok: true, bytes: 18432 }),
+    systemPrintReport: () => Promise.resolve({ ok: true }),
+    openBluetoothSettings: () => Promise.resolve(true),
+    onPrinterSetKind: () => {}
+  };
 })();
 </script>
 `;
@@ -181,24 +258,33 @@ function main() {
   fs.mkdirSync(OUT_DIR, { recursive: true });
 
   const indexHtml = fs.readFileSync(path.join(RENDERER_DIR, 'index.html'), 'utf8');
-  const injectedHtml = indexHtml.replace(
+  const injectedMainHtml = indexHtml.replace(
     '<script src="../i18n/core.js"></script>',
-    `${makeInjectedScript()}\n  <script src="../i18n/core.js"></script>`
+    `${makeMainInjectedScript()}\n  <script src="../i18n/core.js"></script>`
   );
-  const tmpHtml = path.join(RENDERER_DIR, '_preview_capture.html');
-  fs.writeFileSync(tmpHtml, injectedHtml, 'utf8');
+  const tmpMainHtml = path.join(RENDERER_DIR, '_preview_capture.html');
+  fs.writeFileSync(tmpMainHtml, injectedMainHtml, 'utf8');
+
+  const printerHtml = fs.readFileSync(path.join(RENDERER_DIR, 'printer_window.html'), 'utf8');
+  const injectedPrinterHtml = printerHtml.replace(
+    '<script src="../i18n/core.js"></script>',
+    `${makePrinterInjectedScript()}\n  <script src="../i18n/core.js"></script>`
+  );
+  const tmpPrinterHtml = path.join(RENDERER_DIR, '_preview_printer_capture.html');
+  fs.writeFileSync(tmpPrinterHtml, injectedPrinterHtml, 'utf8');
 
   const views = [
-    { view: 'dmm', out: 'dmm_studio.jpg' },
-    { view: 'scope', out: 'scope_studio.jpg' },
-    { view: 'generator', out: 'dds_generator.jpg' },
+    { view: 'dmm', out: 'dmm_studio.jpg', html: tmpMainHtml, size: '1600,980', query: '?view=dmm' },
+    { view: 'scope', out: 'scope_studio.jpg', html: tmpMainHtml, size: '1600,980', query: '?view=scope' },
+    { view: 'generator', out: 'dds_generator.jpg', html: tmpMainHtml, size: '1600,980', query: '?view=generator' },
+    { view: 'print', out: 'print_studio.jpg', html: tmpPrinterHtml, size: '640,740', query: '?kind=scope' },
   ];
 
   try {
     for (const item of views) {
       const tmpPng = path.join(OUT_DIR, `_tmp_${item.view}.png`);
       const outJpg = path.join(OUT_DIR, item.out);
-      const url = 'file:///' + tmpHtml.replace(/\\/g, '/') + `?view=${item.view}`;
+      const url = 'file:///' + item.html.replace(/\\/g, '/') + item.query;
       execFileSync(
         browser,
         [
@@ -206,7 +292,7 @@ function main() {
           '--disable-gpu',
           '--no-sandbox',
           '--virtual-time-budget=4500',
-          '--window-size=1440,860',
+          `--window-size=${item.size}`,
           `--screenshot=${tmpPng}`,
           url,
         ],
@@ -217,7 +303,8 @@ function main() {
       console.log(`Captured ${outJpg} (${fs.statSync(outJpg).size} bytes)`);
     }
   } finally {
-    if (fs.existsSync(tmpHtml)) fs.unlinkSync(tmpHtml);
+    if (fs.existsSync(tmpMainHtml)) fs.unlinkSync(tmpMainHtml);
+    if (fs.existsSync(tmpPrinterHtml)) fs.unlinkSync(tmpPrinterHtml);
   }
 }
 

@@ -10,6 +10,18 @@
 
 ---
 
+## 📸 Captures d'écran & Aperçu
+
+| Multimètre numérique & Mini-2C23T | Oscilloscope double voie & Mini-2C23T |
+|:---:|:---:|
+| ![Multimètre numérique](assets/screenshots/dmm_studio.jpg) | ![Oscilloscope double voie](assets/screenshots/scope_studio.jpg) |
+
+| Arbitrary DDS Waveform Studio | Imprimer le rapport (A4/PDF & ESC/POS) |
+|:---:|:---:|
+| ![Arbitrary Waveform Studio](assets/screenshots/dds_generator.jpg) | ![Imprimer le rapport & ESC/POS](assets/screenshots/print_studio.jpg) |
+
+---
+
 ## 📖 Manuels d'utilisation (PDF)
 
 | English (`Open2C23T-Oscilloscope_User_Manual.pdf`) | Deutsch (`Open2C23T-Oscilloscope_Bedienungsanleitung.pdf`) |

@@ -12,13 +12,13 @@
 
 ## 📸 Screenshots & Preview
 
-| Digital Multimeter & Data Logger | Dual-Channel Oscilloscope & Live Lab |
+| Digital Multimeter & Live Mini-2C23T | Dual-Channel Oscilloscope & Live Mini-2C23T |
 |:---:|:---:|
 | ![Digital Multimeter & Data Logger](assets/screenshots/dmm_studio.jpg) | ![Dual-Channel Oscilloscope & Live Lab](assets/screenshots/scope_studio.jpg) |
 
-| Arbitrary DDS Waveform Designer |
-|:---:|
-| ![Arbitrary DDS Waveform Designer](assets/screenshots/dds_generator.jpg) |
+| Arbitrary DDS Waveform Studio | Print Lab Report (A4/PDF & ESC/POS) |
+|:---:|:---:|
+| ![Arbitrary DDS Waveform Designer](assets/screenshots/dds_generator.jpg) | ![Print Lab Report & ESC/POS Preview](assets/screenshots/print_studio.jpg) |
 
 ---
 
@@ -65,13 +65,13 @@ This repository unifies both components in a single monorepo with a synchronized
 | `android-app/` | **Open2C23T-Oscilloscope Android** (Kotlin / Jetpack Compose) | MIT ([LICENSE](LICENSE)) | 10" USB-OTG workstation (DMM `AUTO DC/AC`, `HOLD`/`REL Δ` sync, Scope zoom/pan, Gen) & signed `.apk` in-app updater |
 | `firmware/` | **Open2C23T** (GPLv3 fork of `OpenScope-2C23T`) | GPLv3 ([firmware/LICENSE.md](firmware/LICENSE.md)) | Based on **OpenScope `v2026.12.9`**: **Procedural Open2C23T boot splash** (~1.05 KiB Flash / `0 B` RAM), **held/SINGLE Y-T zoom**, **direct `▲▼` V/div**, **1 px traces**, **7-digit Hz editor**, **fail-safe settings writes**, **`CH1` DMM stats reset**, natural low-current decimals, bidirectional `HOLD`/`REL Δ` sync, `AUTO` DC/AC display, faster **HW4.0 `PC9` continuity beep**, and USB-MSC Windows refresh fix; `HW4.0` & `<HW4.0` `.bin` + `SHA256SUMS.txt` |
 
-Every push or release tag (`v*`) automatically runs all Studio unit tests (`npm test`, `122` tests), all firmware sanitizer & layout tests (`make -C firmware test`), and bundles desktop packages, the Android APK, and firmware binaries into one unified GitHub Release.
+Every push or release tag (`v*`) automatically runs all Studio unit tests (`npm test`, `157` tests), all firmware sanitizer & layout tests (`make -C firmware test`), and bundles desktop packages, the Android APK, and firmware binaries into one unified GitHub Release.
 
 ---
 
 ## 🌍 Languages
 
-The Studio interface is available in **English, Deutsch, and Français** via the top-bar language selector (saved across restarts; defaults to your OS locale or English).
+The Studio interface is available in **English, Deutsch, Français, Українська, and Русский** via the top-bar language selector (saved across restarts; defaults to your OS locale or English).
 
 * 🇬🇧 **English:** [README.md](README.md) (this file)
 * 🇩🇪 **Deutsch:** [README.de.md](README.de.md)

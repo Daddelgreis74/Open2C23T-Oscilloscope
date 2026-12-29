@@ -12,13 +12,13 @@
 
 ## 📸 Screenshots & Vorschau
 
-| Digital-Multimeter & Datenlogger | Dual-Channel Oszilloskop & Live-Labor |
+| Digital-Multimeter & Live Mini-2C23T | Dual-Channel Oszilloskop & Live Mini-2C23T |
 |:---:|:---:|
 | ![Digital-Multimeter & Datenlogger](assets/screenshots/dmm_studio.jpg) | ![Dual-Channel Oszilloskop](assets/screenshots/scope_studio.jpg) |
 
-| Arbitrary DDS Waveform Designer |
-|:---:|
-| ![Arbitrary Waveform Designer](assets/screenshots/dds_generator.jpg) |
+| Arbitrary DDS Waveform Studio | Laborbericht drucken (A4/PDF & ESC/POS) |
+|:---:|:---:|
+| ![Arbitrary Waveform Designer](assets/screenshots/dds_generator.jpg) | ![Laborbericht drucken & ESC/POS-Vorschau](assets/screenshots/print_studio.jpg) |
 
 ---
 
