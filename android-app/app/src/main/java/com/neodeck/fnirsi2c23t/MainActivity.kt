@@ -403,7 +403,8 @@ private fun StudioTabletShell(
                         )
                     }
 
-                    Box(modifier = Modifier.weight(1f).fillMaxHeight()) {
+                    BoxWithConstraints(modifier = Modifier.weight(1f).fillMaxHeight()) {
+                        val contentCompact = maxWidth < 640.dp
                         when (state.selectedTab) {
                             InstrumentTab.DMM -> DmmTabletScreen(
                                 state = state.dmm,
@@ -414,6 +415,7 @@ private fun StudioTabletShell(
                                 onToggleRange = viewModel::toggleAutoRange,
                                 onToggleBuzzer = viewModel::toggleBuzzer,
                                 onResetStats = viewModel::resetDmmStats,
+                                isCompact = contentCompact,
                             )
 
                             InstrumentTab.SCOPE -> ScopeTabletScreen(
@@ -431,6 +433,7 @@ private fun StudioTabletShell(
                                 onSetTrigger = viewModel::setScopeTrigger,
                                 onToggleCoupling = viewModel::toggleScopeCoupling,
                                 onOpenSettings = viewModel::openDeviceSettings,
+                                isCompact = contentCompact,
                             )
 
                             InstrumentTab.GENERATOR -> GeneratorTabletScreen(
@@ -443,6 +446,7 @@ private fun StudioTabletShell(
                                 onSetDuty = viewModel::setGeneratorDuty,
                                 onSetSweep = viewModel::setGeneratorSweep,
                                 onSetFm = viewModel::setGeneratorFm,
+                                isCompact = contentCompact,
                             )
                         }
                     }
