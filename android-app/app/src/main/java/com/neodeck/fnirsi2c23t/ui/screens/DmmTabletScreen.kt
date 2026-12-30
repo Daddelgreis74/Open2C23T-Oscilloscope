@@ -467,6 +467,7 @@ private fun TrendPlotCard(
                     .padding(10.dp),
             ) {
                 Canvas(modifier = Modifier.fillMaxSize()) {
+                    if (size.width <= 1f || size.height <= 1f) return@Canvas
                     val gridCols = 8
                     val gridRows = 4
                     for (c in 1 until gridCols) {

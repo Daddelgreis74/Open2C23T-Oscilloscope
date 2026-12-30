@@ -193,6 +193,7 @@ private fun ScopeDisplayCard(
                         .padding(8.dp),
                 ) {
                     Canvas(modifier = Modifier.fillMaxSize()) {
+                        if (size.width <= 1f || size.height <= 1f) return@Canvas
                         val divX = size.width / SCOPE_X_DIVS
                         val divY = size.height / SCOPE_Y_DIVS
                         val centerY = size.height / 2f
@@ -218,8 +219,10 @@ private fun ScopeDisplayCard(
                             )
                         }
 
-                        val ch1BaseY = (centerY - state.ch1OffsetDiv * divY).coerceIn(10f, size.height - 10f)
-                        val ch2BaseY = (centerY - state.ch2OffsetDiv * divY).coerceIn(10f, size.height - 10f)
+                        val padY = 10f.coerceAtMost(size.height / 2f)
+                        val maxY = (size.height - padY).coerceAtLeast(padY)
+                        val ch1BaseY = (centerY - state.ch1OffsetDiv * divY).coerceIn(padY, maxY)
+                        val ch2BaseY = (centerY - state.ch2OffsetDiv * divY).coerceIn(padY, maxY)
 
                         if (state.showCh1) {
                             drawGroundMarker(ch1BaseY, CH1_TRACE_COLOR)

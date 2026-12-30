@@ -621,7 +621,7 @@ private fun MiniGenCanvas(
     Canvas(modifier = modifier) {
         val w = size.width
         val h = size.height
-        if (w <= 0f || h <= 0f) return@Canvas
+        if (w <= 1f || h <= 1f) return@Canvas
 
         clipRect {
             drawLine(
@@ -678,7 +678,7 @@ private fun MiniScopeCanvas(
     Canvas(modifier = modifier) {
         val w = size.width
         val h = size.height
-        if (w <= 0f || h <= 0f) return@Canvas
+        if (w <= 1f || h <= 1f) return@Canvas
 
         clipRect {
             val gridColor = Color(0xFF1E293B)

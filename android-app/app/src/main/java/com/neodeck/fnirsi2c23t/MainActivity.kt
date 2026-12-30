@@ -177,7 +177,8 @@ private fun StudioTabletShell(
             .fillMaxSize()
             .background(LabColors.Bg),
     ) {
-        val isCompact = maxWidth < 720.dp
+        val isCompact = maxWidth < 720.dp || maxHeight < 520.dp
+        val isCompactLandscape = isCompact && maxWidth >= 600.dp
 
         Column(
             modifier = Modifier
@@ -194,6 +195,7 @@ private fun StudioTabletShell(
                 CompactTopBar(
                     state = state,
                     strings = strings,
+                    isLandscape = isCompactLandscape,
                     onOpenUpdate = viewModel::openUpdateDialog,
                     onOpenPrinter = viewModel::openPrinterDialog,
                     onCycleLanguage = {
@@ -454,6 +456,7 @@ private fun StudioTabletShell(
 private fun CompactTopBar(
     state: StudioUiState,
     strings: AppStrings,
+    isLandscape: Boolean,
     onOpenUpdate: () -> Unit,
     onOpenPrinter: () -> Unit,
     onCycleLanguage: () -> Unit,
@@ -461,133 +464,61 @@ private fun CompactTopBar(
     onDisconnect: () -> Unit,
     onCloseApp: () -> Unit,
 ) {
+    val (statusLabel, statusColor) = when (val c = state.connection) {
+        is UsbConnectionState.Connected -> c.deviceName to LabColors.Green
+        is UsbConnectionState.RequestingPermission -> strings.usbRequestingPermission to LabColors.Amber
+        is UsbConnectionState.Error -> c.message to LabColors.Red
+        UsbConnectionState.Disconnected -> strings.usbDisconnected to LabColors.TextMuted
+    }
+    val connected = state.connection is UsbConnectionState.Connected
+    val printerConnected = state.printer.connection is PrinterConnectionState.Connected
+    val hasUpdate = state.update.available != null
+
     Surface(
         color = LabColors.Surface,
         border = BorderStroke(1.dp, LabColors.Border),
         modifier = Modifier.fillMaxWidth(),
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 12.dp, vertical = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
+        if (isLandscape) {
             Row(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 12.dp, vertical = 6.dp),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween,
-            ) {
-                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text(
-                        text = "OPEN2C23T",
-                        color = LabColors.Cyan,
-                        fontSize = 15.sp,
-                        fontWeight = FontWeight.Bold,
-                        letterSpacing = 0.8.sp,
-                        maxLines = 1,
-                    )
-                    Text(
-                        text = buildString {
-                            append("v${BuildConfig.VERSION_NAME}")
-                            if (state.firmwareVersion.isNotEmpty()) {
-                                append(" · FW ${state.firmwareVersion}")
-                            }
-                        },
-                        color = if (state.firmwareVersion.isNotEmpty()) LabColors.Green else LabColors.TextMuted,
-                        fontSize = 10.sp,
-                        fontFamily = FontFamily.Monospace,
-                        maxLines = 1,
-                    )
-                }
-
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    val printerConnected = state.printer.connection is PrinterConnectionState.Connected
-                    IconButton(
-                        onClick = onOpenPrinter,
-                        colors = IconButtonDefaults.iconButtonColors(
-                            containerColor = if (printerConnected) LabColors.Green.copy(alpha = 0.16f) else LabColors.SurfaceAlt,
-                            contentColor = if (printerConnected) LabColors.Green else LabColors.TextPrimary,
-                        ),
-                        modifier = Modifier.size(34.dp),
-                    ) {
-                        Icon(Icons.Default.Print, contentDescription = strings.printerBtn, modifier = Modifier.size(18.dp))
-                    }
-
-                    val hasUpdate = state.update.available != null
-                    IconButton(
-                        onClick = onOpenUpdate,
-                        colors = IconButtonDefaults.iconButtonColors(
-                            containerColor = if (hasUpdate) LabColors.Green.copy(alpha = 0.16f) else LabColors.SurfaceAlt,
-                            contentColor = if (hasUpdate) LabColors.Green else LabColors.TextPrimary,
-                        ),
-                        modifier = Modifier.size(34.dp),
-                    ) {
-                        Icon(Icons.Default.SystemUpdate, contentDescription = strings.updateBtn, modifier = Modifier.size(18.dp))
-                    }
-
-                    Surface(
-                        shape = RoundedCornerShape(8.dp),
-                        color = LabColors.SurfaceAlt,
-                        border = BorderStroke(1.dp, LabColors.Border),
-                        modifier = Modifier
-                            .height(34.dp)
-                            .clickable(onClick = onCycleLanguage),
-                    ) {
-                        Box(
-                            contentAlignment = Alignment.Center,
-                            modifier = Modifier.padding(horizontal = 9.dp),
-                        ) {
-                            Text(
-                                text = state.language.badge,
-                                color = LabColors.Cyan,
-                                fontSize = 11.sp,
-                                fontFamily = FontFamily.Monospace,
-                                fontWeight = FontWeight.Bold,
-                            )
-                        }
-                    }
-
-                    IconButton(
-                        onClick = onCloseApp,
-                        colors = IconButtonDefaults.iconButtonColors(
-                            containerColor = LabColors.Red.copy(alpha = 0.18f),
-                            contentColor = LabColors.Red,
-                        ),
-                        modifier = Modifier.size(34.dp),
-                    ) {
-                        Icon(Icons.Default.Close, contentDescription = strings.closeApp, modifier = Modifier.size(18.dp))
-                    }
-                }
-            }
-
-            val (statusLabel, statusColor) = when (val c = state.connection) {
-                is UsbConnectionState.Connected -> c.deviceName to LabColors.Green
-                is UsbConnectionState.RequestingPermission -> strings.usbRequestingPermission to LabColors.Amber
-                is UsbConnectionState.Error -> c.message to LabColors.Red
-                UsbConnectionState.Disconnected -> strings.usbDisconnected to LabColors.TextMuted
-            }
-            val connected = state.connection is UsbConnectionState.Connected
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.CenterVertically,
             ) {
+                Text(
+                    text = "OPEN2C23T",
+                    color = LabColors.Cyan,
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.Bold,
+                    letterSpacing = 0.6.sp,
+                    maxLines = 1,
+                )
+                Text(
+                    text = buildString {
+                        append("v${BuildConfig.VERSION_NAME}")
+                        if (state.firmwareVersion.isNotEmpty()) {
+                            append(" · ${state.firmwareVersion}")
+                        }
+                    },
+                    color = if (state.firmwareVersion.isNotEmpty()) LabColors.Green else LabColors.TextMuted,
+                    fontSize = 10.sp,
+                    fontFamily = FontFamily.Monospace,
+                    maxLines = 1,
+                )
                 Surface(
                     shape = RoundedCornerShape(8.dp),
                     color = LabColors.SurfaceAlt,
                     border = BorderStroke(1.dp, statusColor.copy(alpha = 0.45f)),
-                    modifier = Modifier.weight(1f).height(34.dp),
+                    modifier = Modifier.weight(1f).height(32.dp),
                 ) {
                     Row(
-                        modifier = Modifier.padding(horizontal = 10.dp),
+                        modifier = Modifier.padding(horizontal = 8.dp),
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        horizontalArrangement = Arrangement.spacedBy(5.dp),
                     ) {
-                        Icon(Icons.Default.Usb, contentDescription = null, tint = statusColor, modifier = Modifier.size(15.dp))
+                        Icon(Icons.Default.Usb, contentDescription = null, tint = statusColor, modifier = Modifier.size(14.dp))
                         Text(
                             text = statusLabel,
                             color = statusColor,
@@ -598,23 +529,216 @@ private fun CompactTopBar(
                         )
                     }
                 }
-
                 Button(
                     onClick = if (connected) onDisconnect else onConnect,
                     shape = RoundedCornerShape(8.dp),
-                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 0.dp),
+                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 0.dp),
                     colors = ButtonDefaults.buttonColors(
                         containerColor = if (connected) LabColors.Red else LabColors.Green,
                         contentColor = Color.White,
                     ),
-                    modifier = Modifier.height(34.dp),
+                    modifier = Modifier.height(32.dp),
                 ) {
                     Text(
                         text = if (connected) strings.usbDisconnect else strings.usbConnect,
                         fontWeight = FontWeight.Bold,
-                        fontSize = 12.sp,
+                        fontSize = 11.sp,
                         maxLines = 1,
                     )
+                }
+                IconButton(
+                    onClick = onOpenPrinter,
+                    colors = IconButtonDefaults.iconButtonColors(
+                        containerColor = if (printerConnected) LabColors.Green.copy(alpha = 0.16f) else LabColors.SurfaceAlt,
+                        contentColor = if (printerConnected) LabColors.Green else LabColors.TextPrimary,
+                    ),
+                    modifier = Modifier.size(32.dp),
+                ) {
+                    Icon(Icons.Default.Print, contentDescription = strings.printerBtn, modifier = Modifier.size(16.dp))
+                }
+                IconButton(
+                    onClick = onOpenUpdate,
+                    colors = IconButtonDefaults.iconButtonColors(
+                        containerColor = if (hasUpdate) LabColors.Green.copy(alpha = 0.16f) else LabColors.SurfaceAlt,
+                        contentColor = if (hasUpdate) LabColors.Green else LabColors.TextPrimary,
+                    ),
+                    modifier = Modifier.size(32.dp),
+                ) {
+                    Icon(Icons.Default.SystemUpdate, contentDescription = strings.updateBtn, modifier = Modifier.size(16.dp))
+                }
+                Surface(
+                    shape = RoundedCornerShape(8.dp),
+                    color = LabColors.SurfaceAlt,
+                    border = BorderStroke(1.dp, LabColors.Border),
+                    modifier = Modifier
+                        .height(32.dp)
+                        .clickable(onClick = onCycleLanguage),
+                ) {
+                    Box(
+                        contentAlignment = Alignment.Center,
+                        modifier = Modifier.padding(horizontal = 8.dp),
+                    ) {
+                        Text(
+                            text = state.language.badge,
+                            color = LabColors.Cyan,
+                            fontSize = 11.sp,
+                            fontFamily = FontFamily.Monospace,
+                            fontWeight = FontWeight.Bold,
+                        )
+                    }
+                }
+                IconButton(
+                    onClick = onCloseApp,
+                    colors = IconButtonDefaults.iconButtonColors(
+                        containerColor = LabColors.Red.copy(alpha = 0.18f),
+                        contentColor = LabColors.Red,
+                    ),
+                    modifier = Modifier.size(32.dp),
+                ) {
+                    Icon(Icons.Default.Close, contentDescription = strings.closeApp, modifier = Modifier.size(16.dp))
+                }
+            }
+        } else {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 12.dp, vertical = 8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                ) {
+                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text(
+                            text = "OPEN2C23T",
+                            color = LabColors.Cyan,
+                            fontSize = 15.sp,
+                            fontWeight = FontWeight.Bold,
+                            letterSpacing = 0.8.sp,
+                            maxLines = 1,
+                        )
+                        Text(
+                            text = buildString {
+                                append("v${BuildConfig.VERSION_NAME}")
+                                if (state.firmwareVersion.isNotEmpty()) {
+                                    append(" · FW ${state.firmwareVersion}")
+                                }
+                            },
+                            color = if (state.firmwareVersion.isNotEmpty()) LabColors.Green else LabColors.TextMuted,
+                            fontSize = 10.sp,
+                            fontFamily = FontFamily.Monospace,
+                            maxLines = 1,
+                        )
+                    }
+
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        IconButton(
+                            onClick = onOpenPrinter,
+                            colors = IconButtonDefaults.iconButtonColors(
+                                containerColor = if (printerConnected) LabColors.Green.copy(alpha = 0.16f) else LabColors.SurfaceAlt,
+                                contentColor = if (printerConnected) LabColors.Green else LabColors.TextPrimary,
+                            ),
+                            modifier = Modifier.size(34.dp),
+                        ) {
+                            Icon(Icons.Default.Print, contentDescription = strings.printerBtn, modifier = Modifier.size(18.dp))
+                        }
+
+                        IconButton(
+                            onClick = onOpenUpdate,
+                            colors = IconButtonDefaults.iconButtonColors(
+                                containerColor = if (hasUpdate) LabColors.Green.copy(alpha = 0.16f) else LabColors.SurfaceAlt,
+                                contentColor = if (hasUpdate) LabColors.Green else LabColors.TextPrimary,
+                            ),
+                            modifier = Modifier.size(34.dp),
+                        ) {
+                            Icon(Icons.Default.SystemUpdate, contentDescription = strings.updateBtn, modifier = Modifier.size(18.dp))
+                        }
+
+                        Surface(
+                            shape = RoundedCornerShape(8.dp),
+                            color = LabColors.SurfaceAlt,
+                            border = BorderStroke(1.dp, LabColors.Border),
+                            modifier = Modifier
+                                .height(34.dp)
+                                .clickable(onClick = onCycleLanguage),
+                        ) {
+                            Box(
+                                contentAlignment = Alignment.Center,
+                                modifier = Modifier.padding(horizontal = 9.dp),
+                            ) {
+                                Text(
+                                    text = state.language.badge,
+                                    color = LabColors.Cyan,
+                                    fontSize = 11.sp,
+                                    fontFamily = FontFamily.Monospace,
+                                    fontWeight = FontWeight.Bold,
+                                )
+                            }
+                        }
+
+                        IconButton(
+                            onClick = onCloseApp,
+                            colors = IconButtonDefaults.iconButtonColors(
+                                containerColor = LabColors.Red.copy(alpha = 0.18f),
+                                contentColor = LabColors.Red,
+                            ),
+                            modifier = Modifier.size(34.dp),
+                        ) {
+                            Icon(Icons.Default.Close, contentDescription = strings.closeApp, modifier = Modifier.size(18.dp))
+                        }
+                    }
+                }
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Surface(
+                        shape = RoundedCornerShape(8.dp),
+                        color = LabColors.SurfaceAlt,
+                        border = BorderStroke(1.dp, statusColor.copy(alpha = 0.45f)),
+                        modifier = Modifier.weight(1f).height(34.dp),
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 10.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        ) {
+                            Icon(Icons.Default.Usb, contentDescription = null, tint = statusColor, modifier = Modifier.size(15.dp))
+                            Text(
+                                text = statusLabel,
+                                color = statusColor,
+                                fontSize = 11.sp,
+                                fontFamily = FontFamily.Monospace,
+                                fontWeight = FontWeight.SemiBold,
+                                maxLines = 1,
+                            )
+                        }
+                    }
+
+                    Button(
+                        onClick = if (connected) onDisconnect else onConnect,
+                        shape = RoundedCornerShape(8.dp),
+                        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 0.dp),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = if (connected) LabColors.Red else LabColors.Green,
+                            contentColor = Color.White,
+                        ),
+                        modifier = Modifier.height(34.dp),
+                    ) {
+                        Text(
+                            text = if (connected) strings.usbDisconnect else strings.usbConnect,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 12.sp,
+                            maxLines = 1,
+                        )
+                    }
                 }
             }
         }
