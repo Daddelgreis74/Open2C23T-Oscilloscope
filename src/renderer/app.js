@@ -1433,6 +1433,20 @@ let ch2Scale = 1.0;
 let genFreq = 1000;
 let genWave = 'sine';
 let scopePhase = 0;
+let lastScopePhaseTs = 0;
+function advanceDemoScopePhase() {
+  const now = performance.now();
+  if (!scopeRunning) {
+    lastScopePhaseTs = now;
+    return scopePhase;
+  }
+  if (lastScopePhaseTs > 0) {
+    const dt = Math.min(250, Math.max(0, now - lastScopePhaseTs));
+    scopePhase += (dt / 16.6667) * 0.05 * (genFreq / 1000) * timebaseVal;
+  }
+  lastScopePhaseTs = now;
+  return scopePhase;
+}
 
 document.getElementById('btnScopeRun').addEventListener('click', (e) => {
   scopeRunning = !scopeRunning;
@@ -2026,9 +2040,7 @@ function renderScope() {
       scopeCtx.shadowBlur = 0;
     }
   } else {
-    if (scopeRunning) {
-      scopePhase += 0.05 * (genFreq / 1000) * timebaseVal;
-    }
+    advanceDemoScopePhase();
 
     // CH1 Wave (Gelb, oben)
     if (showCh1) {
@@ -3919,6 +3931,7 @@ window.__getObsSnapshot = function () {
   let wave2 = (showCh2 && liveScopeWave2 && liveScopeWave2.length > 1) ? Array.from(liveScopeWave2) : null;
   const isDemoScope = !wave1 && !wave2;
   if (isDemoScope) {
+    advanceDemoScopePhase();
     const countsPerDiv = (typeof ScopeMath !== 'undefined' && ScopeMath.COUNTS_PER_DIV) ? ScopeMath.COUNTS_PER_DIV : (20000 / 754);
     const len = 180;
     if (showCh1) {
