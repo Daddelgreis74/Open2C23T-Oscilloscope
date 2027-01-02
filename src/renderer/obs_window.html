@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Open2C23T – OBS &amp; Mini-HUD</title>
+  <link rel="stylesheet" href="style.css" />
+  <style>
+    html, body {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      overflow: hidden;
+      background: var(--bg-app, #0a0d14);
+      color: var(--text-main, #f1f5f9);
+      font-family: var(--font-sans, "Segoe UI", system-ui, sans-serif);
+    }
+    .obs-shell {
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+      padding: 16px 18px;
+      gap: 12px;
+      box-sizing: border-box;
+      overflow-y: auto;
+    }
+    .obs-header h2 {
+      margin: 0;
+      font-size: 18px;
+      font-weight: 700;
+    }
+    .obs-subtitle {
+      margin: 4px 0 0;
+      font-size: 12px;
+      color: var(--text-muted, #94a3b8);
+      line-height: 1.4;
+    }
+    .obs-panel {
+      background: rgba(15, 23, 42, 0.72);
+      border: 1px solid var(--border-subtle, rgba(148, 163, 184, 0.2));
+      border-radius: 12px;
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .obs-panel-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .obs-panel-title {
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+    }
+    .obs-pill {
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      background: rgba(51, 65, 85, 0.65);
+      border: 1px solid rgba(148, 163, 184, 0.3);
+      color: #94a3b8;
+    }
+    .obs-pill.live {
+      background: rgba(16, 185, 129, 0.16);
+      border-color: rgba(16, 185, 129, 0.55);
+      color: #34d399;
+    }
+    .obs-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .obs-port-input {
+      width: 92px;
+      padding: 6px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border-subtle, rgba(148, 163, 184, 0.25));
+      background: rgba(2, 6, 23, 0.7);
+      color: var(--text-main, #f1f5f9);
+      font-family: 'Cascadia Mono', monospace;
+      font-size: 13px;
+    }
+    .obs-url-row {
+      display: grid;
+      grid-template-columns: 76px 1fr auto;
+      gap: 8px;
+      align-items: center;
+    }
+    .obs-url-tag {
+      font-size: 12px;
+      font-weight: 600;
+      color: #38bdf8;
+    }
+    .obs-url-input {
+      width: 100%;
+      box-sizing: border-box;
+      padding: 6px 9px;
+      border-radius: 8px;
+      border: 1px solid rgba(148, 163, 184, 0.2);
+      background: rgba(2, 6, 23, 0.65);
+      color: #e2e8f0;
+      font-family: 'Cascadia Mono', monospace;
+      font-size: 11px;
+    }
+    .obs-seg {
+      display: inline-flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .obs-seg .btn-action.active {
+      background: rgba(56, 189, 248, 0.22);
+      border-color: #38bdf8;
+      color: #38bdf8;
+    }
+    .obs-preview-box {
+      width: 100%;
+      height: 170px;
+      border-radius: 10px;
+      padding: 8px;
+      box-sizing: border-box;
+      overflow: hidden;
+      border: 1px solid rgba(148, 163, 184, 0.22);
+      background-image:
+        linear-gradient(45deg, rgba(148, 163, 184, 0.12) 25%, transparent 25%),
+        linear-gradient(-45deg, rgba(148, 163, 184, 0.12) 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, rgba(148, 163, 184, 0.12) 75%),
+        linear-gradient(-45deg, transparent 75%, rgba(148, 163, 184, 0.12) 75%);
+      background-size: 16px 16px;
+      background-position: 0 0, 0 8px, 8px -8px, -8px 0;
+    }
+    .obs-preview-box.bg-chroma {
+      background: #00ff00;
+    }
+    .obs-preview-box.bg-glass {
+      background: radial-gradient(circle at top left, rgba(15, 23, 42, 0.9), rgba(2, 6, 23, 0.96));
+    }
+    .obs-hint {
+      margin: 0;
+      font-size: 11px;
+      color: var(--text-muted, #94a3b8);
+      line-height: 1.4;
+    }
+  </style>
+</head>
+<body>
+  <div class="obs-shell">
+    <div class="obs-header">
+      <h2 data-i18n="obs.title">OBS Browser-Source &amp; Mini-HUD</h2>
+      <p class="obs-subtitle" data-i18n="obs.subtitle">Lokales Live-Overlay für OBS Studio (Browser-Quelle) sowie schwebendes Always-on-Top Messfenster.</p>
+    </div>
+
+    <div class="obs-panel">
+      <div class="obs-panel-head">
+        <span class="obs-panel-title" data-i18n="obs.server_title">OBS Browser-Source Server (127.0.0.1)</span>
+        <span class="obs-pill" id="obsStatusPill" data-i18n="obs.status_offline">OFFLINE</span>
+      </div>
+      <div class="obs-row">
+        <label class="fw-channel-label" for="inpObsPort" data-i18n="obs.port_label">Port:</label>
+        <input class="obs-port-input" id="inpObsPort" type="number" min="1024" max="65535" value="47232" />
+        <button class="btn-action primary" id="btnToggleObsServer" type="button" data-i18n="obs.start_server">Server starten</button>
+      </div>
+      <div class="fw-validation-box" id="obsErrorBox" hidden></div>
+    </div>
+
+    <div class="obs-panel">
+      <div class="obs-panel-head">
+        <span class="obs-panel-title" data-i18n="obs.urls_title">Overlay-URLs &amp; Hintergrund</span>
+        <div class="obs-seg" id="obsBgGroup">
+          <button class="btn-action secondary active" type="button" data-bg="transparent" data-i18n="obs.bg_transparent">Transparent</button>
+          <button class="btn-action secondary" type="button" data-bg="glass" data-i18n="obs.bg_glass">Dark Glass</button>
+          <button class="btn-action secondary" type="button" data-bg="chroma" data-i18n="obs.bg_chroma">Chroma Green</button>
+        </div>
+      </div>
+
+      <div class="obs-url-row">
+        <span class="obs-url-tag" data-i18n="obs.view_auto">Auto</span>
+        <input class="obs-url-input" id="urlAuto" type="text" readonly />
+        <button class="btn-action secondary" type="button" data-copy="urlAuto" data-i18n="obs.copy_url">Kopieren</button>
+      </div>
+      <div class="obs-url-row">
+        <span class="obs-url-tag" data-i18n="obs.view_dmm">DMM</span>
+        <input class="obs-url-input" id="urlDmm" type="text" readonly />
+        <button class="btn-action secondary" type="button" data-copy="urlDmm" data-i18n="obs.copy_url">Kopieren</button>
+      </div>
+      <div class="obs-url-row">
+        <span class="obs-url-tag" data-i18n="obs.view_scope">Oszilloskop</span>
+        <input class="obs-url-input" id="urlScope" type="text" readonly />
+        <button class="btn-action secondary" type="button" data-copy="urlScope" data-i18n="obs.copy_url">Kopieren</button>
+      </div>
+      <p class="obs-hint" data-i18n="obs.setup_hint">In OBS: Quelle hinzufügen → Browser → URL einfügen (z. B. 460×240 px für DMM oder 640×360 px für Oszilloskop).</p>
+    </div>
+
+    <div class="obs-panel">
+      <div class="obs-panel-head">
+        <span class="obs-panel-title" data-i18n="obs.preview_title">Live-Vorschau</span>
+        <div class="obs-seg" id="obsPreviewTabs">
+          <button class="btn-action secondary active" type="button" data-view="auto" data-i18n="obs.view_auto">Auto</button>
+          <button class="btn-action secondary" type="button" data-view="dmm" data-i18n="obs.view_dmm">DMM</button>
+          <button class="btn-action secondary" type="button" data-view="scope" data-i18n="obs.view_scope">Oszilloskop</button>
+        </div>
+      </div>
+      <div class="obs-preview-box" id="obsPreviewContainer"></div>
+    </div>
+
+    <div class="obs-panel">
+      <div class="obs-panel-head">
+        <span class="obs-panel-title" data-i18n="obs.hud_title">Schwebendes Mini-HUD (Always-on-Top)</span>
+        <label class="obs-row" style="font-size:12px; cursor:pointer;">
+          <input type="checkbox" id="chkHudTop" checked />
+          <span data-i18n="obs.hud_top">Immer im Vordergrund</span>
+        </label>
+      </div>
+      <div class="obs-row" style="justify-content: space-between;">
+        <div class="obs-seg" id="obsHudViewGroup">
+          <button class="btn-action secondary active" type="button" data-hud-view="auto" data-i18n="obs.view_auto">Auto</button>
+          <button class="btn-action secondary" type="button" data-hud-view="dmm" data-i18n="obs.view_dmm">DMM</button>
+          <button class="btn-action secondary" type="button" data-hud-view="scope" data-i18n="obs.view_scope">Oszilloskop</button>
+        </div>
+        <button class="btn-action primary" id="btnToggleHud" type="button" data-i18n="obs.hud_open">Mini-HUD öffnen</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="../i18n/core.js"></script>
+  <script src="../i18n/locales/de.js"></script>
+  <script src="../i18n/locales/fr.js"></script>
+  <script src="../i18n/locales/en.js"></script>
+  <script src="../i18n/locales/uk.js"></script>
+  <script src="../i18n/locales/ru.js"></script>
+  <script src="obs_overlay_renderer.js"></script>
+  <script src="obs_window.js"></script>
+</body>
+</html>

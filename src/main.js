@@ -8,12 +8,26 @@ const updater = require('./updater');
 const fwFlasher = require('./fw_flasher');
 const openscopeReleases = require('./openscope_releases');
 const thermalPrinter = require('./thermal_printer');
+const obsServer = require('./obs_server');
 const { createCsvSaveHandler } = require('./csv_export');
 
 let mainWindow = null;
 let printerWindow = null;
+let obsWindow = null;
+let hudWindow = null;
+let obsServerRunning = false;
 let pollTimer = null;
 let previousStatusJson = '';
+
+function notifyObsStreamActive() {
+  if (!mainWindow || mainWindow.isDestroyed()) return;
+  const active = Boolean(
+    obsServerRunning ||
+    (obsWindow && !obsWindow.isDestroyed()) ||
+    (hudWindow && !hudWindow.isDestroyed())
+  );
+  mainWindow.webContents.send('obs:stream-active', active);
+}
 
 function createWindow() {
   mainWindow = new BrowserWindow({
@@ -104,6 +118,10 @@ function createWindow() {
   mainWindow.on('closed', () => {
     if (pollTimer) clearInterval(pollTimer);
     serialManager.stop();
+    obsServerRunning = false;
+    obsServer.stop().catch(() => {});
+    if (obsWindow && !obsWindow.isDestroyed()) obsWindow.close();
+    if (hudWindow && !hudWindow.isDestroyed()) hudWindow.close();
     mainWindow = null;
   });
 }
@@ -136,6 +154,8 @@ if (!gotTheLock) {
 
   app.on('before-quit', () => {
     serialManager.stop();
+    obsServerRunning = false;
+    obsServer.stop().catch(() => {});
   });
 }
 
@@ -422,5 +442,165 @@ ipcMain.handle('printer:print-rgba', async (_event, payload) => {
     });
   } catch (err) {
     return { ok: false, error: err && err.message ? err.message : String(err) };
+  }
+});
+
+// --- OBS OVERLAY & MINI-HUD IPC HANDLERS ---
+
+function getObsStatusPayload() {
+  return {
+    ...obsServer.getStatus(),
+    hudOpen: Boolean(hudWindow && !hudWindow.isDestroyed()),
+    hudAlwaysOnTop: hudWindow && !hudWindow.isDestroyed() ? hudWindow.isAlwaysOnTop() : true
+  };
+}
+
+ipcMain.handle('obs:open-window', () => {
+  if (obsWindow && !obsWindow.isDestroyed()) {
+    if (obsWindow.isMinimized()) obsWindow.restore();
+    obsWindow.show();
+    obsWindow.focus();
+    notifyObsStreamActive();
+    return true;
+  }
+
+  obsWindow = new BrowserWindow({
+    parent: mainWindow || undefined,
+    width: 660,
+    height: 740,
+    minWidth: 540,
+    minHeight: 560,
+    show: false,
+    autoHideMenuBar: true,
+    backgroundColor: '#0f172a',
+    title: 'Open2C23T – OBS & Mini-HUD',
+    icon: path.join(__dirname, '../build/icon.png'),
+    webPreferences: {
+      preload: path.join(__dirname, 'preload.js'),
+      nodeIntegration: false,
+      contextIsolation: true
+    }
+  });
+  obsWindow.setMenuBarVisibility(false);
+  obsWindow.once('ready-to-show', () => {
+    if (obsWindow && !obsWindow.isDestroyed()) {
+      obsWindow.show();
+      obsWindow.focus();
+      notifyObsStreamActive();
+    }
+  });
+  obsWindow.on('closed', () => {
+    obsWindow = null;
+    notifyObsStreamActive();
+  });
+  obsWindow.loadFile(path.join(__dirname, 'renderer', 'obs_window.html'));
+  return true;
+});
+
+ipcMain.handle('obs:get-status', () => getObsStatusPayload());
+
+ipcMain.handle('obs:start-server', async (_event, payload = {}) => {
+  try {
+    const port = payload && payload.port !== undefined ? Number(payload.port) : undefined;
+    await obsServer.start(port);
+    obsServerRunning = true;
+    notifyObsStreamActive();
+    return { ok: true, ...getObsStatusPayload() };
+  } catch (err) {
+    obsServerRunning = false;
+    notifyObsStreamActive();
+    return { ok: false, error: err && err.message ? err.message : String(err), ...getObsStatusPayload() };
+  }
+});
+
+ipcMain.handle('obs:stop-server', async () => {
+  await obsServer.stop();
+  obsServerRunning = false;
+  notifyObsStreamActive();
+  return { ok: true, ...getObsStatusPayload() };
+});
+
+ipcMain.on('obs:push-state', (_event, snapshot) => {
+  obsServer.updateState(snapshot);
+  if (hudWindow && !hudWindow.isDestroyed()) {
+    hudWindow.webContents.send('obs:state-update', snapshot);
+  }
+  if (obsWindow && !obsWindow.isDestroyed()) {
+    obsWindow.webContents.send('obs:state-update', snapshot);
+  }
+});
+
+ipcMain.handle('obs:open-hud', (_event, opts = {}) => {
+  const view = opts && typeof opts.view === 'string' ? opts.view : 'auto';
+  const bg = opts && typeof opts.bg === 'string' ? opts.bg : 'glass';
+  const alwaysOnTop = opts && opts.alwaysOnTop !== undefined ? Boolean(opts.alwaysOnTop) : true;
+
+  if (hudWindow && !hudWindow.isDestroyed()) {
+    if (hudWindow.isMinimized()) hudWindow.restore();
+    hudWindow.setAlwaysOnTop(alwaysOnTop);
+    hudWindow.show();
+    hudWindow.focus();
+    notifyObsStreamActive();
+    return { ok: true, ...getObsStatusPayload() };
+  }
+
+  hudWindow = new BrowserWindow({
+    width: 480,
+    height: 280,
+    minWidth: 300,
+    minHeight: 150,
+    alwaysOnTop,
+    show: false,
+    autoHideMenuBar: true,
+    backgroundColor: '#0a0e18',
+    title: 'Open2C23T – Mini-HUD',
+    icon: path.join(__dirname, '../build/icon.png'),
+    webPreferences: {
+      preload: path.join(__dirname, 'preload.js'),
+      nodeIntegration: false,
+      contextIsolation: true
+    }
+  });
+  hudWindow.setMenuBarVisibility(false);
+  hudWindow.once('ready-to-show', () => {
+    if (hudWindow && !hudWindow.isDestroyed()) {
+      hudWindow.show();
+      hudWindow.focus();
+      notifyObsStreamActive();
+    }
+  });
+  hudWindow.on('closed', () => {
+    hudWindow = null;
+    notifyObsStreamActive();
+  });
+  hudWindow.loadFile(path.join(__dirname, 'renderer', 'hud_window.html'), {
+    query: { view, bg }
+  });
+  return { ok: true, ...getObsStatusPayload() };
+});
+
+ipcMain.handle('obs:close-hud', () => {
+  if (hudWindow && !hudWindow.isDestroyed()) {
+    hudWindow.close();
+  }
+  return { ok: true, ...getObsStatusPayload() };
+});
+
+ipcMain.handle('obs:set-hud-top', (_event, flag) => {
+  const top = Boolean(flag);
+  if (hudWindow && !hudWindow.isDestroyed()) {
+    hudWindow.setAlwaysOnTop(top);
+  }
+  return { ok: true, alwaysOnTop: top };
+});
+
+ipcMain.handle('obs:get-snapshot', async () => {
+  if (!mainWindow || mainWindow.isDestroyed()) return null;
+  try {
+    return await mainWindow.webContents.executeJavaScript(
+      'window.__getObsSnapshot ? window.__getObsSnapshot() : null'
+    );
+  } catch (_err) {
+    return null;
   }
 });

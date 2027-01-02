@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Open2C23T – Mini-HUD</title>
+  <style>
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #0a0e18;
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    }
+    .hud-wrap {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      box-sizing: border-box;
+      padding: 6px;
+    }
+    #hudRoot {
+      width: 100%;
+      height: 100%;
+    }
+    .hud-toolbar {
+      position: absolute;
+      top: 12px;
+      right: 12px;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      padding: 4px 6px;
+      border-radius: 8px;
+      background: rgba(15, 23, 42, 0.92);
+      border: 1px solid rgba(148, 163, 184, 0.28);
+      opacity: 0;
+      transition: opacity 0.18s ease;
+      z-index: 10;
+    }
+    .hud-wrap:hover .hud-toolbar {
+      opacity: 1;
+    }
+    .hud-btn {
+      border: 1px solid rgba(148, 163, 184, 0.28);
+      background: rgba(30, 41, 59, 0.85);
+      color: #cbd5e1;
+      border-radius: 6px;
+      padding: 3px 7px;
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .hud-btn.active {
+      background: rgba(56, 189, 248, 0.24);
+      border-color: #38bdf8;
+      color: #38bdf8;
+    }
+  </style>
+</head>
+<body>
+  <div class="hud-wrap">
+    <div id="hudRoot"></div>
+    <div class="hud-toolbar">
+      <button class="hud-btn active" type="button" data-hud-view="auto" data-i18n="obs.view_auto">Auto</button>
+      <button class="hud-btn" type="button" data-hud-view="dmm" data-i18n="obs.view_dmm">DMM</button>
+      <button class="hud-btn" type="button" data-hud-view="scope" data-i18n="obs.view_scope">Oszilloskop</button>
+      <button class="hud-btn" type="button" id="btnHudBg" data-i18n-title="obs.hud_bg_cycle" title="Hintergrund wechseln">BG</button>
+      <button class="hud-btn active" type="button" id="btnHudPin" data-i18n-title="obs.hud_top" title="Immer im Vordergrund">📌</button>
+    </div>
+  </div>
+
+  <script src="../i18n/core.js"></script>
+  <script src="../i18n/locales/de.js"></script>
+  <script src="../i18n/locales/fr.js"></script>
+  <script src="../i18n/locales/en.js"></script>
+  <script src="../i18n/locales/uk.js"></script>
+  <script src="../i18n/locales/ru.js"></script>
+  <script src="obs_overlay_renderer.js"></script>
+  <script src="hud_window.js"></script>
+</body>
+</html>

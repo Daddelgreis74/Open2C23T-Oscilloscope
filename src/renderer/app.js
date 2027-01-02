@@ -3900,3 +3900,124 @@ document.getElementById('btnOpenPrinterModal')?.addEventListener('click', () => 
     window.api.openPrinterWindow({});
   }
 });
+
+// ==========================================
+// 7. OBS BROWSER-SOURCE & MINI-HUD SNAPSHOT PROVIDER
+// ==========================================
+window.__getObsSnapshot = function () {
+  const activeNav = document.querySelector('.nav-item.active');
+  const tab = activeNav ? activeNav.dataset.tab : 'dmm';
+  const fw = (document.getElementById('metaHw')?.textContent || '').replace(/^HW:\s*/i, '').trim();
+  const connected = Boolean(
+    document.getElementById('tagDmmLive')?.classList.contains('active') ||
+    document.getElementById('statusDot')?.classList.contains('connected')
+  );
+
+  const showCh1 = document.getElementById('chkCh1')?.checked !== false;
+  const showCh2 = document.getElementById('chkCh2')?.checked !== false;
+  let wave1 = (showCh1 && liveScopeWave1 && liveScopeWave1.length > 1) ? Array.from(liveScopeWave1) : null;
+  let wave2 = (showCh2 && liveScopeWave2 && liveScopeWave2.length > 1) ? Array.from(liveScopeWave2) : null;
+  const isDemoScope = !wave1 && !wave2;
+  if (isDemoScope) {
+    const countsPerDiv = (typeof ScopeMath !== 'undefined' && ScopeMath.COUNTS_PER_DIV) ? ScopeMath.COUNTS_PER_DIV : (20000 / 754);
+    const len = 180;
+    if (showCh1) {
+      wave1 = new Array(len);
+      for (let i = 0; i < len; i += 1) {
+        const t = (i / (len - 1)) * Math.PI * 4 * timebaseVal + scopePhase;
+        let val = Math.sin(t);
+        if (genWave === 'square') val = Math.sin(t) >= 0 ? 1 : -1;
+        else if (genWave === 'tri') val = (2 / Math.PI) * Math.asin(Math.sin(t));
+        else if (genWave === 'ecg') {
+          const mod = t % (Math.PI * 2);
+          val = mod > 1.0 && mod < 1.4 ? Math.sin((mod - 1.0) * Math.PI * 5) * 1.8 : Math.sin(t * 0.5) * 0.2;
+        }
+        wave1[i] = Math.max(0, Math.min(255, Math.round(128 + ((val * 1.5) / (ch1Scale || 1)) * countsPerDiv)));
+      }
+    }
+    if (showCh2) {
+      wave2 = new Array(len);
+      for (let i = 0; i < len; i += 1) {
+        const t = (i / (len - 1)) * Math.PI * 6 * timebaseVal + scopePhase * 1.3;
+        const val = Math.cos(t);
+        wave2[i] = Math.max(0, Math.min(255, Math.round(128 + ((val * 1.2) / (ch2Scale || 1)) * countsPerDiv)));
+      }
+    }
+  }
+
+  const domDmmVal = `${document.getElementById('dmmSign')?.textContent || ''}${document.getElementById('dmmValue')?.textContent || '--'}`.trim();
+  const effectiveDmmVal = (lastMiniDmmVal && lastMiniDmmVal !== '--') ? lastMiniDmmVal : (domDmmVal && domDmmVal !== '----' ? domDmmVal : '--');
+  const effectiveDmmUnit = lastMiniDmmUnit || document.getElementById('dmmUnit')?.textContent || '';
+  const subtype = document.getElementById('tagDmmSubtype')?.textContent?.trim() || '';
+  const trend = Array.isArray(dmmHistory)
+    ? dmmHistory
+      .slice(-60)
+      .map((p) => Number(p && typeof p === 'object' ? (p.val ?? p.value ?? p.v) : p))
+      .filter(Number.isFinite)
+    : [];
+
+  return {
+    tab,
+    connected,
+    lang: translator.lang,
+    fw: fw && fw !== '--' ? fw : '',
+    dmm: {
+      mode: lastMiniDmmMode || 'AUTO',
+      subtype,
+      val: effectiveDmmVal,
+      unit: effectiveDmmUnit,
+      min: document.getElementById('dmmStatMin')?.textContent || '--',
+      max: document.getElementById('dmmStatMax')?.textContent || '--',
+      avg: document.getElementById('dmmStatAvg')?.textContent || '--',
+      hold: Boolean(dmmHold),
+      rel: Boolean(dmmRel),
+      auto: Boolean(dmmAuto),
+      trend
+    },
+    scope: {
+      tb: liveScopeMeta.tb || document.getElementById('lblTimebase')?.textContent || '1ms',
+      v1: liveScopeMeta.v1 || '1V',
+      v2: liveScopeMeta.v2 || '1V',
+      running: isDemoScope ? Boolean(scopeRunning) : Boolean(liveScopeMeta.running),
+      wave1,
+      wave2,
+      offsetCh1: isDemoScope ? (scopeOffsets.ch1 + 1.0) : scopeOffsets.ch1,
+      offsetCh2: isDemoScope ? (scopeOffsets.ch2 - 1.0) : scopeOffsets.ch2,
+      ch1Freq: document.getElementById('statCh1Freq')?.textContent || '--',
+      ch1Vpp: document.getElementById('statCh1Vpp')?.textContent || '--',
+      ch2Freq: document.getElementById('statCh2Freq')?.textContent || '--',
+      ch2Vpp: document.getElementById('statCh2Vpp')?.textContent || '--'
+    },
+    gen: {
+      running: Boolean(liveGenRunning),
+      wave: Number(liveGenWave) || 0,
+      freq: Number(liveGenFreq) || 1000,
+      amp: Number(liveGenAmp) || 33,
+      duty: Number(liveGenDuty) || 50
+    }
+  };
+};
+
+document.getElementById('btnOpenObsModal')?.addEventListener('click', () => {
+  if (window.api && window.api.openObsWindow) {
+    window.api.openObsWindow();
+  }
+});
+
+let obsPushTimer = null;
+if (window.api && window.api.onObsStreamActive) {
+  window.api.onObsStreamActive((active) => {
+    if (obsPushTimer) {
+      clearInterval(obsPushTimer);
+      obsPushTimer = null;
+    }
+    if (active && window.api.pushObsState) {
+      window.api.pushObsState(window.__getObsSnapshot());
+      obsPushTimer = setInterval(() => {
+        if (window.api && window.api.pushObsState) {
+          window.api.pushObsState(window.__getObsSnapshot());
+        }
+      }, 100);
+    }
+  });
+}

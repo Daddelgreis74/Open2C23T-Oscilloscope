@@ -23,9 +23,9 @@ test('no empty translation and identical {params} in every language', () => {
 });
 
 test('every key used in the HTML and in the code exists', () => {
-  const html = ['renderer/index.html', 'renderer/printer_window.html']
+  const html = ['renderer/index.html', 'renderer/printer_window.html', 'renderer/obs_window.html', 'renderer/hud_window.html']
     .map((f) => fs.readFileSync(path.join(SRC, f), 'utf8')).join('\n');
-  const code = ['renderer/app.js', 'renderer/printer_window.js', 'main.js', 'serial_manager.js', 'device_manager.js', 'csv_export.js']
+  const code = ['renderer/app.js', 'renderer/printer_window.js', 'renderer/obs_window.js', 'renderer/hud_window.js', 'main.js', 'serial_manager.js', 'device_manager.js', 'csv_export.js']
     .map((f) => fs.readFileSync(path.join(SRC, f), 'utf8')).join('\n');
   const used = [
     ...[...html.matchAll(/data-i18n(?:-\w+)?="([^"]+)"/g)].map((m) => m[1]),
@@ -36,7 +36,7 @@ test('every key used in the HTML and in the code exists', () => {
 });
 
 test('every key is used somewhere (no dead translation)', () => {
-  const files = ['renderer/index.html', 'renderer/printer_window.html', 'renderer/app.js', 'renderer/printer_window.js', 'main.js', 'serial_manager.js', 'device_manager.js', 'csv_export.js'];
+  const files = ['renderer/index.html', 'renderer/printer_window.html', 'renderer/obs_window.html', 'renderer/hud_window.html', 'renderer/app.js', 'renderer/printer_window.js', 'renderer/obs_window.js', 'renderer/hud_window.js', 'main.js', 'serial_manager.js', 'device_manager.js', 'csv_export.js'];
   const all = files.map((f) => fs.readFileSync(path.join(SRC, f), 'utf8')).join('\n');
   for (const key of Object.keys(locales.de)) assert.ok(all.includes(`'${key}'`) || all.includes(`"${key}"`), `unused key ${key}`);
 });
